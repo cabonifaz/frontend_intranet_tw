@@ -1,9 +1,11 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { OrdenesCompraService } from '../../../../core/services/ordenes-compra.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import {
   BandejaOrdenesCompraDto,
   FiltrosBandejaOrdenesCompraDto,
@@ -47,10 +49,13 @@ const TARJETAS_VACIAS: TarjetasOrdenesCompraDto = {
   templateUrl: './lista-ordenes-compra.component.html',
   styleUrl: './lista-ordenes-compra.component.scss',
 })
-export class ListaOrdenesCompraComponent implements OnInit {
+export class ListaOrdenesCompraComponent implements OnInit, OnDestroy {
   private readonly svc      = inject(OrdenesCompraService);
   private readonly toastSvc = inject(ToastService);
   private readonly router   = inject(Router);
+  private readonly realtime = inject(NotificacionesRealtimeService);
+
+  private refrescoSub?: Subscription;
 
   readonly cargando = signal(true);
   readonly error    = signal('');
@@ -94,6 +99,13 @@ export class ListaOrdenesCompraComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      if (s.tipo === 'oc.registrada' || s.tipo === 'oc.anulada') void this.cargar(true);
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.refrescoSub?.unsubscribe();
   }
 
   filtrosActivos(): number {

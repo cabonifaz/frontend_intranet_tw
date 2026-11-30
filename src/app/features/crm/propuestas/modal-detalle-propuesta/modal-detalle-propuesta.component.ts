@@ -1,10 +1,12 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { ToastService } from '../../../../core/services/toast.service';
 import { PropuestasService } from '../../../../core/services/propuestas.service';
 import { VistoBuenoService } from '../../../../core/services/visto-bueno.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import { CorreccionPropuesta } from '../../../../core/models/visto-bueno.model';
 import {
   PropuestaDetalleModal,
@@ -58,6 +60,11 @@ export class ModalDetallePropuestaComponent {
   private readonly toast         = inject(ToastService);
   private readonly propuestasSvc = inject(PropuestasService);
   private readonly vbSvc         = inject(VistoBuenoService);
+  private readonly realtime      = inject(NotificacionesRealtimeService);
+  private readonly destroyRef    = inject(DestroyRef);
+
+  private refrescoSub?: Subscription;
+  private idSuscrito: number | null = null;
 
   readonly idPropuesta = input.required<number>();
   /** Si true, el modal se abre desde la Bandeja de Visto Bueno: oculta las acciones del
@@ -213,7 +220,33 @@ export class ModalDetallePropuestaComponent {
       const id = this.idPropuesta();
       if (id <= 0) return;
       void this.cargarDetalle(id);
+      void this.suscribirRealtime(id);
     });
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      const id = this.idPropuesta();
+      if (id > 0 && (s.tipo === 'vb.asignado' || s.tipo === 'vb.resuelto' || s.tipo === 'precotizacion.recibida')) {
+        void this.cargarDetalle(id);
+      }
+    });
+    this.destroyRef.onDestroy(() => {
+      this.refrescoSub?.unsubscribe();
+      void this.desuscribirRealtime();
+    });
+  }
+
+  private async suscribirRealtime(id: number): Promise<void> {
+    if (this.idSuscrito === id) return;
+    await this.desuscribirRealtime();
+    const ok = await this.realtime.suscribirEntidad('propuesta', id);
+    if (ok) this.idSuscrito = id;
+  }
+
+  private async desuscribirRealtime(): Promise<void> {
+    if (this.idSuscrito !== null) {
+      const id = this.idSuscrito;
+      this.idSuscrito = null;
+      await this.realtime.desuscribirEntidad('propuesta', id);
+    }
   }
 
   private async cargarDetalle(id: number): Promise<void> {

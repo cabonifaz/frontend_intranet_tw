@@ -1,11 +1,13 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { TabsComponent, Tab } from '../../../../shared/ui/tabs/tabs.component';
 import { OrdenesServicioService } from '../../../../core/services/ordenes-servicio.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import {
   DetalleOrdenServicio,
   EstadoEjecucionEquipo,
@@ -37,7 +39,7 @@ type TabInterno =
   templateUrl: './modal-detalle-orden-servicio.component.html',
   styleUrl: './modal-detalle-orden-servicio.component.scss',
 })
-export class ModalDetalleOrdenServicioComponent {
+export class ModalDetalleOrdenServicioComponent implements OnInit, OnDestroy {
   readonly idOs = input.required<number>();
 
   readonly cerrar             = output<void>();
@@ -48,9 +50,13 @@ export class ModalDetalleOrdenServicioComponent {
   readonly abrirDocumentos    = output<number | null>();  // idExpediente
   readonly abrirAuditoria     = output<number | null>();
 
-  private readonly svc    = inject(OrdenesServicioService);
-  private readonly toast  = inject(ToastService);
-  private readonly router = inject(Router);
+  private readonly svc      = inject(OrdenesServicioService);
+  private readonly toast    = inject(ToastService);
+  private readonly router   = inject(Router);
+  private readonly realtime = inject(NotificacionesRealtimeService);
+
+  private refrescoSub?: Subscription;
+  private idSuscrito: number | null = null;
 
   readonly cargando       = signal(true);
   readonly error          = signal<string | null>(null);
@@ -107,6 +113,23 @@ export class ModalDetalleOrdenServicioComponent {
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
+    const id = this.idOs();
+    if (id > 0) {
+      const ok = await this.realtime.suscribirEntidad('os', id);
+      if (ok) this.idSuscrito = id;
+    }
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      if (s.tipo === 'os.estado_cambiado' || s.tipo === 'os.emitida') void this.cargar();
+    });
+  }
+
+  async ngOnDestroy(): Promise<void> {
+    this.refrescoSub?.unsubscribe();
+    if (this.idSuscrito !== null) {
+      const id = this.idSuscrito;
+      this.idSuscrito = null;
+      await this.realtime.desuscribirEntidad('os', id);
+    }
   }
 
   private async cargar(): Promise<void> {
