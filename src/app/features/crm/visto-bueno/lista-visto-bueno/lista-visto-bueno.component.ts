@@ -1,7 +1,9 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { VistoBuenoService } from '../../../../core/services/visto-bueno.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import {
   BandejaVb,
   FiltrosBandejaVb,
@@ -65,8 +67,10 @@ export class ListaVistoBuenoComponent implements OnInit, OnDestroy {
 
   private readonly vbSvc    = inject(VistoBuenoService);
   private readonly toastSvc = inject(ToastService);
+  private readonly realtime = inject(NotificacionesRealtimeService);
 
   private pollingId: ReturnType<typeof setInterval> | null = null;
+  private refrescoSub?: Subscription;
 
   readonly cargando = signal(true);
   readonly error    = signal('');
@@ -143,6 +147,9 @@ export class ListaVistoBuenoComponent implements OnInit, OnDestroy {
   async ngOnInit(): Promise<void> {
     await this.cargar();
     this.pollingId = setInterval(() => { void this.cargar(true); }, ListaVistoBuenoComponent.POLLING_MS);
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      if (s.tipo === 'vb.asignado' || s.tipo === 'vb.resuelto') void this.cargar(true);
+    });
   }
 
   ngOnDestroy(): void {
@@ -150,6 +157,7 @@ export class ListaVistoBuenoComponent implements OnInit, OnDestroy {
       clearInterval(this.pollingId);
       this.pollingId = null;
     }
+    this.refrescoSub?.unsubscribe();
   }
 
   async cargar(silencioso = false): Promise<void> {

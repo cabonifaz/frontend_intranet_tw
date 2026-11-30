@@ -1,8 +1,10 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { PropuestasService } from '../../../../core/services/propuestas.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import {
   EstadoPropuesta,
   ESTADOS_PROPUESTA_TABS,
@@ -45,10 +47,13 @@ import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
   templateUrl: './lista-propuestas.component.html',
   styleUrl: './lista-propuestas.component.scss',
 })
-export class ListaPropuestasComponent implements OnInit {
+export class ListaPropuestasComponent implements OnInit, OnDestroy {
   private readonly propuestasSvc = inject(PropuestasService);
   private readonly router        = inject(Router);
   private readonly toastSvc      = inject(ToastService);
+  private readonly realtime      = inject(NotificacionesRealtimeService);
+
+  private refrescoSub?: Subscription;
 
   readonly cargando = signal(true);
   readonly error    = signal('');
@@ -140,6 +145,13 @@ export class ListaPropuestasComponent implements OnInit {
     try {
       this.comerciales.set(await this.propuestasSvc.obtenerComerciales());
     } catch { /* silencioso */ }
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      if (s.tipo === 'precotizacion.recibida' || s.tipo === 'vb.resuelto') void this.cargar();
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.refrescoSub?.unsubscribe();
   }
 
   async cargar(): Promise<void> {

@@ -2,12 +2,14 @@ import { Component, DestroyRef, computed, effect, inject, input, output, signal 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { TabsComponent, Tab } from '../../../../shared/ui/tabs/tabs.component';
 import { SeccionComponent } from '../../../../shared/ui/seccion/seccion.component';
 import { TimelineEventosComponent, EventoTimeline } from '../../../../shared/ui/timeline-eventos/timeline-eventos.component';
 import { ToastService } from '../../../../core/services/toast.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import { MonedaPipe } from '../../../../shared/pipes/moneda.pipe';
 import { SafeUrlPipe } from '../../../../shared/pipes/safe-url.pipe';
 import { OrdenesCompraService } from '../../../../core/services/ordenes-compra.service';
@@ -37,6 +39,10 @@ export class ModalDetalleOcComponent {
   private readonly toast  = inject(ToastService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly realtime   = inject(NotificacionesRealtimeService);
+
+  private refrescoSub?: Subscription;
+  private idSuscrito: number | null = null;
 
   readonly idOc   = input.required<number>();
   readonly cerrar = output<void>();
@@ -214,9 +220,37 @@ export class ModalDetalleOcComponent {
   constructor() {
     effect(() => {
       const id = this.idOc();
-      if (id > 0) void this.cargar(id);
+      if (id > 0) {
+        void this.cargar(id);
+        void this.suscribirRealtime(id);
+      }
     });
-    this.destroyRef.onDestroy(() => this.revocarUrlPdf());
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      const id = this.idOc();
+      if (id > 0 && (s.tipo === 'oc.registrada' || s.tipo === 'oc.anulada')) {
+        void this.cargar(id);
+      }
+    });
+    this.destroyRef.onDestroy(() => {
+      this.refrescoSub?.unsubscribe();
+      void this.desuscribirRealtime();
+      this.revocarUrlPdf();
+    });
+  }
+
+  private async suscribirRealtime(id: number): Promise<void> {
+    if (this.idSuscrito === id) return;
+    await this.desuscribirRealtime();
+    const ok = await this.realtime.suscribirEntidad('oc', id);
+    if (ok) this.idSuscrito = id;
+  }
+
+  private async desuscribirRealtime(): Promise<void> {
+    if (this.idSuscrito !== null) {
+      const id = this.idSuscrito;
+      this.idSuscrito = null;
+      await this.realtime.desuscribirEntidad('oc', id);
+    }
   }
 
   private revocarUrlPdf(): void {

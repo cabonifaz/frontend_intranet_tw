@@ -2,8 +2,10 @@ import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { SeguimientoOperativoService } from '../../../../core/services/seguimiento-operativo.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import {
   COLOR_ESTADO_CAMPO, etiquetaEstadoCampo,
 } from '../../../../core/services/seguimiento-operativo-mapper';
@@ -46,9 +48,12 @@ const REFRESCO_MINIMO_SEG = 5;
   styleUrl: './lista-seguimiento-operativo.component.scss',
 })
 export class ListaSeguimientoOperativoComponent implements OnInit, OnDestroy {
-  private readonly svc   = inject(SeguimientoOperativoService);
-  private readonly toast = inject(ToastService);
-  readonly router        = inject(Router);
+  private readonly svc      = inject(SeguimientoOperativoService);
+  private readonly toast    = inject(ToastService);
+  private readonly realtime = inject(NotificacionesRealtimeService);
+  readonly router           = inject(Router);
+
+  private refrescoSub?: Subscription;
 
   private temporizador: ReturnType<typeof setTimeout> | null = null;
   private destruido = false;
@@ -131,6 +136,9 @@ export class ListaSeguimientoOperativoComponent implements OnInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     await Promise.all([this.cargar(), this.cargarOpcionesFiltros()]);
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      if (s.tipo === 'os.estado_cambiado' || s.tipo === 'os.emitida') void this.cargar(true);
+    });
   }
 
   private async cargarOpcionesFiltros(): Promise<void> {
@@ -168,6 +176,7 @@ export class ListaSeguimientoOperativoComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destruido = true;
     this.limpiarTemporizador();
+    this.refrescoSub?.unsubscribe();
   }
 
   async cargar(silencioso = false): Promise<void> {
