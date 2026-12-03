@@ -2,8 +2,8 @@
 
   <app-header-bandeja
     [breadcrumb]="breadcrumb"
-    titulo="SSOMA / Expediente TW"
-    subtitulo="Documentos institucionales de la empresa (pólizas, reglamento, autorizaciones)" />
+    titulo="SSOMA / Expediente de la Empresa (TW)"
+    subtitulo="Documentación institucional de Total Weight. Un vencimiento acá bloquea todas las OS que exijan el documento." />
 
   <app-ssoma-tabs-nav />
 
@@ -32,104 +32,121 @@
       <p class="small">Crealos en el Catálogo de Requisitos SSOMA con tipo "Empresa".</p>
     </div>
   } @else {
-    <div class="docs-grid">
-      @for (doc of docs(); track doc.idRequisito) {
-        <div class="doc-card" [class.doc-card--vencido]="doc.estado === 'vencido'" [class.doc-card--por-vencer]="doc.estado === 'por_vencer'">
-          <div class="doc-card__header">
-            <div class="doc-card__titulo">
-              <span class="doc-card__nombre">{{ doc.requisito }}</span>
-              <span class="doc-card__estado doc-card__estado--{{ doc.estado }}">
-                {{ labelEstadoDoc(doc.estado) }}
-              </span>
-            </div>
-            <div class="doc-card__badges">
-              @if (doc.tieneVigencia && doc.vigenciaMeses) {
-                <span class="doc-card__vigencia">Vigencia {{ doc.vigenciaMeses }} m</span>
-              }
-              @if (doc.nClientes != null && doc.nClientes > 0) {
-                <span class="doc-card__clientes" title="Clientes que exigen este requisito en su matriz">
-                  <span class="material-symbols-outlined">business</span>
-                  {{ doc.nClientes }}
-                </span>
-              }
-            </div>
-          </div>
-
-          @if (doc.idDoc != null) {
-            <div class="doc-card__body">
-              <div class="doc-card__archivo">
-                <span class="material-symbols-outlined">description</span>
-                <div class="doc-card__archivo-info">
-                  <span class="doc-card__archivo-nombre">{{ doc.nombreArchivo }}</span>
-                  <span class="doc-card__archivo-meta">
-                    v{{ doc.version }}
-                    @if (doc.tamanoBytes) { · {{ tamanoLegible(doc.tamanoBytes) }} }
-                    @if (doc.actualizadoEn) { · subido {{ doc.actualizadoEn | date:'dd/MM/yyyy' }} }
-                    @if (doc.actualizadoPor) { · por {{ doc.actualizadoPor }} }
-                  </span>
+    <!-- HU-66 · Tabla según prototipo: DOCUMENTO / F. EMISIÓN / VENCIMIENTO / ESTADO / IMPACTO / ÚLTIMA ACT. / ACCIONES -->
+    <div class="tabla-wrap">
+      <table class="tabla-docs">
+        <thead>
+          <tr>
+            <th>DOCUMENTO</th>
+            <th>FECHA EMISIÓN</th>
+            <th>VENCIMIENTO</th>
+            <th>ESTADO</th>
+            <th>IMPACTO</th>
+            <th>ÚLTIMA ACTUALIZACIÓN</th>
+            <th class="th-centro">ACCIONES</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (doc of docs(); track doc.idRequisito) {
+            <tr class="fila-doc" [class.fila-doc--vencido]="doc.estado === 'vencido'" [class.fila-doc--por-vencer]="doc.estado === 'por_vencer'">
+              <td>
+                <div class="celda-doc">
+                  <span class="celda-doc__icono"><span class="material-symbols-outlined">description</span></span>
+                  <div>
+                    <div class="celda-doc__nombre">{{ doc.requisito }}</div>
+                    @if (doc.idDoc != null) {
+                      <div class="celda-doc__archivo">
+                        {{ doc.nombreArchivo }}
+                        @if (doc.tamanoBytes) { · {{ tamanoLegible(doc.tamanoBytes) }} }
+                      </div>
+                    } @else {
+                      <div class="celda-doc__archivo celda-doc__archivo--vacio">Sin documento cargado</div>
+                    }
+                  </div>
                 </div>
-              </div>
-
-              <div class="doc-card__fechas">
-                @if (doc.fechaEmision) {
-                  <div class="doc-card__fecha">
-                    <span class="doc-card__fecha-label">Emisión</span>
-                    <span>{{ doc.fechaEmision | date:'dd/MM/yyyy' }}</span>
-                  </div>
-                }
-                @if (doc.fechaVencimiento) {
-                  <div class="doc-card__fecha">
-                    <span class="doc-card__fecha-label">Vencimiento</span>
-                    <span [class.doc-card__fecha--vencido]="doc.estado === 'vencido'">
-                      {{ doc.fechaVencimiento | date:'dd/MM/yyyy' }}
-                      @if (doc.diasParaVencer != null) {
-                        @if (doc.diasParaVencer < 0) {
-                          <span class="doc-card__dias doc-card__dias--vencido">(vencido hace {{ -doc.diasParaVencer }} d)</span>
-                        } @else if (doc.diasParaVencer === 0) {
-                          <span class="doc-card__dias doc-card__dias--hoy">(vence hoy)</span>
-                        } @else {
-                          <span class="doc-card__dias">(en {{ doc.diasParaVencer }} d)</span>
-                        }
+              </td>
+              <td class="celda-fecha">
+                {{ doc.fechaEmision ? (doc.fechaEmision | date:'dd/MM/yyyy') : '—' }}
+              </td>
+              <td class="celda-fecha" [class.celda-fecha--vencido]="doc.estado === 'vencido'" [class.celda-fecha--por-vencer]="doc.estado === 'por_vencer'">
+                {{ doc.fechaVencimiento ? (doc.fechaVencimiento | date:'dd/MM/yyyy') : '—' }}
+              </td>
+              <td>
+                <span class="badge-estado-doc badge-estado-doc--{{ doc.estado }}">
+                  <span class="badge-estado-doc__dot"></span>
+                  @switch (doc.estado) {
+                    @case ('vigente') {
+                      Vigente
+                      @if (doc.diasParaVencer != null && doc.diasParaVencer > 30) {
+                        <span class="badge-estado-doc__meta">· {{ textoDiasVigente(doc.diasParaVencer) }}</span>
                       }
-                    </span>
-                  </div>
+                    }
+                    @case ('por_vencer') {
+                      Por vencer
+                      @if (doc.diasParaVencer != null) {
+                        <span class="badge-estado-doc__meta">· {{ doc.diasParaVencer }} días</span>
+                      }
+                    }
+                    @case ('vencido') {
+                      Vencido
+                      @if (doc.diasParaVencer != null && doc.diasParaVencer < 0) {
+                        <span class="badge-estado-doc__meta">· hace {{ -doc.diasParaVencer }} días</span>
+                      }
+                    }
+                    @default { {{ labelEstadoDoc(doc.estado) }} }
+                  }
+                </span>
+              </td>
+              <td>
+                @if (doc.nClientes != null && doc.nClientes > 0) {
+                  <span class="pill-impacto">{{ doc.nClientes }} cliente{{ doc.nClientes === 1 ? '' : 's' }}</span>
+                } @else {
+                  <span class="pill-nova">—</span>
                 }
-              </div>
-            </div>
-          } @else {
-            <div class="doc-card__sin-doc">
-              <span class="material-symbols-outlined">upload_file</span>
-              <span>No hay documento cargado para este requisito.</span>
-            </div>
+              </td>
+              <td class="celda-actualizacion">
+                @if (doc.actualizadoEn) {
+                  <div>{{ doc.actualizadoPor ?? 'Sistema' }}</div>
+                  <div class="celda-actualizacion__fecha">{{ doc.actualizadoEn | date:'dd/MM/yyyy' }}</div>
+                } @else {
+                  <span class="pill-nova">—</span>
+                }
+              </td>
+              <td class="td-centro">
+                <div class="acciones-fila">
+                  @if (doc.idDoc != null) {
+                    <button type="button" class="btn-icon" (click)="verArchivo(doc)" title="Ver archivo">
+                      <span class="material-symbols-outlined">visibility</span>
+                    </button>
+                    <button type="button" class="btn-icon" (click)="abrirHistorial(doc)" title="Historial">
+                      <span class="material-symbols-outlined">history</span>
+                    </button>
+                    <button type="button" class="btn-icon" (click)="abrirImpacto(doc)" title="Impacto">
+                      <span class="material-symbols-outlined">insights</span>
+                    </button>
+                    @if (doc.estado === 'por_vencer' || doc.estado === 'vencido') {
+                      <button type="button" class="btn-renovar" (click)="abrirSubir(doc)">
+                        <span class="material-symbols-outlined">autorenew</span>
+                        Renovar
+                      </button>
+                    } @else {
+                      <button type="button" class="btn-actualizar" (click)="abrirSubir(doc)">
+                        <span class="material-symbols-outlined">edit</span>
+                        Actualizar
+                      </button>
+                    }
+                  } @else {
+                    <button type="button" class="btn-subir" (click)="abrirSubir(doc)">
+                      <span class="material-symbols-outlined">upload</span>
+                      Subir
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
           }
-
-          <div class="doc-card__acciones">
-            @if (doc.idDoc != null) {
-              <button type="button" class="link-accion" (click)="verArchivo(doc)">
-                <span class="material-symbols-outlined">visibility</span>
-                Ver archivo
-              </button>
-              <button type="button" class="link-accion" (click)="abrirHistorial(doc)">
-                <span class="material-symbols-outlined">history</span>
-                Historial
-              </button>
-              <button type="button" class="link-accion" (click)="abrirImpacto(doc)">
-                <span class="material-symbols-outlined">insights</span>
-                Impacto
-              </button>
-              <button type="button" class="link-accion link-accion--primary" (click)="abrirSubir(doc)">
-                <span class="material-symbols-outlined">autorenew</span>
-                Renovar
-              </button>
-            } @else {
-              <button type="button" class="link-accion link-accion--primary" (click)="abrirSubir(doc)">
-                <span class="material-symbols-outlined">upload</span>
-                Subir documento
-              </button>
-            }
-          </div>
-        </div>
-      }
+        </tbody>
+      </table>
     </div>
   }
 </div>

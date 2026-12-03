@@ -3,22 +3,15 @@
   <app-header-bandeja
     [breadcrumb]="breadcrumb"
     titulo="SSOMA / Expedientes de Técnicos"
-    subtitulo="Gestión de documentos personales (SSOMA + Contabilidad) por técnico" />
+    subtitulo="Perfil individual de cada técnico con todos sus documentos personales y vigencias. El sistema calcula automáticamente la habilitación por cliente." />
 
   <app-ssoma-tabs-nav />
-
-  <app-kpi-grid [columnas]="4">
-    <app-kpi-card icono="groups"       etiqueta="TOTAL TÉCNICOS" [valor]="kpis().total"       variante="azul"  />
-    <app-kpi-card icono="check_circle" etiqueta="COMPLETOS"      [valor]="kpis().completos"   variante="verde" />
-    <app-kpi-card icono="schedule"     etiqueta="POR VENCER"     [valor]="kpis().porVencer"   variante="ambar" />
-    <app-kpi-card icono="error"        etiqueta="INCOMPLETOS"    [valor]="kpis().incompletos" variante="rojo"  />
-  </app-kpi-grid>
 
   <app-barra-filtros-bandeja
     [cantidadActivos]="estadoFiltro() ? 1 : 0"
     [(busqueda)]="busqueda"
-    placeholder="Buscar por nombre, DNI o cargo..."
-    (aplicar)="onFiltroCambio()"
+    placeholder="Buscar técnico por nombre o documento..."
+    (aplicar)="cargar()"
     (limpiar)="limpiarFiltros()">
     <div class="col-full">
       <label>ESTADO</label>
@@ -30,79 +23,229 @@
     </div>
   </app-barra-filtros-bandeja>
 
-  <app-tabla-paginada
-    [cargando]="cargando()"
-    [vacio]="total() === 0"
-    [error]="error()"
-    [total]="total()"
-    [pagina]="pagina()"
-    [porPagina]="porPagina"
-    textoCargando="Cargando técnicos…"
-    textoVacio="No hay técnicos con los filtros aplicados."
-    textoItems="técnicos"
-    iconoVacio="badge"
-    (paginar)="onPaginar($event)">
-    <thead>
-      <tr>
-        <th class="th-tecnico">TÉCNICO</th>
-        <th>CARGO</th>
-        <th class="th-centro">VIGENTES</th>
-        <th class="th-centro">POR VENCER</th>
-        <th class="th-centro">VENCIDOS</th>
-        <th class="th-centro">FALTANTES</th>
-        <th>PRÓXIMO VENCIMIENTO</th>
-        <th class="th-centro">ESTADO</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (t of pagina1(); track t.idTecnico) {
-        <tr class="tabla__fila" (click)="irAFicha(t)">
-          <td class="td-tecnico">
-            <div class="td-tecnico__nombre">{{ t.nombre }}</div>
-            <div class="td-tecnico__meta">
-              @if (t.numeroDocumento) { <span>DNI {{ t.numeroDocumento }}</span> }
-              @if (t.area) { <span class="sep">·</span><span>{{ formatearArea(t.area) }}</span> }
+  @if (cargando()) {
+    <div class="split-loading">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      Cargando técnicos…
+    </div>
+  } @else if (error()) {
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  } @else {
+    <div class="split-pane">
+      <!-- ─── Panel izquierdo: lista de técnicos ─── -->
+      <aside class="panel-lista">
+        <header class="panel-lista__header">
+          <span>{{ totalFiltrados() }} TÉCNICO{{ totalFiltrados() === 1 ? '' : 'S' }}</span>
+          <span class="panel-lista__habilitados">{{ totalHabilitados() }} HABILITADOS</span>
+        </header>
+        <div class="panel-lista__cuerpo">
+          @for (t of filtrados(); track t.idTecnico) {
+            <button
+              type="button"
+              class="card-tec"
+              [class.card-tec--activo]="idSeleccionado() === t.idTecnico"
+              (click)="seleccionar(t)">
+              <span class="card-tec__avatar">{{ iniciales(t.nombre) }}</span>
+              <div class="card-tec__contenido">
+                <div class="card-tec__nombre">{{ t.nombre }}</div>
+                <div class="card-tec__meta">
+                  {{ t.cargo ?? 'Técnico' }}
+                  @if (t.area) { · {{ formatearArea(t.area) }} }
+                </div>
+              </div>
+              <span class="card-tec__ratio card-tec__ratio--{{ t.estadoGlobal }}">
+                {{ ratioDocs(t) }}
+              </span>
+            </button>
+          } @empty {
+            <div class="panel-lista__vacio">
+              <span class="material-symbols-outlined">search_off</span>
+              No hay técnicos con los filtros aplicados.
             </div>
-          </td>
-          <td class="td-cargo">{{ t.cargo || '—' }}</td>
-          <td class="td-centro">
-            <span class="pill-cuenta pill-cuenta--vigente">{{ t.nVigentes }}</span>
-            <span class="pill-cuenta__total">/ {{ t.nRequeridos }}</span>
-          </td>
-          <td class="td-centro">
-            @if (t.nPorVencer > 0) {
-              <span class="pill-cuenta pill-cuenta--por-vencer">{{ t.nPorVencer }}</span>
+          }
+        </div>
+      </aside>
+
+      <!-- ─── Panel derecho: detalle del técnico seleccionado ─── -->
+      <section class="panel-detalle">
+        @if (cargandoDetalle()) {
+          <div class="split-loading">
+            <span class="material-symbols-outlined spin">progress_activity</span>
+            Cargando detalle…
+          </div>
+        } @else if (detalle(); as d) {
+          <!-- Perfil del técnico -->
+          <div class="perfil-tec">
+            <div class="perfil-tec__izq">
+              <div class="perfil-tec__avatar">{{ iniciales(d.perfil.nombre) }}</div>
+              <div class="perfil-tec__info">
+                <div class="perfil-tec__nombre-row">
+                  <h2 class="perfil-tec__nombre">{{ d.perfil.nombre }}</h2>
+                  @if (d.perfil.numeroDocumento) {
+                    <span class="perfil-tec__dni">DNI {{ d.perfil.numeroDocumento }}</span>
+                  }
+                </div>
+                <div class="perfil-tec__meta">
+                  {{ d.perfil.cargo ?? 'Técnico' }}
+                  @if (d.perfil.area) { · {{ formatearArea(d.perfil.area) }} }
+                </div>
+                <div class="perfil-tec__stats">
+                  <span class="stat stat--ok"><strong>{{ docsSsoma().length + docsContabilidad().length }}</strong> docs</span>
+                  @if (d.habilitadoPara.length > 0) {
+                    <span class="stat stat--info"><strong>{{ d.habilitadoPara.length }}</strong> cliente{{ d.habilitadoPara.length === 1 ? '' : 's' }} habilitado{{ d.habilitadoPara.length === 1 ? '' : 's' }}</span>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabs: Docs SSOMA · Docs Contabilidad · Historial -->
+          <div class="tabs-detalle">
+            <button type="button" class="tab" [class.tab--activo]="tabActiva() === 'ssoma'" (click)="cambiarTab('ssoma')">
+              <span class="material-symbols-outlined">health_and_safety</span>
+              Docs SSOMA
+              <span class="tab__badge">{{ docsSsoma().length }}</span>
+            </button>
+            <button type="button" class="tab" [class.tab--activo]="tabActiva() === 'contabilidad'" (click)="cambiarTab('contabilidad')">
+              <span class="material-symbols-outlined">receipt_long</span>
+              Docs Contabilidad
+              <span class="tab__badge">{{ docsContabilidad().length }}</span>
+            </button>
+            <button type="button" class="tab" [class.tab--activo]="tabActiva() === 'historial'" (click)="cambiarTab('historial')">
+              <span class="material-symbols-outlined">history</span>
+              Historial
+            </button>
+          </div>
+
+          <!-- Contenido tab Docs (SSOMA / Contabilidad) -->
+          @if (tabActiva() === 'ssoma' || tabActiva() === 'contabilidad') {
+            @if (docsActivos().length === 0) {
+              <div class="tab-vacio">
+                <span class="material-symbols-outlined">folder_off</span>
+                <p>No hay requisitos personales de {{ tabActiva() === 'ssoma' ? 'SSOMA' : 'Contabilidad' }} en el catálogo.</p>
+                <p class="small">Crealos en el Catálogo de Requisitos SSOMA.</p>
+              </div>
             } @else {
-              <span class="pill-nova">—</span>
+              <ul class="lista-docs">
+                @for (doc of docsActivos(); track doc.idRequisito) {
+                  <li class="doc-row" [class.doc-row--vencido]="doc.estado === 'vencido'" [class.doc-row--por-vencer]="doc.estado === 'por_vencer'">
+                    <span class="doc-row__icono"><span class="material-symbols-outlined">description</span></span>
+                    <div class="doc-row__info">
+                      <div class="doc-row__nombre">{{ doc.requisito }}</div>
+                      @if (doc.nombreArchivo) {
+                        <div class="doc-row__archivo">{{ doc.nombreArchivo }} @if (doc.tamanoBytes) { · {{ tamanoLegible(doc.tamanoBytes) }} }</div>
+                      }
+                    </div>
+                    <div class="doc-row__fecha">
+                      @if (doc.fechaEmision) {
+                        <div><span>Emisión:</span> {{ doc.fechaEmision | date:'dd/MM/yyyy' }}</div>
+                      }
+                    </div>
+                    <div class="doc-row__venc">
+                      @if (doc.fechaVencimiento) {
+                        <div class="venc-txt" [class.venc-txt--vencido]="doc.estado === 'vencido'" [class.venc-txt--por-vencer]="doc.estado === 'por_vencer'">
+                          <span>Vence:</span> {{ doc.fechaVencimiento | date:'dd/MM/yyyy' }}
+                        </div>
+                      }
+                    </div>
+                    <div class="doc-row__estado">
+                      <span class="pill-estado pill-estado--{{ doc.estado }}">
+                        <span class="pill-estado__dot"></span>
+                        @switch (doc.estado) {
+                          @case ('vigente') {
+                            Vigente @if (doc.diasParaVencer != null && doc.diasParaVencer > 30) { · {{ doc.diasParaVencer }} días }
+                          }
+                          @case ('por_vencer') { Por vencer · {{ doc.diasParaVencer ?? 0 }} días }
+                          @case ('vencido')    { Vencido · hace {{ -(doc.diasParaVencer ?? 0) }} días }
+                          @default { {{ labelEstadoDoc(doc.estado) }} }
+                        }
+                      </span>
+                    </div>
+                    <div class="doc-row__acciones">
+                      @if (doc.idDoc != null) {
+                        <button type="button" class="btn-icon" (click)="verArchivo(doc)" title="Ver archivo">
+                          <span class="material-symbols-outlined">visibility</span>
+                        </button>
+                        <button type="button" class="btn-icon" (click)="abrirHistorial(doc)" title="Historial">
+                          <span class="material-symbols-outlined">history</span>
+                        </button>
+                        @if (doc.estado === 'por_vencer' || doc.estado === 'vencido') {
+                          <button type="button" class="btn-renovar" (click)="abrirSubir(doc)">
+                            <span class="material-symbols-outlined">autorenew</span> Renovar
+                          </button>
+                        } @else {
+                          <button type="button" class="btn-actualizar" (click)="abrirSubir(doc)">
+                            <span class="material-symbols-outlined">edit</span> Actualizar
+                          </button>
+                        }
+                      } @else {
+                        <button type="button" class="btn-subir" (click)="abrirSubir(doc)">
+                          <span class="material-symbols-outlined">upload</span> Subir
+                        </button>
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
             }
-          </td>
-          <td class="td-centro">
-            @if (t.nVencidos > 0) {
-              <span class="pill-cuenta pill-cuenta--vencido">{{ t.nVencidos }}</span>
-            } @else {
-              <span class="pill-nova">—</span>
-            }
-          </td>
-          <td class="td-centro">
-            @if (t.nFaltantes > 0) {
-              <span class="pill-cuenta pill-cuenta--faltante">{{ t.nFaltantes }}</span>
-            } @else {
-              <span class="pill-nova">—</span>
-            }
-          </td>
-          <td class="td-prox">
-            @if (t.proximoVencimiento) {
-              {{ t.proximoVencimiento | date:'dd/MM/yyyy' }}
-            } @else {
-              <span class="pill-nova">—</span>
-            }
-          </td>
-          <td class="td-centro">
-            <span class="badge-global badge-global--{{ t.estadoGlobal }}">{{ labelEstado(t.estadoGlobal) }}</span>
-          </td>
-        </tr>
-      }
-    </tbody>
-  </app-tabla-paginada>
+          } @else {
+            <!-- Historial consolidado -->
+            <div class="tab-vacio">
+              <span class="material-symbols-outlined">history_toggle_off</span>
+              <p>El historial consolidado se habilita cuando el back entregue el endpoint agregado por técnico.</p>
+              <p class="small">Mientras tanto, usa el botón "Historial" de cada documento.</p>
+            </div>
+          }
+
+          <!-- Habilitado para -->
+          @if (d.habilitadoPara.length > 0) {
+            <div class="habilitado">
+              <header class="habilitado__header">
+                <span class="material-symbols-outlined">verified_user</span>
+                <div>
+                  <h3>Habilitado para</h3>
+                  <p>Calculado automáticamente con sus docs vigentes.</p>
+                </div>
+              </header>
+              <div class="habilitado__pills">
+                @for (h of d.habilitadoPara; track h.idCliente + '-' + h.idTipoServicio) {
+                  <span class="pill-cliente">
+                    <span class="material-symbols-outlined">check_circle</span>
+                    {{ h.razonSocial }}
+                    @if (h.tipoServicio) { <span class="pill-cliente__sep">·</span> {{ h.tipoServicio }} }
+                  </span>
+                }
+              </div>
+            </div>
+          }
+        } @else {
+          <!-- Ningún técnico seleccionado -->
+          <div class="split-vacio">
+            <span class="material-symbols-outlined">badge</span>
+            <p>Seleccioná un técnico de la lista para ver su expediente.</p>
+          </div>
+        }
+      </section>
+    </div>
+  }
 
 </div>
+
+<!-- Modales -->
+@if (modalSubir(); as doc) {
+  <app-modal-subir-doc-tecnico
+    [idTecnico]="idSeleccionado()!"
+    [doc]="doc"
+    (subido)="onSubido()"
+    (cerrado)="cerrarSubir()" />
+}
+@if (modalHistorial(); as doc) {
+  <app-modal-historial-doc-tecnico
+    [idTecnico]="idSeleccionado()!"
+    [doc]="doc"
+    (verVersion)="verArchivo(doc, $event)"
+    (cerrado)="cerrarHistorial()" />
+}

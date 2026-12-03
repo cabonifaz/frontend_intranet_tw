@@ -7,71 +7,132 @@
   min-height: 100vh;
 }
 
-// ── Tabla ───────────────────────────────────────────────────────────────
-.th-origen   { width: 110px; }
-.th-centro   { text-align: center; width: 120px; }
-.th-acciones { width: 56px; }
-
-.td-origen   { width: 110px; }
-.td-doc      { font-weight: 600; color: #0F172A; }
-.td-titular  { color: #475569; font-size: 13px; }
-.td-centro   { text-align: center; }
-.td-fecha    { font-variant-numeric: tabular-nums; color: #475569; font-size: 13px; }
-
-// ── Badges origen ───────────────────────────────────────────────────────
-.badge-origen {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 600;
-
-  &--tecnico      { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
-  &--tw           { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
-  &--homologacion { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+.modal-error {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; background: #FEF2F2; border: 1px solid #FECACA;
+  border-radius: 8px; font-size: 12px; color: #DC2626;
+  .material-symbols-outlined { font-size: 16px; }
 }
 
-// ── Pills de días ───────────────────────────────────────────────────────
-.pill-dias {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
+.venc-loading {
+  display: flex; align-items: center; gap: 10px;
+  padding: 40px 0; color: #64748B; justify-content: center;
+  .spin { animation: spin 1s linear infinite; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
 
-  &--vencido { background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; }
-  &--hoy     { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
-  &--semana  { background: #FFFBEB; color: #D97706; border: 1px solid #FDE68A; }
-  &--mes     { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+.venc-vacio {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 48px 0; background: #FFFFFF; border-radius: 10px; color: #64748B;
+  .material-symbols-outlined { font-size: 48px; color: #10B981; }
+  p { margin: 0; font-size: 14px; }
 }
 
-.pill-impacto {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  background: #FEE2E2;
-  color: #DC2626;
-  border: 1px solid #FECACA;
+// HU-70 · Acordeón por criticidad
+.acc {
+  background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px;
+  overflow: hidden;
+
+  &__header {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 14px 16px; background: transparent; border: none; cursor: pointer;
+    text-align: left; font-size: 14px; font-weight: 600; color: #0F172A;
+  }
+  &__dot {
+    width: 10px; height: 10px; border-radius: 50%; display: inline-block;
+  }
+  &__titulo { flex: 1; }
+  &__contador {
+    display: inline-block; padding: 2px 10px; border-radius: 999px;
+    background: #F1F5F9; color: #475569; font-size: 11px; font-weight: 600;
+  }
+  &__toggle { color: #64748B; font-size: 18px; }
+
+  &__body { border-top: 1px solid #E2E8F0; overflow-x: auto; }
+
+  &--rojo  { background: #FEF2F2; border-color: #FECACA;
+    .acc__dot { background: #DC2626; }
+    .acc__titulo { color: #991B1B; }
+    .acc__contador { background: #FEE2E2; color: #DC2626; }
+    .acc__body { background: #FFFFFF; }
+  }
+  &--ambar { background: #FFFBEB; border-color: #FDE68A;
+    .acc__dot { background: #B45309; }
+    .acc__titulo { color: #78350F; }
+    .acc__contador { background: #FEF3C7; color: #B45309; }
+    .acc__body { background: #FFFFFF; }
+  }
+  &--gris  { background: #F8FAFC; border-color: #E2E8F0;
+    .acc__dot { background: #94A3B8; }
+    .acc__titulo { color: #475569; }
+    .acc__contador { background: #F1F5F9; color: #64748B; }
+    .acc__body { background: #FFFFFF; }
+  }
 }
 
-.pill-nova { color: #CBD5E1; font-size: 12px; }
+.venc-tabla {
+  width: 100%; border-collapse: collapse; font-size: 13px;
 
-// ── Badge criticidad ────────────────────────────────────────────────────
-.badge-crit {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 600;
+  thead th {
+    text-align: left; padding: 10px 12px; background: #F8FAFC;
+    font-size: 10px; font-weight: 700; color: #64748B; letter-spacing: 0.5px;
+    border-bottom: 1px solid #E2E8F0;
+    &.th-centro { text-align: center; }
+  }
+  tbody td {
+    padding: 12px; color: #0F172A; border-bottom: 1px solid #F1F5F9; vertical-align: middle;
+    &.td-centro { text-align: center; }
+  }
+  tbody tr:last-child td { border-bottom: none; }
+}
 
-  &--vencido { background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; }
-  &--hoy     { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
-  &--semana  { background: #FFFBEB; color: #D97706; border: 1px solid #FDE68A; }
-  &--mes     { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+.celda-doc {
+  display: flex; align-items: center; gap: 10px;
+
+  &__icono {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: #EFF6FF; color: #1D4ED8;
+    display: inline-flex; align-items: center; justify-content: center;
+    .material-symbols-outlined { font-size: 16px; }
+  }
+  &__nombre { font-weight: 600; color: #0F172A; font-size: 13px; }
+  &__meta { font-size: 11px; color: #64748B; }
+}
+
+.badge-tipo {
+  display: inline-block; padding: 2px 10px; border-radius: 999px;
+  background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1;
+  font-size: 10px; font-weight: 600; text-transform: capitalize;
+
+  &--doc_tecnico   { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
+  &--doc_tw        { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+  &--homologacion  { background: #FFFBEB; color: #B45309; border-color: #FDE68A; }
+}
+
+.celda-titular { font-size: 12px; color: #475569; }
+
+.celda-fecha {
+  font-variant-numeric: tabular-nums;
+
+  &__sub { font-size: 11px; color: #64748B; }
+
+  &--vencido {
+    color: #DC2626; font-weight: 600;
+    .celda-fecha__sub { color: #DC2626; }
+  }
+  &--por_vencer {
+    color: #B45309; font-weight: 600;
+    .celda-fecha__sub { color: #B45309; }
+  }
+}
+
+.celda-impacto { font-size: 12px; color: #475569; }
+
+.btn-ver {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 6px 12px; border-radius: 6px;
+  background: #1D4ED8; color: #FFFFFF; border: 1px solid #1D4ED8;
+  cursor: pointer; font-size: 12px; font-weight: 600;
+  .material-symbols-outlined { font-size: 14px; }
+  &:hover { background: #1E40AF; }
 }
