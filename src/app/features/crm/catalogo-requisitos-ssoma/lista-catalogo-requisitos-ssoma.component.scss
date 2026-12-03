@@ -1,11 +1,4 @@
-.pagina {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 24px;
-  background: #F8FAFC;
-  min-height: 100vh;
-}
+// Nota: `.maestro-page`, `.btn-nuevo`, `.btn-accion` viven en `styles.scss`.
 
 .modal-desc {
   font-size: 13px;

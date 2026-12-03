@@ -1,11 +1,17 @@
-<div class="pagina">
+<div class="maestro-page">
 
-  <app-header-bandeja
-    [breadcrumb]="breadcrumb"
-    titulo="CRM / Catálogo de Requisitos SSOMA"
+  <app-breadcrumb [items]="breadcrumb" />
+
+  <app-page-header
+    icono="fact_check"
+    titulo="Catálogo de Requisitos SSOMA"
     subtitulo="Requisitos (Personal / Proyecto / Empresa) que pueden exigirse en un servicio"
-    textoBoton="+ Nuevo requisito"
-    (clicBoton)="nuevo()" />
+  >
+    <button class="btn-nuevo" type="button" (click)="nuevo()">
+      <span class="material-symbols-outlined">add</span>
+      Nuevo requisito
+    </button>
+  </app-page-header>
 
   <!-- HU-46 · Tabs rápidos: combinan tipo + área en un solo clic -->
   <div class="tabs-chips">
@@ -36,45 +42,28 @@
     </button>
   </div>
 
-  <app-kpi-grid [columnas]="5">
-    <app-kpi-card icono="fact_check"       etiqueta="TOTAL"    [valor]="kpis().total"    variante="azul"   />
-    <app-kpi-card icono="groups"           etiqueta="PERSONAL" [valor]="kpis().personal" variante="rosa"   />
-    <app-kpi-card icono="description"      etiqueta="PROYECTO" [valor]="kpis().proyecto" variante="ambar"  />
-    <app-kpi-card icono="apartment"        etiqueta="EMPRESA"  [valor]="kpis().empresa"  variante="morado" />
-    <app-kpi-card icono="check_circle"     etiqueta="ACTIVOS"  [valor]="kpis().activos"  variante="verde"  />
-  </app-kpi-grid>
-
-  <app-barra-filtros-bandeja
-    [cantidadActivos]="(tipoFiltro() ? 1 : 0) + (areaFiltro() ? 1 : 0) + (estadoFiltro() ? 1 : 0)"
-    [(busqueda)]="busqueda"
-    placeholder="Buscar por nombre o descripción..."
-    (aplicar)="onFiltroCambio()"
-    (limpiar)="limpiarFiltros()">
-    <div class="col-full">
-      <label>TIPO</label>
-      <select [ngModel]="tipoFiltro()" (ngModelChange)="tipoFiltro.set($event)">
-        @for (opt of tipoOpciones; track opt.value) {
-          <option [value]="opt.value">{{ opt.label }}</option>
-        }
-      </select>
-    </div>
-    <div class="col-full">
-      <label>ÁREA</label>
-      <select [ngModel]="areaFiltro()" (ngModelChange)="areaFiltro.set($event)">
-        @for (opt of areaOpciones; track opt.value) {
-          <option [value]="opt.value">{{ opt.label }}</option>
-        }
-      </select>
-    </div>
-    <div class="col-full">
-      <label>ESTADO</label>
-      <select [ngModel]="estadoFiltro()" (ngModelChange)="estadoFiltro.set($event)">
-        @for (opt of estadoOpciones; track opt.value) {
-          <option [value]="opt.value">{{ opt.label }}</option>
-        }
-      </select>
-    </div>
-  </app-barra-filtros-bandeja>
+  <app-filtros-bar
+    [busqueda]="busqueda()"
+    (busquedaChange)="busqueda.set($event)"
+    placeholder="Buscar por nombre o descripción…"
+    (buscar)="onFiltroCambio()"
+  >
+    <select [ngModel]="tipoFiltro()" (ngModelChange)="tipoFiltro.set($event); onFiltroCambio()">
+      @for (opt of tipoOpciones; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+    <select [ngModel]="areaFiltro()" (ngModelChange)="areaFiltro.set($event); onFiltroCambio()">
+      @for (opt of areaOpciones; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+    <select [ngModel]="estadoFiltro()" (ngModelChange)="estadoFiltro.set($event); onFiltroCambio()">
+      @for (opt of estadoOpciones; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+  </app-filtros-bar>
 
   <app-tabla-paginada
     [cargando]="cargando()"

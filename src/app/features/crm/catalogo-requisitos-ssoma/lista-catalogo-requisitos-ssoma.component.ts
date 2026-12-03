@@ -13,10 +13,9 @@ import {
   labelAreaResponsable,
   labelTipoRequisito,
 } from '../../../core/models/ssoma.model';
-import { HeaderBandejaComponent } from '../../../shared/ui/header-bandeja/header-bandeja.component';
-import { KpiGridComponent } from '../../../shared/ui/kpi-grid/kpi-grid.component';
-import { KpiCardComponent } from '../../../shared/ui/kpi-card/kpi-card.component';
-import { BarraFiltrosBandejaComponent } from '../../../shared/ui/barra-filtros-bandeja/barra-filtros-bandeja.component';
+import { BreadcrumbComponent } from '../../../shared/ui/breadcrumb/breadcrumb.component';
+import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
+import { FiltrosBarComponent } from '../../../shared/ui/filtros-bar/filtros-bar.component';
 import { TablaPaginadaComponent } from '../../../shared/ui/tabla-paginada/tabla-paginada.component';
 import { ButtonComponent } from '../../../shared/ui/button/button.component';
 import { ModalComponent } from '../../../shared/ui/modal/modal.component';
@@ -37,10 +36,9 @@ const POR_PAGINA = 10;
   selector: 'app-lista-catalogo-requisitos-ssoma',
   imports: [
     FormsModule,
-    HeaderBandejaComponent,
-    KpiGridComponent,
-    KpiCardComponent,
-    BarraFiltrosBandejaComponent,
+    BreadcrumbComponent,
+    PageHeaderComponent,
+    FiltrosBarComponent,
     TablaPaginadaComponent,
     ButtonComponent,
     ModalComponent,
@@ -145,15 +143,6 @@ export class ListaCatalogoRequisitosSsomaComponent implements OnInit {
 
   onFiltroCambio(): void {
     this.pagina.set(1);
-  }
-
-  limpiarFiltros(): void {
-    this.tipoFiltro.set('');
-    this.areaFiltro.set('');
-    this.estadoFiltro.set('');
-    this.busqueda.set('');
-    this.tabRapido.set('todos');
-    this.onFiltroCambio();
   }
 
   /** HU-46 · Sincroniza chip activo → filtros de tipo/area. */
