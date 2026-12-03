@@ -22,6 +22,14 @@
   </div>
 
   <div class="exc-form">
+    <!-- HU-68 · Tipo de excepción. Hoy solo "Solo esta OS"; las excepciones
+         temporales (por cliente / por servicio / por tiempo) quedan para iteración futura. -->
+    <app-campo label="Tipo de excepción *" hint="Las excepciones temporales se habilitarán en una iteración futura.">
+      <select disabled>
+        <option value="solo_esta_os" selected>Solo esta OS</option>
+      </select>
+    </app-campo>
+
     <app-campo label="Motivo *">
       <select [ngModel]="motivoSel()" (ngModelChange)="motivoSel.set($event)">
         <option value="">Selecciona un motivo…</option>
