@@ -70,6 +70,9 @@ export class ListaCatalogoRequisitosSsomaComponent implements OnInit {
   readonly areaFiltro   = signal<'' | AreaResponsableSsoma>('');
   readonly estadoFiltro = signal<'' | EstadoRequisitoSsoma>('activo');
 
+  /** HU-46 · Tab rápido activo. Sincroniza con tipoFiltro + areaFiltro. */
+  readonly tabRapido = signal<'todos' | 'personal' | 'proyecto' | 'empresa' | 'area_ssoma' | 'area_contabilidad'>('todos');
+
   readonly filtrados = computed(() => {
     const q = this.busqueda().trim().toLowerCase();
     const tipo   = this.tipoFiltro();
@@ -140,6 +143,20 @@ export class ListaCatalogoRequisitosSsomaComponent implements OnInit {
 
   onFiltroCambio(): void {
     this.pagina.set(1);
+  }
+
+  /** HU-46 · Sincroniza chip activo → filtros de tipo/area. */
+  setTabRapido(tab: 'todos' | 'personal' | 'proyecto' | 'empresa' | 'area_ssoma' | 'area_contabilidad'): void {
+    this.tabRapido.set(tab);
+    switch (tab) {
+      case 'todos':             this.tipoFiltro.set('');         this.areaFiltro.set('');              break;
+      case 'personal':          this.tipoFiltro.set('personal'); this.areaFiltro.set('');              break;
+      case 'proyecto':          this.tipoFiltro.set('proyecto'); this.areaFiltro.set('');              break;
+      case 'empresa':           this.tipoFiltro.set('empresa');  this.areaFiltro.set('');              break;
+      case 'area_ssoma':        this.tipoFiltro.set('');         this.areaFiltro.set('ssoma');         break;
+      case 'area_contabilidad': this.tipoFiltro.set('');         this.areaFiltro.set('contabilidad');  break;
+    }
+    this.onFiltroCambio();
   }
 
   onPaginar(p: number): void {
