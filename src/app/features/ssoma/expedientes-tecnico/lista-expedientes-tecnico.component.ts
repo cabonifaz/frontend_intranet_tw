@@ -1,29 +1,34 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { SsomaService } from '../../../core/services/ssoma.service';
+import { ToastService } from '../../../core/services/toast.service';
 import {
+  AreaResponsableSsoma,
+  DocExpediente,
   ESTADO_GLOBAL_TECNICO_FILTRO,
   EstadoGlobalTecnico,
+  TecnicoDetalle,
   TecnicoListaItem,
+  labelEstadoDoc,
   labelEstadoGlobalTecnico,
 } from '../../../core/models/ssoma.model';
 import { HeaderBandejaComponent } from '../../../shared/ui/header-bandeja/header-bandeja.component';
-import { KpiGridComponent } from '../../../shared/ui/kpi-grid/kpi-grid.component';
-import { KpiCardComponent } from '../../../shared/ui/kpi-card/kpi-card.component';
 import { BarraFiltrosBandejaComponent } from '../../../shared/ui/barra-filtros-bandeja/barra-filtros-bandeja.component';
-import { TablaPaginadaComponent } from '../../../shared/ui/tabla-paginada/tabla-paginada.component';
 import { breadcrumbSsoma } from '../../../core/constants/breadcrumbs';
 import { SsomaTabsNavComponent } from '../shared/ssoma-tabs-nav/ssoma-tabs-nav.component';
+import { ModalSubirDocTecnicoComponent } from './ficha-tecnico-ssoma/modal-subir-doc-tecnico/modal-subir-doc-tecnico.component';
+import { ModalHistorialDocTecnicoComponent } from './ficha-tecnico-ssoma/modal-historial-doc-tecnico/modal-historial-doc-tecnico.component';
 
-const POR_PAGINA = 10;
+type TabDetalle = AreaResponsableSsoma | 'historial';
 
 /**
- * HU-50 — Expediente del Técnico.
+ * HU-50 — Vista split-pane de Expedientes de Técnicos.
  *
- * Lista de técnicos activos de Servicio Técnico/Metrología (sin jefes/asistentes)
- * con el conteo de requisitos personales del catálogo. Click fila → ficha del técnico.
+ * Panel izquierdo: lista de técnicos (cards con avatar + nombre + cargo + conteo docs).
+ * Panel derecho: detalle del técnico seleccionado (perfil + 3 tabs: Docs SSOMA /
+ * Docs Contabilidad / Historial + "Habilitado para" con pills de clientes).
  */
 @Component({
   selector: 'app-lista-expedientes-tecnico',
@@ -31,42 +36,26 @@ const POR_PAGINA = 10;
     FormsModule,
     DatePipe,
     HeaderBandejaComponent,
-    KpiGridComponent,
-    KpiCardComponent,
     BarraFiltrosBandejaComponent,
-    TablaPaginadaComponent,
     SsomaTabsNavComponent,
+    ModalSubirDocTecnicoComponent,
+    ModalHistorialDocTecnicoComponent,
   ],
   templateUrl: './lista-expedientes-tecnico.component.html',
   styleUrl: './lista-expedientes-tecnico.component.scss',
 })
 export class ListaExpedientesTecnicoComponent implements OnInit {
   private readonly ssomaSvc = inject(SsomaService);
+  private readonly toastSvc = inject(ToastService);
   private readonly router   = inject(Router);
 
-  formatearArea(area: string | null | undefined): string {
-    if (!area) return '—';
-    const map: Record<string, string> = {
-      servicio_tecnico: 'Servicio Técnico',
-      metrologia:       'Metrología',
-      operaciones:      'Operaciones',
-      ssoma:            'SSOMA',
-      contabilidad:     'Contabilidad',
-      comercial:        'Comercial',
-      administracion:   'Administración',
-    };
-    return map[area] ?? area.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-  }
-
   readonly breadcrumb = breadcrumbSsoma('Expedientes de Técnicos');
-
   readonly estadoOpciones = ESTADO_GLOBAL_TECNICO_FILTRO;
 
-  readonly cargando  = signal(true);
-  readonly error     = signal('');
-  readonly todos     = signal<TecnicoListaItem[]>([]);
-  readonly pagina    = signal(1);
-  readonly porPagina = POR_PAGINA;
+  // ─── Lista de técnicos ────────────────────────────────────────────────
+  readonly cargando = signal(true);
+  readonly error    = signal('');
+  readonly todos    = signal<TecnicoListaItem[]>([]);
 
   readonly busqueda     = signal('');
   readonly estadoFiltro = signal<'' | EstadoGlobalTecnico>('');
@@ -86,27 +75,48 @@ export class ListaExpedientesTecnicoComponent implements OnInit {
     });
   });
 
-  readonly total = computed(() => this.filtrados().length);
-  readonly pagina1 = computed(() => {
-    const p = this.pagina();
-    const ini = (p - 1) * this.porPagina;
-    return this.filtrados().slice(ini, ini + this.porPagina);
-  });
+  readonly totalFiltrados = computed(() => this.filtrados().length);
+  readonly totalHabilitados = computed(() =>
+    this.todos().filter(t => t.estadoGlobal === 'completo').length,
+  );
 
-  readonly kpis = computed(() => {
-    const t = this.todos();
-    return {
-      total:      t.length,
-      completos:  t.filter(x => x.estadoGlobal === 'completo').length,
-      porVencer:  t.filter(x => x.estadoGlobal === 'por_vencer').length,
-      incompletos: t.filter(x => x.estadoGlobal === 'incompleto').length,
-    };
-  });
+  // ─── Técnico seleccionado (detalle) ──────────────────────────────────
+  readonly idSeleccionado = signal<number | null>(null);
+  readonly cargandoDetalle = signal(false);
+  readonly detalle = signal<TecnicoDetalle | null>(null);
 
-  readonly labelEstado = labelEstadoGlobalTecnico;
+  readonly tabActiva = signal<TabDetalle>('ssoma');
+
+  readonly docsSsoma        = computed<DocExpediente[]>(() => this.detalle()?.documentos.filter(d => d.areaResponsable === 'ssoma') ?? []);
+  readonly docsContabilidad = computed<DocExpediente[]>(() => this.detalle()?.documentos.filter(d => d.areaResponsable === 'contabilidad') ?? []);
+
+  readonly docsActivos = computed(() =>
+    this.tabActiva() === 'ssoma' ? this.docsSsoma() :
+    this.tabActiva() === 'contabilidad' ? this.docsContabilidad() : [],
+  );
+
+  // Modales
+  readonly modalSubir      = signal<DocExpediente | null>(null);
+  readonly modalHistorial  = signal<DocExpediente | null>(null);
+
+  readonly labelEstadoDoc = labelEstadoDoc;
+  readonly labelEstado    = labelEstadoGlobalTecnico;
+
+  constructor() {
+    // Al cambiar el técnico seleccionado, carga su detalle.
+    effect(() => {
+      const id = this.idSeleccionado();
+      if (id != null) {
+        void this.cargarDetalle(id);
+      }
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
+    // Auto-seleccionar el primero si hay técnicos
+    const primero = this.filtrados()[0];
+    if (primero) this.idSeleccionado.set(primero.idTecnico);
   }
 
   async cargar(): Promise<void> {
@@ -121,21 +131,89 @@ export class ListaExpedientesTecnicoComponent implements OnInit {
     }
   }
 
-  onFiltroCambio(): void {
-    this.pagina.set(1);
+  async cargarDetalle(idTecnico: number): Promise<void> {
+    this.cargandoDetalle.set(true);
+    try {
+      this.detalle.set(await this.ssomaSvc.obtenerTecnico(idTecnico));
+      this.tabActiva.set('ssoma');
+    } catch (e: unknown) {
+      this.toastSvc.error(e instanceof Error ? e.message : 'Error al cargar el detalle.');
+      this.detalle.set(null);
+    } finally {
+      this.cargandoDetalle.set(false);
+    }
   }
+
+  seleccionar(t: TecnicoListaItem): void {
+    this.idSeleccionado.set(t.idTecnico);
+  }
+
+  cambiarTab(t: TabDetalle): void { this.tabActiva.set(t); }
 
   limpiarFiltros(): void {
     this.estadoFiltro.set('');
     this.busqueda.set('');
-    this.onFiltroCambio();
   }
 
-  onPaginar(p: number): void {
-    this.pagina.set(p);
+  // ─── Modales ──────────────────────────────────────────────────────────
+  abrirSubir(doc: DocExpediente): void { this.modalSubir.set(doc); }
+  cerrarSubir(): void { this.modalSubir.set(null); }
+  abrirHistorial(doc: DocExpediente): void { this.modalHistorial.set(doc); }
+  cerrarHistorial(): void { this.modalHistorial.set(null); }
+
+  async onSubido(): Promise<void> {
+    this.cerrarSubir();
+    const id = this.idSeleccionado();
+    if (id != null) await this.cargarDetalle(id);
+    await this.cargar();
   }
 
-  irAFicha(t: TecnicoListaItem): void {
-    this.router.navigate(['/ssoma/expedientes-tecnico', t.idTecnico]);
+  async verArchivo(doc: DocExpediente, idVersion?: number): Promise<void> {
+    if (doc.idDoc == null) return;
+    const id = this.idSeleccionado();
+    if (id == null) return;
+    const url = this.ssomaSvc.urlArchivoDocTecnico(id, doc.idDoc, idVersion);
+    try {
+      const token = sessionStorage.getItem('tw_token') ?? '';
+      const resp = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const blob = await resp.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      window.open(blobUrl, '_blank');
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+    } catch (e: unknown) {
+      this.toastSvc.error(e instanceof Error ? e.message : 'No se pudo abrir el archivo.');
+    }
+  }
+
+  tamanoLegible(bytes: number | null | undefined): string {
+    if (!bytes) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  formatearArea(area: string | null | undefined): string {
+    if (!area) return '—';
+    const map: Record<string, string> = {
+      servicio_tecnico: 'Servicio Técnico',
+      metrologia:       'Metrología',
+      operaciones:      'Operaciones',
+      ssoma:            'SSOMA',
+      contabilidad:     'Contabilidad',
+      comercial:        'Comercial',
+      administracion:   'Administración',
+    };
+    return map[area] ?? area.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  iniciales(nombre: string | null | undefined): string {
+    if (!nombre) return '··';
+    return nombre.trim().split(/\s+/).slice(0, 2).map(s => s[0]?.toUpperCase() ?? '').join('') || '··';
+  }
+
+  /** Para el ratio X/N de docs vigentes. */
+  ratioDocs(t: TecnicoListaItem): string {
+    return `${t.nVigentes}/${t.nRequeridos || Math.max(1, t.nVigentes + t.nPorVencer + t.nVencidos + t.nFaltantes)}`;
   }
 }
