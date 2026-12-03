@@ -57,7 +57,7 @@ export class GrillaMatrizSsomaComponent implements OnInit {
   private readonly ssomaSvc = inject(SsomaService);
   private readonly toastSvc = inject(ToastService);
 
-  readonly breadcrumb = breadcrumbCrm('Matriz Cliente × Servicio (SSOMA)');
+  readonly breadcrumb = breadcrumbCrm('Matriz Cliente / Servicio');
 
   readonly cargando = signal(true);
   readonly error    = signal('');
