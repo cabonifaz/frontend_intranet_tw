@@ -13,9 +13,10 @@ import {
   labelCriticidad,
   labelOrigenVencimiento,
 } from '../../../core/models/ssoma.model';
-import { BreadcrumbComponent } from '../../../shared/ui/breadcrumb/breadcrumb.component';
-import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
-import { FiltrosBarComponent } from '../../../shared/ui/filtros-bar/filtros-bar.component';
+import { HeaderBandejaComponent } from '../../../shared/ui/header-bandeja/header-bandeja.component';
+import { KpiGridComponent } from '../../../shared/ui/kpi-grid/kpi-grid.component';
+import { KpiCardComponent } from '../../../shared/ui/kpi-card/kpi-card.component';
+import { BarraFiltrosBandejaComponent } from '../../../shared/ui/barra-filtros-bandeja/barra-filtros-bandeja.component';
 import { TablaPaginadaComponent } from '../../../shared/ui/tabla-paginada/tabla-paginada.component';
 import { breadcrumbSsoma } from '../../../core/constants/breadcrumbs';
 import { SsomaTabsNavComponent } from '../shared/ssoma-tabs-nav/ssoma-tabs-nav.component';
@@ -34,9 +35,10 @@ const POR_PAGINA = 15;
   imports: [
     FormsModule,
     DatePipe,
-    BreadcrumbComponent,
-    PageHeaderComponent,
-    FiltrosBarComponent,
+    HeaderBandejaComponent,
+    KpiGridComponent,
+    KpiCardComponent,
+    BarraFiltrosBandejaComponent,
     TablaPaginadaComponent,
     SsomaTabsNavComponent,
   ],
@@ -77,6 +79,13 @@ export class VencimientosSsomaComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
+  }
+
+  limpiarFiltros(): void {
+    this.origenFiltro.set('');
+    this.criticidadFiltro.set('');
+    this.busqueda.set('');
+    this.cargar(true);
   }
 
   async cargar(resetPagina = false): Promise<void> {

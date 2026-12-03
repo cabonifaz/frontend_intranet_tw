@@ -1,57 +1,44 @@
-<div class="maestro-page">
+<div class="pagina">
 
-  <app-breadcrumb [items]="breadcrumb" />
-
-  <app-page-header
-    icono="event_busy"
-    titulo="Vencimientos SSOMA"
-    subtitulo="HU-70 · Documentos próximos a vencer o vencidos (técnicos, TW, homologaciones)"
-  >
-    <button class="btn-nuevo" type="button" [disabled]="exportando() || total() === 0" (click)="exportarCsv()">
-      <span class="material-symbols-outlined">download</span>
-      {{ exportando() ? 'Exportando…' : 'Exportar CSV' }}
-    </button>
-  </app-page-header>
+  <app-header-bandeja
+    [breadcrumb]="breadcrumb"
+    titulo="SSOMA / Vencimientos"
+    subtitulo="Documentos próximos a vencer o vencidos (técnicos, TW, homologaciones)" />
 
   <app-ssoma-tabs-nav />
 
-  <!-- HU-70 · KPIs según prototipo: Vencidos / Vencen hoy / Esta semana / En 30 días -->
-  <div class="kpi-grid">
-    <div class="kpi kpi--vencidos">
-      <span class="kpi__label">Vencidos</span>
-      <span class="kpi__valor">{{ resumen().vencidos }}</span>
-    </div>
-    <div class="kpi kpi--hoy">
-      <span class="kpi__label">Vencen hoy</span>
-      <span class="kpi__valor">{{ resumen().vencenHoy }}</span>
-    </div>
-    <div class="kpi kpi--semana">
-      <span class="kpi__label">Esta semana</span>
-      <span class="kpi__valor">{{ resumen().estaSemana }}</span>
-    </div>
-    <div class="kpi kpi--mes">
-      <span class="kpi__label">En {{ resumen().umbralDias }} días</span>
-      <span class="kpi__valor">{{ resumen().proximosDias }}</span>
-    </div>
-  </div>
+  <app-kpi-grid [columnas]="4">
+    <app-kpi-card icono="event_busy"      etiqueta="VENCIDOS"               [valor]="resumen().vencidos"     variante="rojo"  />
+    <app-kpi-card icono="today"           etiqueta="VENCEN HOY"             [valor]="resumen().vencenHoy"    variante="ambar" />
+    <app-kpi-card icono="date_range"      etiqueta="ESTA SEMANA"            [valor]="resumen().estaSemana"   variante="azul"  />
+    <app-kpi-card icono="schedule"        [etiqueta]="'EN ' + resumen().umbralDias + ' DÍAS'" [valor]="resumen().proximosDias" variante="morado" />
+  </app-kpi-grid>
 
-  <app-filtros-bar
-    [busqueda]="busqueda()"
-    (busquedaChange)="busqueda.set($event)"
-    placeholder="Buscar por documento o titular…"
-    (buscar)="cargar(true)"
-  >
-    <select [ngModel]="origenFiltro()" (ngModelChange)="origenFiltro.set($event); cargar(true)">
-      @for (opt of origenOpciones; track opt.value) {
-        <option [value]="opt.value">{{ opt.label }}</option>
-      }
-    </select>
-    <select [ngModel]="criticidadFiltro()" (ngModelChange)="criticidadFiltro.set($event); cargar(true)">
-      @for (opt of criticidadOpciones; track opt.value) {
-        <option [value]="opt.value">{{ opt.label }}</option>
-      }
-    </select>
-  </app-filtros-bar>
+  <app-barra-filtros-bandeja
+    [cantidadActivos]="(origenFiltro() ? 1 : 0) + (criticidadFiltro() ? 1 : 0)"
+    [(busqueda)]="busqueda"
+    placeholder="Buscar por documento o titular..."
+    [conDescarga]="true"
+    (aplicar)="cargar(true)"
+    (limpiar)="limpiarFiltros()"
+    (descargar)="exportarCsv()">
+    <div class="col-full">
+      <label>ORIGEN</label>
+      <select [ngModel]="origenFiltro()" (ngModelChange)="origenFiltro.set($event)">
+        @for (opt of origenOpciones; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-full">
+      <label>CRITICIDAD</label>
+      <select [ngModel]="criticidadFiltro()" (ngModelChange)="criticidadFiltro.set($event)">
+        @for (opt of criticidadOpciones; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+  </app-barra-filtros-bandeja>
 
   <app-tabla-paginada
     [cargando]="cargando()"
