@@ -143,10 +143,10 @@
           </div>
         </div>
         <div class="envio-card__acciones">
-          <app-button variant="success" icono="check_circle" (clic)="abrirRespuesta('aceptacion')">
+          <app-button variant="primary" icono="check_circle" (clic)="abrirRespuesta('aceptacion')">
             Registrar aceptación
           </app-button>
-          <app-button variant="warning" icono="feedback" (clic)="abrirRespuesta('observacion')">
+          <app-button variant="secondary" icono="feedback" (clic)="abrirRespuesta('observacion')">
             Registrar observación
           </app-button>
           <app-button variant="danger-ghost" icono="unpublished" (clic)="abrirCancelar()">
@@ -227,7 +227,7 @@
     <!-- Acciones principales -->
     <div class="acciones-principales">
       @if (puedeExcepcion()) {
-        <app-button variant="warning" icono="gavel" (clic)="abrirExcepcion()">
+        <app-button variant="primary" icono="gavel" (clic)="abrirExcepcion()">
           Autorizar excepción
         </app-button>
         <!-- HU-49 · Botón "Habilitar OS" informativo: la habilitación es automática
