@@ -1,0 +1,176 @@
+<div class="maestro-page">
+
+  <app-breadcrumb [items]="breadcrumb" />
+
+  <app-page-header
+    icono="grid_view"
+    titulo="Matriz Cliente × Servicio (SSOMA)"
+    subtitulo="HU-47 · Qué requisitos exige cada cliente para cada tipo de servicio"
+  >
+    <div class="header-acciones">
+      <button class="btn-accion-secundario" type="button" (click)="abrirSinConfig()">
+        <span class="material-symbols-outlined">report</span>
+        Clientes sin configurar
+      </button>
+      <button class="btn-nuevo" type="button" (click)="abrirCopiar()" [disabled]="clientes().length < 2">
+        <span class="material-symbols-outlined">content_copy</span>
+        Copiar matriz
+      </button>
+    </div>
+  </app-page-header>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi kpi--clientes">
+      <span class="kpi__label">Clientes</span>
+      <span class="kpi__valor">{{ kpis().clientes }}</span>
+    </div>
+    <div class="kpi kpi--servicios">
+      <span class="kpi__label">Tipos de servicio</span>
+      <span class="kpi__valor">{{ kpis().tiposServicio }}</span>
+    </div>
+    <div class="kpi kpi--celdas">
+      <span class="kpi__label">Celdas configuradas</span>
+      <span class="kpi__valor">{{ kpis().celdasConfiguradas }} / {{ kpis().celdasPosibles }}</span>
+    </div>
+    <div class="kpi kpi--completos">
+      <span class="kpi__label">Clientes completos</span>
+      <span class="kpi__valor">{{ kpis().clientesCompletos }}</span>
+    </div>
+    <div class="kpi kpi--sin-nada">
+      <span class="kpi__label">Sin configurar</span>
+      <span class="kpi__valor">{{ kpis().clientesSinNada }}</span>
+    </div>
+  </div>
+
+  <app-filtros-bar
+    [busqueda]="busqueda()"
+    (busquedaChange)="busqueda.set($event)"
+    placeholder="Buscar cliente por razón social, nombre comercial o RUC…"
+    (buscar)="onBuscarCambio()"
+  />
+
+  @if (cargando()) {
+    <div class="grilla-loading">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      Cargando matriz…
+    </div>
+  } @else if (error()) {
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  } @else if (clientes().length === 0) {
+    <div class="grilla-vacio">
+      <span class="material-symbols-outlined">grid_view</span>
+      <h3>No hay clientes</h3>
+      <p>No se encontraron clientes con los filtros aplicados.</p>
+    </div>
+  } @else if (tiposServicio().length === 0) {
+    <div class="grilla-vacio">
+      <span class="material-symbols-outlined">warning</span>
+      <h3>Falta configurar tipos de servicio</h3>
+      <p>El maestro de tipos de servicio está vacío. Configúralo antes de armar la matriz.</p>
+    </div>
+  } @else {
+
+    <!-- Grilla principal -->
+    <div class="matriz-wrap">
+      <div class="matriz-scroll">
+        <table class="matriz">
+          <thead>
+            <tr>
+              <th class="matriz__th-cliente">Cliente</th>
+              @for (ts of tiposServicio(); track ts.idTipoServicio) {
+                <th class="matriz__th-servicio">{{ ts.nombre }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of clientes(); track c.idCliente) {
+              <tr>
+                <th class="matriz__fila-cliente" scope="row">
+                  <div class="matriz__razon">{{ c.razonSocial }}</div>
+                  <div class="matriz__ruc">{{ c.ruc }}</div>
+                  @if (c.nCeldasConfiguradas === tiposServicio().length && tiposServicio().length > 0) {
+                    <span class="pill-completo">Completo</span>
+                  } @else if (c.nCeldasConfiguradas === 0) {
+                    <span class="pill-sin-config">Sin configurar</span>
+                  } @else {
+                    <span class="pill-parcial">{{ c.nCeldasConfiguradas }}/{{ tiposServicio().length }}</span>
+                  }
+                </th>
+                @for (ts of tiposServicio(); track ts.idTipoServicio) {
+                  @let celda = celdaDe(c, ts.idTipoServicio);
+                  <td class="matriz__celda" (click)="abrirCelda(c, ts)" tabindex="0">
+                    @if (celda && celda.configurada) {
+                      <div class="celda-ok">
+                        <div class="celda-ok__total">
+                          <span class="material-symbols-outlined">check_circle</span>
+                          {{ celda.nRequisitos }}
+                        </div>
+                        <div class="celda-ok__chips">
+                          @if (celda.nPersonal > 0) { <span class="chip chip--personal">P {{ celda.nPersonal }}</span> }
+                          @if (celda.nProyecto > 0) { <span class="chip chip--proyecto">Py {{ celda.nProyecto }}</span> }
+                          @if (celda.nEmpresa  > 0) { <span class="chip chip--empresa">E {{ celda.nEmpresa }}</span> }
+                          @if (celda.nRequisitos === 0) { <span class="chip chip--neutro">Sin exigencias</span> }
+                        </div>
+                        @if (celda.modificadoEn) {
+                          <div class="celda-ok__fecha">{{ celda.modificadoEn | date:'dd/MM/yy' }}</div>
+                        }
+                      </div>
+                    } @else {
+                      <div class="celda-vacia">
+                        <span class="material-symbols-outlined">add_circle</span>
+                        <span>Configurar</span>
+                      </div>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- Modal celda -->
+@if (celdaAbierta(); as cell) {
+  <app-modal-celda-ssoma
+    [idCliente]="cell.idCliente"
+    [razonSocial]="cell.razonSocial"
+    [idTipoServicio]="cell.idTipoServicio"
+    [tipoServicio]="cell.tipoServicio"
+    (guardado)="onGuardadoCelda()"
+    (cerrado)="cerrarCelda()"
+    (verHistorial)="onVerHistorialCelda($event)"
+  ></app-modal-celda-ssoma>
+}
+
+<!-- Modal copiar -->
+@if (modalCopiarAbierto()) {
+  <app-modal-copiar-matriz
+    [clientes]="clientes()"
+    (copiado)="onCopiado()"
+    (cerrado)="cerrarCopiar()"
+  ></app-modal-copiar-matriz>
+}
+
+<!-- Modal clientes sin configurar -->
+@if (modalSinConfig()) {
+  <app-modal-clientes-sin-configurar
+    (configurar)="onIrAConfigurarDesdeSinConfig($event)"
+    (cerrado)="cerrarSinConfig()"
+  ></app-modal-clientes-sin-configurar>
+}
+
+<!-- Modal historial de celda -->
+@if (historialAbierto(); as h) {
+  <app-modal-historial-celda
+    [idCelda]="h.idCelda"
+    [cabecera]="h.cabecera"
+    (cerrado)="cerrarHistorial()"
+  ></app-modal-historial-celda>
+}

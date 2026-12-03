@@ -1,0 +1,164 @@
+// Nota: `.maestro-page`, `.btn-nuevo`, `.btn-accion` viven en `styles.scss`.
+// `.modal-footer` llega por ::ng-deep desde modal.component.scss.
+// `.modal-desc` y `.modal-footer__acciones` son locales (el proyecto las replica por modal).
+
+.modal-desc {
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.modal-footer__acciones {
+  display: flex;
+  gap: 10px;
+}
+
+// ── KPI grid ────────────────────────────────────────────────────────────────
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin: 0 0 16px;
+
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+
+  &__label {
+    font-size: 11px;
+    color: #64748B;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-weight: 600;
+  }
+
+  &__valor {
+    font-size: 22px;
+    color: #0F172A;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &--total    { background: #F1F5F9; }
+  &--personal { background: #EFF6FF; border-color: #BFDBFE; .kpi__valor { color: #1D4ED8; } }
+  &--proyecto { background: #ECFDF5; border-color: #A7F3D0; .kpi__valor { color: #047857; } }
+  &--empresa  { background: #FFFBEB; border-color: #FDE68A; .kpi__valor { color: #B45309; } }
+  &--activos  { background: #F0FDFA; border-color: #99F6E4; .kpi__valor { color: #0F766E; } }
+}
+
+// ── Columnas tabla ──────────────────────────────────────────────────────────
+.th-id       { width: 56px; }
+.th-tipo     { width: 110px; }
+.th-area     { width: 140px; }
+.th-centro   { text-align: center; width: 110px; }
+.th-acciones { width: 160px; white-space: nowrap; }
+
+.td-id {
+  font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+  color: #64748B;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.td-nombre {
+  &__principal {
+    font-weight: 600;
+    color: #0F172A;
+    font-size: 14px;
+  }
+  &__desc {
+    margin-top: 2px;
+    font-size: 12px;
+    color: #64748B;
+    line-height: 1.4;
+  }
+}
+
+.td-centro { text-align: center; }
+
+// ── Badges ──────────────────────────────────────────────────────────────────
+.badge-tipo {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &--personal { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+  &--proyecto { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+  &--empresa  { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+}
+
+.badge-area {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &--ssoma        { background: #F0FDFA; color: #0F766E; border: 1px solid #99F6E4; }
+  &--contabilidad { background: #FAF5FF; color: #7E22CE; border: 1px solid #E9D5FF; }
+}
+
+.badge-estado {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+
+  &--activo   { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+  &--inactivo { background: #F1F5F9; color: #64748B; border: 1px solid #CBD5E1; }
+}
+
+// ── Pills de uso/vigencia ───────────────────────────────────────────────────
+.pill-vigencia {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border: 1px solid #BFDBFE;
+}
+
+.pill-uso {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #FFFBEB;
+  color: #B45309;
+  border: 1px solid #FDE68A;
+}
+
+.pill-nova {
+  font-size: 12px;
+  color: #94A3B8;
+}
+
+// ── Botón de historial (pintado neutro) ─────────────────────────────────────
+.btn-accion--historial {
+  color: #64748B;
+  &:hover { color: #1D4ED8; background: #EFF6FF; }
+}

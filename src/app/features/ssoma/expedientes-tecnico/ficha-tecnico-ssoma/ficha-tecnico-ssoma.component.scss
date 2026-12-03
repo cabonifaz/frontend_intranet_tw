@@ -1,0 +1,392 @@
+.ficha-page {
+  padding: 24px;
+  background: #F8FAFC;
+  min-height: calc(100vh - 56px);
+}
+
+.ficha-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 40px 0;
+  color: #64748B;
+  justify-content: center;
+
+  .spin { animation: spin 1s linear infinite; }
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.modal-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #DC2626;
+
+  .material-symbols-outlined { font-size: 16px; }
+}
+
+.btn-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: #FFFFFF;
+  color: #475569;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+
+  .material-symbols-outlined { font-size: 18px; }
+  &:hover { background: #F1F5F9; color: #0F172A; }
+}
+
+// ── Perfil del técnico ────────────────────────────────────────────────
+.perfil {
+  display: grid;
+  grid-template-columns: 56px repeat(4, 1fr);
+  gap: 20px;
+  padding: 16px 20px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  margin: 0 0 20px;
+  align-items: center;
+
+  @media (max-width: 800px) { grid-template-columns: 56px repeat(2, 1fr); }
+
+  &__avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #DBEAFE, #BFDBFE);
+    color: #1E40AF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  &__col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+  &__label {
+    font-size: 11px;
+    color: #64748B;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-weight: 600;
+  }
+
+  &__valor {
+    font-size: 13px;
+    color: #0F172A;
+    font-weight: 500;
+    word-break: break-word;
+  }
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────
+.tabs {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: #F1F5F9;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  width: fit-content;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: none;
+  background: transparent;
+  color: #64748B;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 8px;
+
+  .material-symbols-outlined { font-size: 18px; }
+
+  &__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(100, 116, 139, 0.15);
+    color: #64748B;
+  }
+
+  &:hover:not(.tab--activo) { color: #0F172A; background: rgba(255,255,255,0.5); }
+
+  &--activo {
+    background: #FFFFFF;
+    color: #1D4ED8;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+
+    .tab__badge { background: #DBEAFE; color: #1D4ED8; }
+  }
+}
+
+// ── Grid de documentos ────────────────────────────────────────────────
+.docs-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 48px 20px;
+  background: #FFFFFF;
+  border: 1px dashed #CBD5E1;
+  border-radius: 10px;
+  color: #64748B;
+  text-align: center;
+
+  .material-symbols-outlined { font-size: 48px; color: #94A3B8; }
+  p { margin: 0; font-size: 14px; }
+  .small { font-size: 12px; color: #94A3B8; }
+}
+
+.docs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+
+  @media (max-width: 960px) { grid-template-columns: 1fr; }
+}
+
+// ── Doc card ──────────────────────────────────────────────────────────
+.doc-card {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  gap: 12px;
+
+  &--vencido    { background: #FEF2F2; border-color: #FECACA; }
+  &--por-vencer { background: #FFFBEB; border-color: #FDE68A; }
+
+  &__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__titulo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  &__nombre {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0F172A;
+    word-break: break-word;
+  }
+
+  &__estado {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    width: fit-content;
+
+    &--vigente                  { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+    &--por_vencer               { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
+    &--vencido                  { background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; }
+    &--faltante                 { background: #F1F5F9; color: #64748B; border: 1px solid #CBD5E1; }
+    &--solicitado_contabilidad  { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+    &--no_cargado               { background: #F1F5F9; color: #64748B; border: 1px solid #CBD5E1; }
+  }
+
+  &__vigencia {
+    font-size: 11px;
+    color: #64748B;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    flex-shrink: 0;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  &__archivo {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+
+    .material-symbols-outlined { color: #475569; font-size: 20px; }
+  }
+
+  &__archivo-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+  &__archivo-nombre {
+    font-size: 13px;
+    color: #0F172A;
+    font-weight: 500;
+    word-break: break-all;
+  }
+
+  &__archivo-meta { font-size: 11px; color: #64748B; }
+
+  &__fechas {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  &__fecha {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__fecha-label {
+    font-size: 11px;
+    color: #64748B;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-weight: 600;
+  }
+
+  &__fecha { font-size: 13px; color: #0F172A; }
+  &__fecha--vencido { color: #DC2626; font-weight: 600; }
+
+  &__dias {
+    margin-left: 4px;
+    font-size: 11px;
+    color: #64748B;
+    &--vencido { color: #DC2626; }
+    &--hoy { color: #B45309; font-weight: 600; }
+  }
+
+  &__sin-doc {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px;
+    background: #F8FAFC;
+    color: #64748B;
+    border: 1px dashed #CBD5E1;
+    border-radius: 8px;
+    font-size: 13px;
+
+    .material-symbols-outlined { font-size: 20px; color: #94A3B8; }
+  }
+
+  &__acciones {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 10px;
+    border-top: 1px solid #F1F5F9;
+  }
+}
+
+.link-accion {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  background: #FFFFFF;
+  color: #475569;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+
+  .material-symbols-outlined { font-size: 14px; }
+
+  &:hover { background: #F1F5F9; color: #0F172A; }
+
+  &--primary {
+    background: #2563EB;
+    color: #FFFFFF;
+    border-color: #2563EB;
+
+    &:hover { background: #1D4ED8; color: #FFFFFF; border-color: #1D4ED8; }
+  }
+}
+
+// ── Habilitado para ───────────────────────────────────────────────────
+.habilitado {
+  margin-top: 24px;
+  padding: 16px 20px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+
+  &__header {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 14px;
+
+    .material-symbols-outlined { color: #047857; font-size: 24px; }
+
+    h3 { margin: 0; font-size: 14px; color: #0F172A; font-weight: 700; }
+    p  { margin: 2px 0 0; font-size: 12px; color: #64748B; }
+  }
+
+  &__chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    border-radius: 999px;
+    font-size: 12px;
+    color: #065F46;
+  }
+
+  &__cliente  { font-weight: 600; color: #065F46; }
+  &__sep      { color: #A7F3D0; }
+  &__servicio { color: #047857; }
+
+  &__tag {
+    margin-left: 4px;
+    padding: 1px 6px;
+    background: #FFFFFF;
+    color: #047857;
+    border: 1px solid #A7F3D0;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+}

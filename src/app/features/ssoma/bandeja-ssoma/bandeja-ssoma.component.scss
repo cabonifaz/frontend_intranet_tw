@@ -1,0 +1,130 @@
+// `.maestro-page` vive en styles.scss.
+
+// ── KPIs ────────────────────────────────────────────────────────────────
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  margin: 0 0 12px;
+  @media (max-width: 1100px) { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 600px)  { grid-template-columns: repeat(2, 1fr); }
+}
+
+.kpi {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 12px; background: #F8FAFC;
+  border: 1px solid #E2E8F0; border-radius: 8px;
+
+  &__label {
+    font-size: 10px; color: #64748B; text-transform: uppercase;
+    letter-spacing: 0.4px; font-weight: 600;
+  }
+  &__valor { font-size: 18px; font-weight: 700; color: #0F172A; font-variant-numeric: tabular-nums; }
+
+  &--total       { background: #F1F5F9; }
+  &--pendiente   { background: #FEF3C7; border-color: #FDE68A; .kpi__valor { color: #B45309; } }
+  &--habilitada  { background: #ECFDF5; border-color: #A7F3D0; .kpi__valor { color: #047857; } }
+  &--excepcion   { background: #FFFBEB; border-color: #FDE68A; .kpi__valor { color: #D97706; } }
+  &--enviada     { background: #EFF6FF; border-color: #BFDBFE; .kpi__valor { color: #1D4ED8; } }
+  &--aceptada    { background: #F0FDFA; border-color: #99F6E4; .kpi__valor { color: #0F766E; } }
+}
+
+// ── Alertas ─────────────────────────────────────────────────────────────
+.alertas-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.alerta-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px;
+  font-size: 12px; background: #F1F5F9;
+  color: #475569; border: 1px solid #E2E8F0;
+
+  .material-symbols-outlined { font-size: 16px; }
+  strong { font-weight: 700; margin-left: 2px; }
+
+  &--rojo  { background: #FEE2E2; color: #DC2626; border-color: #FECACA; }
+  &--ambar { background: #FEF3C7; color: #B45309; border-color: #FDE68A; }
+  &--azul  { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+  &--mias  { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
+}
+
+.check-mias {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; color: #334155;
+  padding: 8px 12px; cursor: pointer;
+  input { width: 16px; height: 16px; accent-color: #2563EB; cursor: pointer; }
+}
+
+// ── Tabla ───────────────────────────────────────────────────────────────
+.th-numero { width: 130px; }
+.th-centro { text-align: center; width: 110px; }
+.th-estado { width: 170px; }
+
+.td-numero {
+  font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #0F172A;
+  display: flex; align-items: center; gap: 6px;
+}
+
+.badge-tipo {
+  display: inline-flex; align-items: center;
+  padding: 2px 6px; border-radius: 4px;
+  font-size: 10px; font-weight: 700;
+  background: #DBEAFE; color: #1D4ED8;
+}
+
+.td-cliente  { font-weight: 600; color: #0F172A; font-size: 13px; }
+.td-servicio { color: #475569;   font-size: 13px; }
+.td-centro   { text-align: center; }
+.td-tecnicos { font-variant-numeric: tabular-nums; font-weight: 600; color: #0F172A; }
+.td-asignado { color: #475569; font-size: 13px; }
+.td-dias     { color: #64748B; font-variant-numeric: tabular-nums; font-size: 12px; }
+
+// Secciones P/Py/E
+.secciones {
+  display: inline-flex; gap: 4px;
+}
+
+.seccion {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 20px; padding: 0 5px;
+  border-radius: 4px; font-size: 10px; font-weight: 700;
+
+  &--ok        { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+  &--pendiente { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
+}
+
+.pill-homol {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 20px; margin-left: 4px;
+  border-radius: 4px; font-size: 10px; font-weight: 700;
+  background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;
+}
+
+.alerta-mini {
+  display: inline-flex; align-items: center;
+  padding: 2px 6px; border-radius: 4px;
+  font-size: 10px; font-weight: 600;
+  background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA;
+}
+
+.pill-nova { color: #CBD5E1; font-size: 12px; font-style: italic; }
+
+// Badge estado SSOMA
+.badge-estado {
+  display: inline-flex; align-items: center;
+  padding: 3px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+
+  &--pendiente_ssoma          { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
+  &--habilitada_ssoma         { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+  &--habilitada_con_excepcion { background: #FFFBEB; color: #D97706; border: 1px solid #FDE68A; }
+  &--enviada_cliente          { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+  &--aceptada_cliente         { background: #F0FDFA; color: #0F766E; border: 1px solid #99F6E4; }
+}

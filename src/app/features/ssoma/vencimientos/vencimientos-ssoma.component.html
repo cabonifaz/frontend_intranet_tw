@@ -1,0 +1,120 @@
+<div class="maestro-page">
+
+  <app-breadcrumb [items]="breadcrumb" />
+
+  <app-page-header
+    icono="event_busy"
+    titulo="Vencimientos SSOMA"
+    subtitulo="HU-70 · Documentos próximos a vencer o vencidos (técnicos, TW, homologaciones)"
+  >
+    <button class="btn-nuevo" type="button" [disabled]="exportando() || total() === 0" (click)="exportarCsv()">
+      <span class="material-symbols-outlined">download</span>
+      {{ exportando() ? 'Exportando…' : 'Exportar CSV' }}
+    </button>
+  </app-page-header>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi kpi--total">
+      <span class="kpi__label">Total</span>
+      <span class="kpi__valor">{{ resumen().total }}</span>
+    </div>
+    <div class="kpi kpi--vencidos">
+      <span class="kpi__label">Vencidos</span>
+      <span class="kpi__valor">{{ resumen().vencidos }}</span>
+    </div>
+    <div class="kpi kpi--hoy">
+      <span class="kpi__label">Vencen hoy</span>
+      <span class="kpi__valor">{{ resumen().vencenHoy }}</span>
+    </div>
+    <div class="kpi kpi--semana">
+      <span class="kpi__label">Esta semana</span>
+      <span class="kpi__valor">{{ resumen().estaSemana }}</span>
+    </div>
+    <div class="kpi kpi--mes">
+      <span class="kpi__label">Próximos {{ resumen().umbralDias }} d</span>
+      <span class="kpi__valor">{{ resumen().proximosDias }}</span>
+    </div>
+  </div>
+
+  <app-filtros-bar
+    [busqueda]="busqueda()"
+    (busquedaChange)="busqueda.set($event)"
+    placeholder="Buscar por documento o titular…"
+    (buscar)="cargar(true)"
+  >
+    <select [ngModel]="origenFiltro()" (ngModelChange)="origenFiltro.set($event); cargar(true)">
+      @for (opt of origenOpciones; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+    <select [ngModel]="criticidadFiltro()" (ngModelChange)="criticidadFiltro.set($event); cargar(true)">
+      @for (opt of criticidadOpciones; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+  </app-filtros-bar>
+
+  <app-tabla-paginada
+    [cargando]="cargando()"
+    [vacio]="total() === 0"
+    [error]="error()"
+    [total]="total()"
+    [pagina]="pagina()"
+    [porPagina]="porPagina"
+    textoCargando="Calculando vencimientos…"
+    textoVacio="Sin vencimientos en el umbral configurado 🎉"
+    textoItems="vencimientos"
+    iconoVacio="event_available"
+    (paginar)="onPaginar($event)">
+    <thead>
+      <tr>
+        <th class="th-origen">ORIGEN</th>
+        <th>DOCUMENTO</th>
+        <th>TITULAR</th>
+        <th class="th-centro">VENCIMIENTO</th>
+        <th class="th-centro">DÍAS</th>
+        <th class="th-centro">IMPACTO OS</th>
+        <th class="th-centro">CRITICIDAD</th>
+        <th class="tabla__th--acciones th-acciones"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (fila of pagina1(); track fila.origen + '-' + fila.idDoc) {
+        <tr class="tabla__fila">
+          <td class="td-origen">
+            <span class="badge-origen badge-origen--{{ fila.origen }}">
+              {{ labelOrigen(fila.origen) }}
+            </span>
+          </td>
+          <td class="td-doc">{{ fila.documento }}</td>
+          <td class="td-titular">{{ fila.titular }}</td>
+          <td class="td-centro td-fecha">{{ fila.fechaVencimiento | date:'dd/MM/yyyy' }}</td>
+          <td class="td-centro">
+            <span class="pill-dias pill-dias--{{ fila.criticidad }}">{{ textoDias(fila) }}</span>
+          </td>
+          <td class="td-centro">
+            @if (fila.impactoOs > 0) {
+              <span class="pill-impacto">{{ fila.impactoOs }} OS</span>
+            } @else {
+              <span class="pill-nova">—</span>
+            }
+          </td>
+          <td class="td-centro">
+            <span class="badge-crit badge-crit--{{ fila.criticidad }}">{{ labelCriticidad(fila.criticidad) }}</span>
+          </td>
+          <td class="tabla__td--acciones">
+            <button
+              class="btn-accion btn-accion--editar"
+              type="button"
+              title="Ver archivo"
+              (click)="verArchivo(fila)"
+            >
+              <span class="material-symbols-outlined">visibility</span>
+            </button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </app-tabla-paginada>
+</div>

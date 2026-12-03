@@ -1,0 +1,109 @@
+<app-modal
+  [titulo]="titulo"
+  ancho="md"
+  icono="verified"
+  iconoColor="azul"
+  [subtitulo]="subtitulo"
+  (cerrar)="cerrar()"
+>
+  <form class="hom-form" (submit)="$event.preventDefault(); guardar()">
+
+    @if (error()) {
+      <div class="modal-error">
+        <span class="material-symbols-outlined">error</span>
+        {{ error() }}
+      </div>
+    }
+
+    @if (esRenovacion()) {
+      <div class="modal-aviso">
+        <span class="material-symbols-outlined">info</span>
+        La versión actual quedará en el historial. Esta carga crea una nueva versión.
+      </div>
+    } @else if (!cargandoCatalogos()) {
+      <div class="grid-2">
+        <app-campo label="Cliente *">
+          <select [ngModel]="idCliente()" (ngModelChange)="idCliente.set($event)">
+            <option [ngValue]="null">Selecciona cliente…</option>
+            @for (c of clientes(); track c.idCliente) {
+              <option [ngValue]="c.idCliente">{{ c.razonSocial }}</option>
+            }
+          </select>
+        </app-campo>
+        <app-campo label="Tipo de servicio *">
+          <select [ngModel]="idTipoServicio()" (ngModelChange)="idTipoServicio.set($event)">
+            <option [ngValue]="null">Selecciona servicio…</option>
+            @for (t of tiposServicio(); track t.idTipoServicio) {
+              <option [ngValue]="t.idTipoServicio">{{ t.nombre }}</option>
+            }
+          </select>
+        </app-campo>
+      </div>
+    }
+
+    @if (!archivo()) {
+      <label class="file-drop">
+        <input type="file" [accept]="tiposAceptados" (change)="onArchivoSeleccionado($event)" />
+        <span class="material-symbols-outlined">cloud_upload</span>
+        <span class="file-drop__titulo">Selecciona el archivo de homologación *</span>
+        <span class="file-drop__meta">PDF, PNG, JPG, WEBP, HEIC, DOC, DOCX, XLS, XLSX · máx 20 MB</span>
+      </label>
+    } @else {
+      @if (archivo(); as f) {
+        <div class="file-elegido">
+          <span class="material-symbols-outlined">description</span>
+          <div class="file-elegido__info">
+            <span class="file-elegido__nombre">{{ f.name }}</span>
+            <span class="file-elegido__meta">{{ tamanoLegible(f.size) }}</span>
+          </div>
+          <button type="button" class="file-elegido__quitar" (click)="quitarArchivo()" title="Cambiar archivo">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+      }
+    }
+
+    <div class="grid-2">
+      <app-campo label="Fecha de emisión *" hint="No puede ser futura.">
+        <input
+          type="date"
+          [value]="fechaEmision()"
+          (change)="fechaEmision.set($any($event.target).value)"
+        />
+      </app-campo>
+      <app-campo label="Fecha de vencimiento *" hint="Las homologaciones son por plazo acotado.">
+        <input
+          type="date"
+          [value]="fechaVencimiento()"
+          (change)="fechaVencimiento.set($any($event.target).value)"
+        />
+      </app-campo>
+    </div>
+
+    <app-campo label="Nota" hint="Opcional. Hasta 1000 caracteres.">
+      <textarea
+        rows="2"
+        placeholder="Ej. Homologación con la gerencia de seguridad del cliente, válida para todos los equipos."
+        [value]="nota()"
+        (input)="nota.set($any($event.target).value)"
+        maxlength="1000"
+      ></textarea>
+    </app-campo>
+  </form>
+
+  <div modalFooter class="modal-footer">
+    <span class="modal-nota">* Campos obligatorios</span>
+    <div class="modal-footer__acciones">
+      <app-button variant="ghost" (clic)="cerrar()">Cancelar</app-button>
+      <app-button
+        variant="primary"
+        icono="save"
+        [disabled]="!puedeGuardar()"
+        [cargando]="guardando()"
+        (clic)="guardar()"
+      >
+        {{ guardando() ? 'Guardando…' : (esRenovacion() ? 'Guardar nueva versión' : 'Registrar homologación') }}
+      </app-button>
+    </div>
+  </div>
+</app-modal>

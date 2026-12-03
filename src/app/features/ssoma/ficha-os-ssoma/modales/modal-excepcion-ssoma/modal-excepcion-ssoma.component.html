@@ -1,0 +1,79 @@
+<app-modal
+  titulo="Autorizar excepción SSOMA"
+  ancho="lg"
+  icono="gavel"
+  iconoColor="ambar"
+  [subtitulo]="numeroOs()"
+  (cerrar)="cerrar()"
+>
+  @if (error()) {
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  }
+
+  <div class="modal-aviso">
+    <span class="material-symbols-outlined">warning</span>
+    <div>
+      <strong>La excepción es inmutable</strong> y deja la OS en <em>habilitada con excepción</em>.
+      Igual debe enviarse al cliente y ser aceptada para poder programarse.
+    </div>
+  </div>
+
+  <div class="exc-form">
+    <app-campo label="Motivo *">
+      <select [ngModel]="motivoSel()" (ngModelChange)="motivoSel.set($event)">
+        <option value="">Selecciona un motivo…</option>
+        @for (m of motivos(); track m.codigo) {
+          <option [value]="m.codigo">{{ m.nombre }}</option>
+        }
+      </select>
+    </app-campo>
+
+    <app-campo label="Sustento *" [hint]="'Entre 10 y 2000 caracteres (' + sustento().length + ').'">
+      <textarea
+        rows="4"
+        placeholder="Explica el motivo de la excepción y la evidencia que respalda la decisión."
+        [value]="sustento()"
+        (input)="sustento.set($any($event.target).value)"
+        maxlength="2000"
+      ></textarea>
+    </app-campo>
+
+    <app-campo label="Requisitos incumplidos cubiertos por la excepción *" hint="Marca los que esta excepción autoriza omitir.">
+      @if (incumplidos().length === 0) {
+        <div class="sin-requisitos">
+          <span class="material-symbols-outlined">check_circle</span>
+          Todos los requisitos cumplen. No hace falta excepción.
+        </div>
+      } @else {
+        <div class="reqs-lista">
+          @for (r of incumplidos(); track r.idRequisito) {
+            <label class="req-row">
+              <input type="checkbox" [checked]="r.marcado" (change)="toggle(r.idRequisito)" />
+              <span class="req-row__tipo req-row__tipo--{{ r.tipo }}">{{ r.tipo }}</span>
+              <span class="req-row__nombre">{{ r.nombre }}</span>
+            </label>
+          }
+        </div>
+      }
+    </app-campo>
+  </div>
+
+  <div modalFooter class="modal-footer">
+    <span class="modal-nota">* Campos obligatorios</span>
+    <div class="modal-footer__acciones">
+      <app-button variant="ghost" (clic)="cerrar()">Cancelar</app-button>
+      <app-button
+        variant="warning"
+        icono="gavel"
+        [disabled]="!puedeAutorizar()"
+        [cargando]="guardando()"
+        (clic)="autorizar()"
+      >
+        {{ guardando() ? 'Autorizando…' : 'Autorizar excepción' }}
+      </app-button>
+    </div>
+  </div>
+</app-modal>

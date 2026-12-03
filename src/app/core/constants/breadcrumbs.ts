@@ -30,3 +30,11 @@ export function breadcrumbCrm(...cola: Array<string | BreadcrumbItem>): Breadcru
     ...cola.map(x => typeof x === 'string' ? { label: x } : x),
   ];
 }
+
+export function breadcrumbSsoma(...cola: Array<string | BreadcrumbItem>): BreadcrumbItem[] {
+  return [
+    INICIO,
+    { label: 'SSOMA' },
+    ...cola.map(x => typeof x === 'string' ? { label: x } : x),
+  ];
+}

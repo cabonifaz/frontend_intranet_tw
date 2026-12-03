@@ -1,0 +1,106 @@
+// `.maestro-page`, `.btn-nuevo`, `.btn-accion` viven en styles.scss.
+
+// ── KPIs ────────────────────────────────────────────────────────────────
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin: 0 0 16px;
+
+  @media (max-width: 1000px) { grid-template-columns: repeat(2, 1fr); }
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+
+  &__label {
+    font-size: 11px; color: #64748B; text-transform: uppercase;
+    letter-spacing: 0.4px; font-weight: 600;
+  }
+
+  &__valor {
+    font-size: 22px; color: #0F172A; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &--total    { background: #F1F5F9; }
+  &--vencidos { background: #FEE2E2; border-color: #FECACA; .kpi__valor { color: #DC2626; } }
+  &--hoy      { background: #FEF3C7; border-color: #FDE68A; .kpi__valor { color: #B45309; } }
+  &--semana   { background: #FFFBEB; border-color: #FDE68A; .kpi__valor { color: #D97706; } }
+  &--mes      { background: #EFF6FF; border-color: #BFDBFE; .kpi__valor { color: #1D4ED8; } }
+}
+
+// ── Tabla ───────────────────────────────────────────────────────────────
+.th-origen   { width: 110px; }
+.th-centro   { text-align: center; width: 120px; }
+.th-acciones { width: 56px; }
+
+.td-origen   { width: 110px; }
+.td-doc      { font-weight: 600; color: #0F172A; }
+.td-titular  { color: #475569; font-size: 13px; }
+.td-centro   { text-align: center; }
+.td-fecha    { font-variant-numeric: tabular-nums; color: #475569; font-size: 13px; }
+
+// ── Badges origen ───────────────────────────────────────────────────────
+.badge-origen {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+
+  &--tecnico      { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+  &--tw           { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+  &--homologacion { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+}
+
+// ── Pills de días ───────────────────────────────────────────────────────
+.pill-dias {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+
+  &--vencido { background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; }
+  &--hoy     { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
+  &--semana  { background: #FFFBEB; color: #D97706; border: 1px solid #FDE68A; }
+  &--mes     { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+}
+
+.pill-impacto {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #FEE2E2;
+  color: #DC2626;
+  border: 1px solid #FECACA;
+}
+
+.pill-nova { color: #CBD5E1; font-size: 12px; }
+
+// ── Badge criticidad ────────────────────────────────────────────────────
+.badge-crit {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+
+  &--vencido { background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; }
+  &--hoy     { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
+  &--semana  { background: #FFFBEB; color: #D97706; border: 1px solid #FDE68A; }
+  &--mes     { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+}

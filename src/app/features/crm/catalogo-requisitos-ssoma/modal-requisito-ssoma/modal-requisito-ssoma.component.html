@@ -1,0 +1,91 @@
+<app-modal
+  [titulo]="tituloModal"
+  ancho="md"
+  icono="fact_check"
+  iconoColor="azul"
+  [subtitulo]="requisitoEditar() ? 'Modifica el requisito y guarda los cambios.' : 'Define un nuevo requisito que podrá exigirse por cliente y tipo de servicio.'"
+  (cerrar)="cancelar()"
+>
+  <form [formGroup]="formulario" class="modal-req-form" (submit)="$event.preventDefault(); guardar()">
+
+    @if (error()) {
+      <div class="modal-error">
+        <span class="material-symbols-outlined">error</span>
+        {{ error() }}
+      </div>
+    }
+
+    @if (bloquearTipoYArea) {
+      <div class="modal-aviso">
+        <span class="material-symbols-outlined">info</span>
+        Este requisito ya está en uso en la matriz. No se puede cambiar su tipo ni su área responsable.
+      </div>
+    }
+
+    <app-campo
+      label="Nombre *"
+      [error]="formulario.get('nombre')?.invalid && formulario.get('nombre')?.touched ? 'El nombre es obligatorio (hasta 200 caracteres).' : ''"
+    >
+      <input type="text" placeholder="Ej. SCTR Salud, IPERC de Proyecto, Pólizas corporativas" formControlName="nombre" maxlength="200" />
+    </app-campo>
+
+    <div class="grid-2">
+      <app-campo label="Tipo *" [hint]="'Determina a qué expediente aplica.'">
+        <select formControlName="tipo">
+          @for (opt of tipoOpciones; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </app-campo>
+
+      <app-campo
+        label="Área responsable *"
+        [hint]="esProyectoOEmpresa ? 'Proyecto y Empresa solo admiten SSOMA.' : ''"
+      >
+        <select formControlName="areaResponsable">
+          @for (opt of areaOpciones; track opt.value) {
+            <option [value]="opt.value" [disabled]="esProyectoOEmpresa && opt.value !== 'ssoma'">{{ opt.label }}</option>
+          }
+        </select>
+      </app-campo>
+    </div>
+
+    <div class="vigencia-bloque">
+      <label class="vigencia-check">
+        <input type="checkbox" formControlName="tieneVigencia" />
+        <span>Tiene vigencia</span>
+      </label>
+
+      @if (formulario.get('tieneVigencia')?.value) {
+        <app-campo
+          label="Vigencia (meses) *"
+          hint="Entre 1 y 120 meses."
+          [error]="formulario.get('vigenciaMeses')?.invalid && formulario.get('vigenciaMeses')?.touched ? 'Vigencia entre 1 y 120 meses.' : ''"
+        >
+          <input type="number" min="1" max="120" formControlName="vigenciaMeses" />
+        </app-campo>
+      }
+    </div>
+
+    <app-campo label="Descripción" hint="Nota interna, opcional.">
+      <textarea rows="3" placeholder="Qué documento valida este requisito y para qué sirve." formControlName="descripcion"></textarea>
+    </app-campo>
+
+  </form>
+
+  <div modalFooter class="modal-footer">
+    <span class="modal-nota">* Campos obligatorios</span>
+    <div class="modal-footer__acciones">
+      <app-button variant="ghost" (clic)="cancelar()">Cancelar</app-button>
+      <app-button
+        variant="primary"
+        icono="save"
+        [disabled]="formulario.invalid"
+        [cargando]="guardando()"
+        (clic)="guardar()"
+      >
+        {{ guardando() ? 'Guardando…' : (requisitoEditar() ? 'Guardar cambios' : 'Crear requisito') }}
+      </app-button>
+    </div>
+  </div>
+</app-modal>

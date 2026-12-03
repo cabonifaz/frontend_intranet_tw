@@ -1,0 +1,106 @@
+// `.maestro-page` vive en styles.scss.
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 0 0 16px;
+
+  @media (max-width: 800px) { grid-template-columns: repeat(2, 1fr); }
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+
+  &__label {
+    font-size: 11px;
+    color: #64748B;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-weight: 600;
+  }
+
+  &__valor {
+    font-size: 22px;
+    color: #0F172A;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &--total       { background: #F1F5F9; }
+  &--completos   { background: #ECFDF5; border-color: #A7F3D0; .kpi__valor { color: #047857; } }
+  &--por-vencer  { background: #FFFBEB; border-color: #FDE68A; .kpi__valor { color: #B45309; } }
+  &--incompletos { background: #FEF2F2; border-color: #FECACA; .kpi__valor { color: #DC2626; } }
+}
+
+// Tabla
+.th-tecnico { min-width: 220px; }
+.th-centro  { text-align: center; width: 100px; }
+
+.td-tecnico {
+  &__nombre {
+    font-weight: 600;
+    color: #0F172A;
+    font-size: 14px;
+  }
+  &__meta {
+    margin-top: 2px;
+    font-size: 11px;
+    color: #64748B;
+  }
+  &__meta .sep { margin: 0 6px; color: #CBD5E1; }
+}
+
+.td-cargo { color: #475569; font-size: 13px; }
+
+.td-centro { text-align: center; }
+
+.td-prox {
+  font-variant-numeric: tabular-nums;
+  color: #475569;
+  font-size: 13px;
+}
+
+// Pills de cuenta
+.pill-cuenta {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+
+  &--vigente    { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+  &--por-vencer { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
+  &--vencido    { background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; }
+  &--faltante   { background: #F1F5F9; color: #64748B; border: 1px solid #CBD5E1; }
+
+  &__total {
+    margin-left: 4px;
+    color: #94A3B8;
+    font-size: 11px;
+    font-weight: 500;
+  }
+}
+
+.pill-nova { color: #CBD5E1; font-size: 12px; }
+
+// Badge global
+.badge-global {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+
+  &--completo   { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+  &--por_vencer { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+  &--incompleto { background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; }
+}

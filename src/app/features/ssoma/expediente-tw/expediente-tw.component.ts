@@ -1,0 +1,123 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { SsomaService } from '../../../core/services/ssoma.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { DocExpediente, labelEstadoDoc } from '../../../core/models/ssoma.model';
+import { BreadcrumbComponent } from '../../../shared/ui/breadcrumb/breadcrumb.component';
+import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
+import { breadcrumbSsoma } from '../../../core/constants/breadcrumbs';
+import { ModalSubirDocTwComponent } from './modal-subir-doc-tw/modal-subir-doc-tw.component';
+import { ModalHistorialDocTwComponent } from './modal-historial-doc-tw/modal-historial-doc-tw.component';
+import { ModalImpactoDocTwComponent } from './modal-impacto-doc-tw/modal-impacto-doc-tw.component';
+
+/**
+ * HU-66 — Expediente TW (institucional).
+ *
+ * Lista de requisitos de tipo "empresa" con su documento TW (único, el mismo para
+ * toda la organización). Mismo patrón visual que la ficha del técnico, pero con
+ * botón adicional "Impacto" que muestra a qué clientes/celdas/OS afecta el doc.
+ */
+@Component({
+  selector: 'app-expediente-tw',
+  imports: [
+    DatePipe,
+    BreadcrumbComponent,
+    PageHeaderComponent,
+    ModalSubirDocTwComponent,
+    ModalHistorialDocTwComponent,
+    ModalImpactoDocTwComponent,
+  ],
+  templateUrl: './expediente-tw.component.html',
+  styleUrl: './expediente-tw.component.scss',
+})
+export class ExpedienteTwComponent implements OnInit {
+  private readonly ssomaSvc = inject(SsomaService);
+  private readonly toastSvc = inject(ToastService);
+
+  readonly breadcrumb = breadcrumbSsoma('Expediente TW');
+
+  readonly cargando = signal(true);
+  readonly error    = signal('');
+  readonly docs     = signal<DocExpediente[]>([]);
+
+  readonly kpis = computed(() => {
+    const d = this.docs();
+    return {
+      total:     d.length,
+      vigentes:  d.filter(x => x.estado === 'vigente').length,
+      porVencer: d.filter(x => x.estado === 'por_vencer').length,
+      vencidos:  d.filter(x => x.estado === 'vencido').length,
+      noCargados: d.filter(x => x.estado === 'no_cargado').length,
+    };
+  });
+
+  readonly modalSubir      = signal<DocExpediente | null>(null);
+  readonly modalHistorial  = signal<DocExpediente | null>(null);
+  readonly modalImpacto    = signal<DocExpediente | null>(null);
+
+  readonly labelEstadoDoc = labelEstadoDoc;
+
+  async ngOnInit(): Promise<void> {
+    await this.cargar();
+  }
+
+  async cargar(): Promise<void> {
+    this.cargando.set(true);
+    this.error.set('');
+    try {
+      this.docs.set(await this.ssomaSvc.obtenerDocsTw());
+    } catch (e: unknown) {
+      this.error.set(e instanceof Error ? e.message : 'Error al cargar el expediente TW.');
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  abrirSubir(doc: DocExpediente): void {
+    this.modalSubir.set(doc);
+  }
+
+  cerrarSubir(): void { this.modalSubir.set(null); }
+
+  async onSubido(): Promise<void> {
+    this.modalSubir.set(null);
+    await this.cargar();
+  }
+
+  abrirHistorial(doc: DocExpediente): void {
+    if (doc.idDoc == null) return;
+    this.modalHistorial.set(doc);
+  }
+
+  cerrarHistorial(): void { this.modalHistorial.set(null); }
+
+  abrirImpacto(doc: DocExpediente): void {
+    if (doc.idDoc == null) return;
+    this.modalImpacto.set(doc);
+  }
+
+  cerrarImpacto(): void { this.modalImpacto.set(null); }
+
+  async verArchivo(doc: DocExpediente, idVersion?: number): Promise<void> {
+    if (doc.idDoc == null) return;
+    const url = this.ssomaSvc.urlArchivoDocTw(doc.idDoc, idVersion);
+    try {
+      const token = sessionStorage.getItem('tw_token') ?? '';
+      const resp = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const blob = await resp.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      window.open(blobUrl, '_blank');
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+    } catch (e: unknown) {
+      this.toastSvc.error(e instanceof Error ? e.message : 'No se pudo abrir el archivo.');
+    }
+  }
+
+  tamanoLegible(bytes: number | null | undefined): string {
+    if (!bytes) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+}

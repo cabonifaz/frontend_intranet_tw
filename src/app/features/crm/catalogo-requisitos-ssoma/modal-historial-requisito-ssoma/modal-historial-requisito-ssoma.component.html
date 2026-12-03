@@ -1,0 +1,59 @@
+<app-modal
+  titulo="Historial de cambios"
+  ancho="lg"
+  icono="history"
+  iconoColor="azul"
+  [subtitulo]="requisito().nombre"
+  (cerrar)="cerrar()"
+>
+  @if (cargando()) {
+    <div class="hist-loading">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      Cargando historial…
+    </div>
+  } @else if (error()) {
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  } @else if (eventosEnriquecidos().length === 0) {
+    <div class="hist-vacio">
+      <span class="material-symbols-outlined">history_toggle_off</span>
+      <p>Sin cambios registrados todavía.</p>
+    </div>
+  } @else {
+    <div class="hist-timeline">
+      @for (ev of eventosEnriquecidos(); track ev.idHistorial) {
+        <div class="ev">
+          <div class="ev__avatar" [attr.title]="ev.usuario ?? 'Sistema'">{{ ev.iniciales }}</div>
+          <div class="ev__contenido">
+            <div class="ev__fila-top">
+              <span class="ev__badge ev__badge--{{ ev.campo === 'alta' ? 'alta' : 'cambio' }}">{{ ev.etiqueta }}</span>
+              <span class="ev__usuario">{{ ev.usuario ?? 'Sistema' }}</span>
+              <span class="ev__fecha">{{ ev.fecha | date:'dd/MM/yyyy HH:mm' }}</span>
+            </div>
+            @if (ev.campo !== 'alta') {
+              <div class="ev__detalle">
+                <div class="ev__col">
+                  <span class="ev__label">Antes</span>
+                  <span class="ev__valor ev__valor--anterior">{{ ev.valorAnterior || '—' }}</span>
+                </div>
+                <span class="material-symbols-outlined ev__arrow">arrow_forward</span>
+                <div class="ev__col">
+                  <span class="ev__label">Después</span>
+                  <span class="ev__valor ev__valor--nuevo">{{ ev.valorNuevo || '—' }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <div modalFooter class="modal-footer">
+    <div class="modal-footer__acciones" style="margin-left:auto">
+      <app-button variant="ghost" (clic)="cerrar()">Cerrar</app-button>
+    </div>
+  </div>
+</app-modal>

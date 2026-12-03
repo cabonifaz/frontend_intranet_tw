@@ -45,3 +45,6 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 .env.example
+
+# Mensajes al back (viven fuera del repo, en Documentacion TW/)
+mensaje-back-*.md

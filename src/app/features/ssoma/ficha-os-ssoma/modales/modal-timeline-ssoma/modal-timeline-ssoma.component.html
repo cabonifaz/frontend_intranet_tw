@@ -1,0 +1,64 @@
+<app-modal
+  titulo="Línea de tiempo"
+  ancho="xl"
+  icono="timeline"
+  iconoColor="azul"
+  [subtitulo]="numeroOs() + (cabecera() ? ' · ' + cabecera()!.razonSocial : '')"
+  (cerrar)="cerrar()"
+>
+  <div class="tl-header">
+    <div class="tl-contador">
+      {{ enriquecidos().length }} evento{{ enriquecidos().length === 1 ? '' : 's' }}
+    </div>
+    <app-button
+      variant="secondary"
+      icono="picture_as_pdf"
+      [cargando]="exportando()"
+      [disabled]="enriquecidos().length === 0"
+      (clic)="exportarPdf()"
+    >
+      {{ exportando() ? 'Exportando…' : 'Exportar PDF' }}
+    </app-button>
+  </div>
+
+  @if (cargando()) {
+    <div class="tl-loading">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      Cargando timeline…
+    </div>
+  } @else if (error()) {
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  } @else if (enriquecidos().length === 0) {
+    <div class="tl-vacio">
+      <span class="material-symbols-outlined">history_toggle_off</span>
+      <p>Sin eventos registrados todavía.</p>
+    </div>
+  } @else {
+    <div class="tl-lista">
+      @for (ev of enriquecidos(); track ev.idEvento) {
+        <div class="ev">
+          <div class="ev__avatar" [attr.title]="ev.usuario ?? 'Sistema'">{{ ev.iniciales }}</div>
+          <div class="ev__contenido">
+            <div class="ev__fila-top">
+              <span class="ev__badge ev__badge--{{ ev.color }}">{{ ev.etiqueta }}</span>
+              <span class="ev__usuario">{{ ev.usuario ?? 'Sistema' }}</span>
+              <span class="ev__fecha">{{ ev.registradoEn | date:'dd/MM/yyyy HH:mm' }}</span>
+            </div>
+            @if (ev.payload) {
+              <pre class="ev__payload">{{ ev.payload }}</pre>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <div modalFooter class="modal-footer">
+    <div class="modal-footer__acciones" style="margin-left:auto">
+      <app-button variant="ghost" (clic)="cerrar()">Cerrar</app-button>
+    </div>
+  </div>
+</app-modal>

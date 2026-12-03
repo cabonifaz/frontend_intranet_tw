@@ -1,0 +1,107 @@
+<app-modal
+  titulo="Enviar al cliente"
+  ancho="lg"
+  icono="send"
+  iconoColor="azul"
+  [subtitulo]="numeroOs() + ' · ' + razonSocial()"
+  (cerrar)="cerrar()"
+>
+  @if (error()) {
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  }
+
+  <p class="modal-desc">
+    Se enviará un correo al cliente con el detalle de la OS y los documentos de proyecto que marques.
+    Al enviarse, la OS pasa a <strong>“enviada al cliente”</strong> y queda a la espera de la respuesta.
+  </p>
+
+  <div class="env-form">
+    <!-- Destinatarios -->
+    <div class="seccion">
+      <div class="seccion__header">
+        <span class="seccion__titulo">Destinatarios *</span>
+        <button type="button" class="link-accion" (click)="agregarDestinatario()" [disabled]="destinatarios().length >= 10">
+          <span class="material-symbols-outlined">add</span>
+          Agregar destinatario
+        </button>
+      </div>
+      <div class="dest-lista">
+        @for (d of destinatarios(); track $index) {
+          <div class="dest-row">
+            <input
+              type="email"
+              placeholder="correo@cliente.com *"
+              [value]="d.email"
+              (input)="actualizarDestinatario($index, 'email', $any($event.target).value)"
+            />
+            <input
+              type="text"
+              placeholder="Nombre (opcional)"
+              [value]="d.nombre"
+              (input)="actualizarDestinatario($index, 'nombre', $any($event.target).value)"
+            />
+            <button type="button" class="dest-row__quitar" (click)="quitarDestinatario($index)" [disabled]="destinatarios().length === 1" title="Quitar">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Docs adjuntos -->
+    <div class="seccion">
+      <div class="seccion__header">
+        <span class="seccion__titulo">Documentos de proyecto adjuntos</span>
+        <span class="seccion__hint">Opcional. Máx 15 MB entre todos.</span>
+      </div>
+      @if (docsAdjuntables().length === 0) {
+        <div class="seccion__vacio">
+          No hay documentos de proyecto cargados y vigentes para adjuntar.
+        </div>
+      } @else {
+        <div class="docs-lista">
+          @for (d of docsAdjuntables(); track d.idDoc) {
+            <label class="doc-row">
+              <input type="checkbox" [checked]="estaMarcado(d.idDoc)" (change)="toggleDoc(d.idDoc)" />
+              <span class="material-symbols-outlined">description</span>
+              <div class="doc-row__info">
+                <div class="doc-row__nombre">{{ d.nombre }}</div>
+                <div class="doc-row__archivo">{{ d.archivo }}</div>
+              </div>
+            </label>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Mensaje -->
+    <app-campo label="Mensaje al cliente" hint="Opcional. Hasta 4000 caracteres.">
+      <textarea
+        rows="4"
+        placeholder="Estimados, adjunto los documentos de la OS para su revisión…"
+        [value]="mensaje()"
+        (input)="mensaje.set($any($event.target).value)"
+        maxlength="4000"
+      ></textarea>
+    </app-campo>
+  </div>
+
+  <div modalFooter class="modal-footer">
+    <span class="modal-nota">* Campos obligatorios</span>
+    <div class="modal-footer__acciones">
+      <app-button variant="ghost" (clic)="cerrar()">Cancelar</app-button>
+      <app-button
+        variant="primary"
+        icono="send"
+        [disabled]="!puedeEnviar()"
+        [cargando]="enviando()"
+        (clic)="enviar()"
+      >
+        {{ enviando() ? 'Enviando…' : 'Enviar al cliente' }}
+      </app-button>
+    </div>
+  </div>
+</app-modal>

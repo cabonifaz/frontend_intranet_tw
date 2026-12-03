@@ -1,0 +1,158 @@
+<div class="maestro-page">
+
+  <app-breadcrumb [items]="breadcrumb" />
+
+  <app-page-header
+    icono="verified"
+    titulo="Homologaciones de Proyecto"
+    subtitulo="HU-67 · Vigencias por cliente × servicio que saltean los requisitos de proyecto"
+  >
+    <button class="btn-nuevo" type="button" (click)="nueva()">
+      <span class="material-symbols-outlined">add</span>
+      Nueva homologación
+    </button>
+  </app-page-header>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi kpi--total">
+      <span class="kpi__label">Total</span>
+      <span class="kpi__valor">{{ kpis().total }}</span>
+    </div>
+    <div class="kpi kpi--vigentes">
+      <span class="kpi__label">Vigentes</span>
+      <span class="kpi__valor">{{ kpis().vigentes }}</span>
+    </div>
+    <div class="kpi kpi--por-vencer">
+      <span class="kpi__label">Por vencer</span>
+      <span class="kpi__valor">{{ kpis().porVencer }}</span>
+    </div>
+    <div class="kpi kpi--vencidas">
+      <span class="kpi__label">Vencidas</span>
+      <span class="kpi__valor">{{ kpis().vencidas }}</span>
+    </div>
+  </div>
+
+  <app-filtros-bar
+    [busqueda]="busqueda()"
+    (busquedaChange)="busqueda.set($event)"
+    placeholder="Buscar por cliente o tipo de servicio…"
+    (buscar)="cargar()"
+  >
+    <select [ngModel]="estadoFiltro()" (ngModelChange)="estadoFiltro.set($event)">
+      @for (opt of estadoOpciones; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+  </app-filtros-bar>
+
+  @if (cargando()) {
+    <div class="hom-loading">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      Cargando homologaciones…
+    </div>
+  } @else if (error()) {
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  } @else if (filtradas().length === 0) {
+    <div class="hom-vacio">
+      <span class="material-symbols-outlined">verified</span>
+      <p>No hay homologaciones con los filtros aplicados.</p>
+    </div>
+  } @else {
+    <div class="hom-grid">
+      @for (h of filtradas(); track h.idHomologacion) {
+        <div class="hom-card" [class.hom-card--vencida]="h.estado === 'vencida'" [class.hom-card--por-vencer]="h.estado === 'por_vencer'">
+          <div class="hom-card__header">
+            <div class="hom-card__titulo">
+              <div class="hom-card__cliente">{{ h.razonSocial }}</div>
+              <div class="hom-card__servicio">{{ h.tipoServicio }}</div>
+            </div>
+            <span class="hom-card__estado hom-card__estado--{{ h.estado }}">{{ labelEstado(h.estado) }}</span>
+          </div>
+
+          <div class="hom-card__body">
+            <div class="hom-card__archivo">
+              <span class="material-symbols-outlined">description</span>
+              <div class="hom-card__archivo-info">
+                <span class="hom-card__archivo-nombre">{{ h.nombreArchivo }}</span>
+                <span class="hom-card__archivo-meta">
+                  v{{ h.version }} · {{ tamanoLegible(h.tamanoBytes) }}
+                  @if (h.actualizadoEn) { · {{ h.actualizadoEn | date:'dd/MM/yyyy' }} }
+                  @if (h.actualizadoPor) { · {{ h.actualizadoPor }} }
+                </span>
+              </div>
+            </div>
+
+            <div class="hom-card__fechas">
+              <div class="hom-card__fecha">
+                <span class="hom-card__fecha-label">Emisión</span>
+                <span>{{ h.fechaEmision | date:'dd/MM/yyyy' }}</span>
+              </div>
+              <div class="hom-card__fecha">
+                <span class="hom-card__fecha-label">Vencimiento</span>
+                <span [class.hom-card__fecha--vencida]="h.estado === 'vencida'">
+                  {{ h.fechaVencimiento | date:'dd/MM/yyyy' }}
+                  @if (h.diasParaVencer < 0) {
+                    <span class="hom-card__dias hom-card__dias--vencida">(hace {{ -h.diasParaVencer }} d)</span>
+                  } @else if (h.diasParaVencer === 0) {
+                    <span class="hom-card__dias hom-card__dias--hoy">(vence hoy)</span>
+                  } @else {
+                    <span class="hom-card__dias">(en {{ h.diasParaVencer }} d)</span>
+                  }
+                </span>
+              </div>
+              @if (h.nOsActivas > 0) {
+                <div class="hom-card__fecha">
+                  <span class="hom-card__fecha-label">OS activas</span>
+                  <span class="pill-impacto">{{ h.nOsActivas }}</span>
+                </div>
+              }
+            </div>
+
+            @if (h.nota) {
+              <div class="hom-card__nota">
+                <span class="hom-card__nota-label">Nota</span>
+                <span>{{ h.nota }}</span>
+              </div>
+            }
+          </div>
+
+          <div class="hom-card__acciones">
+            <button type="button" class="link-accion" (click)="verArchivo(h)">
+              <span class="material-symbols-outlined">visibility</span>
+              Ver archivo
+            </button>
+            <button type="button" class="link-accion" (click)="abrirHistorial(h)">
+              <span class="material-symbols-outlined">history</span>
+              Historial
+            </button>
+            <button type="button" class="link-accion link-accion--primary" (click)="renovar(h)">
+              <span class="material-symbols-outlined">autorenew</span>
+              Renovar
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Modales -->
+@if (modalForm().abierta) {
+  <app-modal-homologacion
+    [homologacionEditar]="modalForm().editar"
+    (guardado)="onGuardado()"
+    (cerrado)="cerrarForm()"
+  ></app-modal-homologacion>
+}
+
+@if (modalHistorial(); as h) {
+  <app-modal-historial-homologacion
+    [homologacion]="h"
+    (verVersion)="verArchivo(h, $event)"
+    (cerrado)="cerrarHistorial()"
+  ></app-modal-historial-homologacion>
+}

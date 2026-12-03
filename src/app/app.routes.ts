@@ -95,13 +95,6 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'maestros/requisitos-ssoma',
-        loadComponent: () =>
-          import('./features/maestros/requisitos-ssoma/lista-requisitos-ssoma/lista-requisitos-ssoma.component').then(
-            m => m.ListaRequisitosSsomaComponent
-          ),
-      },
-      {
         path: 'maestros/usuarios',
         loadComponent: () =>
           import('./features/maestros/usuarios/lista-usuarios/lista-usuarios.component').then(
@@ -430,6 +423,73 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/crm/requerimientos/ficha-requerimiento/ficha-requerimiento.component').then(
             m => m.FichaRequerimientoComponent
+          ),
+      },
+      // ─── Módulo 10 — SSOMA (Sprint 6) ─────────────────────────────────────
+      // HU-46 + HU-47 viven en CRM (dueño Comercial / Supervisor Comercial).
+      // HU-48, HU-49, HU-50, HU-66, HU-67, HU-70 viven en features/ssoma/ (operativo del Usuario SSOMA).
+      // Placeholder hasta que el back entregue endpoints (ver mensaje-back-modulo-10-ssoma.md).
+      {
+        path: 'crm/ssoma/catalogo-requisitos',
+        loadComponent: () =>
+          import('./features/crm/catalogo-requisitos-ssoma/lista-catalogo-requisitos-ssoma.component').then(
+            m => m.ListaCatalogoRequisitosSsomaComponent
+          ),
+      },
+      {
+        path: 'crm/ssoma/matriz',
+        loadComponent: () =>
+          import('./features/crm/matriz-ssoma/grilla-matriz-ssoma.component').then(
+            m => m.GrillaMatrizSsomaComponent
+          ),
+      },
+      {
+        path: 'ssoma/bandeja',
+        loadComponent: () =>
+          import('./features/ssoma/bandeja-ssoma/bandeja-ssoma.component').then(
+            m => m.BandejaSsomaComponent
+          ),
+      },
+      {
+        path: 'ssoma/ficha/:idOs',
+        loadComponent: () =>
+          import('./features/ssoma/ficha-os-ssoma/ficha-os-ssoma.component').then(
+            m => m.FichaOsSsomaComponent
+          ),
+      },
+      {
+        path: 'ssoma/expedientes-tecnico',
+        loadComponent: () =>
+          import('./features/ssoma/expedientes-tecnico/lista-expedientes-tecnico.component').then(
+            m => m.ListaExpedientesTecnicoComponent
+          ),
+      },
+      {
+        path: 'ssoma/expedientes-tecnico/:idTecnico',
+        loadComponent: () =>
+          import('./features/ssoma/expedientes-tecnico/ficha-tecnico-ssoma/ficha-tecnico-ssoma.component').then(
+            m => m.FichaTecnicoSsomaComponent
+          ),
+      },
+      {
+        path: 'ssoma/expediente-tw',
+        loadComponent: () =>
+          import('./features/ssoma/expediente-tw/expediente-tw.component').then(
+            m => m.ExpedienteTwComponent
+          ),
+      },
+      {
+        path: 'ssoma/homologaciones',
+        loadComponent: () =>
+          import('./features/ssoma/homologaciones/lista-homologaciones.component').then(
+            m => m.ListaHomologacionesComponent
+          ),
+      },
+      {
+        path: 'ssoma/vencimientos',
+        loadComponent: () =>
+          import('./features/ssoma/vencimientos/vencimientos-ssoma.component').then(
+            m => m.VencimientosSsomaComponent
           ),
       },
       {

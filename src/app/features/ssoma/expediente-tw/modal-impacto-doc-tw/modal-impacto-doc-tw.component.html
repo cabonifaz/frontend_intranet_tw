@@ -1,0 +1,83 @@
+<app-modal
+  titulo="Impacto del documento"
+  ancho="lg"
+  icono="insights"
+  iconoColor="azul"
+  [subtitulo]="doc().requisito"
+  (cerrar)="cerrar()"
+>
+  @if (cargando()) {
+    <div class="imp-loading">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      Calculando impacto…
+    </div>
+  } @else if (error()) {
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  } @else if (impacto(); as i) {
+
+    <div class="imp-kpis">
+      <div class="imp-kpi imp-kpi--clientes">
+        <span class="material-symbols-outlined">business</span>
+        <div>
+          <div class="imp-kpi__valor">{{ i.nClientes }}</div>
+          <div class="imp-kpi__label">Cliente{{ i.nClientes === 1 ? '' : 's' }}</div>
+        </div>
+      </div>
+      <div class="imp-kpi imp-kpi--celdas">
+        <span class="material-symbols-outlined">grid_view</span>
+        <div>
+          <div class="imp-kpi__valor">{{ i.nCeldas }}</div>
+          <div class="imp-kpi__label">Celda{{ i.nCeldas === 1 ? '' : 's' }} de matriz</div>
+        </div>
+      </div>
+      <div class="imp-kpi imp-kpi--os">
+        <span class="material-symbols-outlined">assignment</span>
+        <div>
+          <div class="imp-kpi__valor">{{ i.nOsActivas }}</div>
+          <div class="imp-kpi__label">OS activa{{ i.nOsActivas === 1 ? '' : 's' }}</div>
+        </div>
+      </div>
+    </div>
+
+    @if (detalleAgrupado().length === 0) {
+      <div class="imp-vacio">
+        <span class="material-symbols-outlined">done_all</span>
+        <p>Este documento no afecta ninguna celda de la matriz actualmente.</p>
+      </div>
+    } @else {
+      <div class="imp-nota">
+        <span class="material-symbols-outlined">info</span>
+        Si vence o se deja de cargar este documento, las OS de estas combinaciones <strong>vuelven a “pendiente SSOMA”</strong>.
+      </div>
+      <div class="imp-detalle">
+        @for (grupo of detalleAgrupado(); track grupo.idCliente) {
+          <div class="imp-cliente">
+            <div class="imp-cliente__header">
+              <span class="material-symbols-outlined">business_center</span>
+              <span class="imp-cliente__nombre">{{ grupo.razonSocial }}</span>
+            </div>
+            <div class="imp-cliente__chips">
+              @for (c of grupo.celdas; track c.idTipoServicio) {
+                <div class="imp-chip" [class.imp-chip--urgente]="c.nOsActivas > 0">
+                  <span class="imp-chip__servicio">{{ c.tipoServicio }}</span>
+                  @if (c.nOsActivas > 0) {
+                    <span class="imp-chip__badge">{{ c.nOsActivas }} OS</span>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  <div modalFooter class="modal-footer">
+    <div class="modal-footer__acciones" style="margin-left:auto">
+      <app-button variant="ghost" (clic)="cerrar()">Cerrar</app-button>
+    </div>
+  </div>
+</app-modal>

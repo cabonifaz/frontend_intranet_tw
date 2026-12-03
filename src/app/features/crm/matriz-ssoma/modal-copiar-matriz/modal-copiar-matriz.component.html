@@ -1,0 +1,90 @@
+<app-modal
+  titulo="Copiar configuración de matriz"
+  ancho="md"
+  icono="content_copy"
+  iconoColor="azul"
+  subtitulo="Replica los requisitos configurados de un cliente a otro"
+  (cerrar)="cerrar()"
+>
+  @if (error()) {
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  }
+
+  <p class="modal-desc">
+    El cliente <strong>destino</strong> queda <strong>idéntico</strong> al origen: las celdas que el origen no tiene configuradas se vaciarán en el destino.
+  </p>
+
+  <div class="grid-2">
+    <app-campo label="Cliente origen *" hint="De quién se copian los requisitos.">
+      <select [ngModel]="idOrigen()" (ngModelChange)="idOrigen.set($event); confirmado.set(false)">
+        <option [ngValue]="null">Selecciona un cliente…</option>
+        @for (c of listaClientes(); track c.idCliente) {
+          <option [ngValue]="c.idCliente">
+            {{ c.razonSocial }} ({{ c.nCeldasConfiguradas }} celda{{ c.nCeldasConfiguradas === 1 ? '' : 's' }})
+          </option>
+        }
+      </select>
+    </app-campo>
+
+    <app-campo label="Cliente destino *" hint="A quién se le aplica la copia.">
+      <select [ngModel]="idDestino()" (ngModelChange)="idDestino.set($event); confirmado.set(false)">
+        <option [ngValue]="null">Selecciona un cliente…</option>
+        @for (c of listaClientes(); track c.idCliente) {
+          <option [ngValue]="c.idCliente" [disabled]="c.idCliente === idOrigen()">
+            {{ c.razonSocial }} ({{ c.nCeldasConfiguradas }} celda{{ c.nCeldasConfiguradas === 1 ? '' : 's' }})
+          </option>
+        }
+      </select>
+    </app-campo>
+  </div>
+
+  @if (origen(); as o) {
+    <div class="resumen">
+      <div class="resumen__item">
+        <span class="resumen__label">Origen</span>
+        <span class="resumen__valor">{{ o.razonSocial }}</span>
+        <span class="resumen__tag">{{ o.nCeldasConfiguradas }} celda{{ o.nCeldasConfiguradas === 1 ? '' : 's' }} configurada{{ o.nCeldasConfiguradas === 1 ? '' : 's' }}</span>
+      </div>
+      @if (destino(); as d) {
+        <span class="material-symbols-outlined resumen__arrow">arrow_forward</span>
+        <div class="resumen__item">
+          <span class="resumen__label">Destino</span>
+          <span class="resumen__valor">{{ d.razonSocial }}</span>
+          <span class="resumen__tag">{{ d.nCeldasConfiguradas }} celda{{ d.nCeldasConfiguradas === 1 ? '' : 's' }} configurada{{ d.nCeldasConfiguradas === 1 ? '' : 's' }}</span>
+        </div>
+      }
+    </div>
+  }
+
+  @if (destinoTieneConfig()) {
+    <div class="aviso-destructivo">
+      <span class="material-symbols-outlined">warning</span>
+      <div>
+        <strong>El destino ya tiene configuración.</strong><br>
+        Al copiar, <strong>se reemplazará por completo</strong> con la del origen. Las celdas que el origen no tiene configuradas quedarán vacías.
+      </div>
+      <label class="aviso-destructivo__check">
+        <input type="checkbox" [checked]="confirmado()" (change)="confirmado.set(!confirmado())" />
+        Entiendo y quiero continuar
+      </label>
+    </div>
+  }
+
+  <div modalFooter class="modal-footer">
+    <div class="modal-footer__acciones" style="margin-left:auto">
+      <app-button variant="ghost" (clic)="cerrar()">Cancelar</app-button>
+      <app-button
+        variant="primary"
+        icono="content_copy"
+        [disabled]="!sePuedeCopiar()"
+        [cargando]="copiando()"
+        (clic)="copiar()"
+      >
+        {{ copiando() ? 'Copiando…' : 'Copiar configuración' }}
+      </app-button>
+    </div>
+  </div>
+</app-modal>

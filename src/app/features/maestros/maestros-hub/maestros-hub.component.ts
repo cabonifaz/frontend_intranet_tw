@@ -76,13 +76,6 @@ export class MaestrosHubComponent {
       ruta:        '/maestros/equipos',
       modulo:      'maestro_equipos_cliente',
     },
-    {
-      icono:       'health_and_safety',
-      titulo:      'Requisitos SSOMA',
-      descripcion: 'Catálogo maestro de requisitos de seguridad asignables a los clientes (SCTR, EPP, inducciones, exámenes médicos).',
-      ruta:        '/maestros/requisitos-ssoma',
-      modulo:      'maestro_clientes',   // está dentro del dominio de clientes
-    },
   ];
 
   /** Cards filtrados según nivel de acceso del usuario a cada módulo. */

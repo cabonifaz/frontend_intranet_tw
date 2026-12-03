@@ -1,0 +1,119 @@
+<div class="maestro-page">
+
+  <app-breadcrumb [items]="breadcrumb" />
+
+  <app-page-header
+    icono="badge"
+    titulo="Expedientes de Técnicos"
+    subtitulo="HU-50 · Gestión de documentos personales (SSOMA + Contabilidad) por técnico"
+  />
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi kpi--total">
+      <span class="kpi__label">Total técnicos</span>
+      <span class="kpi__valor">{{ kpis().total }}</span>
+    </div>
+    <div class="kpi kpi--completos">
+      <span class="kpi__label">Completos</span>
+      <span class="kpi__valor">{{ kpis().completos }}</span>
+    </div>
+    <div class="kpi kpi--por-vencer">
+      <span class="kpi__label">Por vencer</span>
+      <span class="kpi__valor">{{ kpis().porVencer }}</span>
+    </div>
+    <div class="kpi kpi--incompletos">
+      <span class="kpi__label">Incompletos</span>
+      <span class="kpi__valor">{{ kpis().incompletos }}</span>
+    </div>
+  </div>
+
+  <app-filtros-bar
+    [busqueda]="busqueda()"
+    (busquedaChange)="busqueda.set($event)"
+    placeholder="Buscar por nombre, DNI o cargo…"
+    (buscar)="onFiltroCambio()"
+  >
+    <select [ngModel]="estadoFiltro()" (ngModelChange)="estadoFiltro.set($event); onFiltroCambio()">
+      @for (opt of estadoOpciones; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+  </app-filtros-bar>
+
+  <app-tabla-paginada
+    [cargando]="cargando()"
+    [vacio]="total() === 0"
+    [error]="error()"
+    [total]="total()"
+    [pagina]="pagina()"
+    [porPagina]="porPagina"
+    textoCargando="Cargando técnicos…"
+    textoVacio="No hay técnicos con los filtros aplicados."
+    textoItems="técnicos"
+    iconoVacio="badge"
+    (paginar)="onPaginar($event)">
+    <thead>
+      <tr>
+        <th class="th-tecnico">TÉCNICO</th>
+        <th>CARGO</th>
+        <th class="th-centro">VIGENTES</th>
+        <th class="th-centro">POR VENCER</th>
+        <th class="th-centro">VENCIDOS</th>
+        <th class="th-centro">FALTANTES</th>
+        <th>PRÓXIMO VENCIMIENTO</th>
+        <th class="th-centro">ESTADO</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (t of pagina1(); track t.idTecnico) {
+        <tr class="tabla__fila" (click)="irAFicha(t)">
+          <td class="td-tecnico">
+            <div class="td-tecnico__nombre">{{ t.nombre }}</div>
+            <div class="td-tecnico__meta">
+              @if (t.numeroDocumento) { <span>DNI {{ t.numeroDocumento }}</span> }
+              @if (t.area) { <span class="sep">·</span><span>{{ t.area }}</span> }
+            </div>
+          </td>
+          <td class="td-cargo">{{ t.cargo || '—' }}</td>
+          <td class="td-centro">
+            <span class="pill-cuenta pill-cuenta--vigente">{{ t.nVigentes }}</span>
+            <span class="pill-cuenta__total">/ {{ t.nRequeridos }}</span>
+          </td>
+          <td class="td-centro">
+            @if (t.nPorVencer > 0) {
+              <span class="pill-cuenta pill-cuenta--por-vencer">{{ t.nPorVencer }}</span>
+            } @else {
+              <span class="pill-nova">—</span>
+            }
+          </td>
+          <td class="td-centro">
+            @if (t.nVencidos > 0) {
+              <span class="pill-cuenta pill-cuenta--vencido">{{ t.nVencidos }}</span>
+            } @else {
+              <span class="pill-nova">—</span>
+            }
+          </td>
+          <td class="td-centro">
+            @if (t.nFaltantes > 0) {
+              <span class="pill-cuenta pill-cuenta--faltante">{{ t.nFaltantes }}</span>
+            } @else {
+              <span class="pill-nova">—</span>
+            }
+          </td>
+          <td class="td-prox">
+            @if (t.proximoVencimiento) {
+              {{ t.proximoVencimiento | date:'dd/MM/yyyy' }}
+            } @else {
+              <span class="pill-nova">—</span>
+            }
+          </td>
+          <td class="td-centro">
+            <span class="badge-global badge-global--{{ t.estadoGlobal }}">{{ labelEstado(t.estadoGlobal) }}</span>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </app-tabla-paginada>
+
+</div>

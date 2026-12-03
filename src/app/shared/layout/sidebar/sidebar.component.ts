@@ -57,6 +57,9 @@ export class SidebarComponent {
         { etiqueta: 'Órdenes de Servicio',  ruta: '/crm/ordenes-servicio' },
         { etiqueta: 'Órdenes de Metrología', ruta: '/crm/ordenes-metrologia' },
         { etiqueta: 'Expedientes Digitales', ruta: '/crm/expedientes-digitales' },
+        // M10 SSOMA — configuración a cargo de Comercial (HU-46 + HU-47)
+        { etiqueta: 'Catálogo Requisitos SSOMA', ruta: '/crm/ssoma/catalogo-requisitos' },
+        { etiqueta: 'Matriz SSOMA (Cliente × Servicio)', ruta: '/crm/ssoma/matriz' },
       ],
     },
     {
@@ -72,6 +75,17 @@ export class SidebarComponent {
       hijos: [
         { etiqueta: 'Seguimiento Operativo', ruta: '/operaciones/seguimiento-operativo', accion: 'seg_bandeja' },
         { etiqueta: 'Revisión de Informes',  ruta: '/servicio-tecnico/revision-informes', accion: 'rt_bandeja' },
+      ],
+    },
+    {
+      icono:    'health_and_safety',
+      etiqueta: 'SSOMA',
+      hijos: [
+        { etiqueta: 'Bandeja',               ruta: '/ssoma/bandeja' },
+        { etiqueta: 'Expedientes Técnicos',  ruta: '/ssoma/expedientes-tecnico' },
+        { etiqueta: 'Expediente TW',         ruta: '/ssoma/expediente-tw' },
+        { etiqueta: 'Homologaciones',        ruta: '/ssoma/homologaciones' },
+        { etiqueta: 'Vencimientos',          ruta: '/ssoma/vencimientos' },
       ],
     },
     {

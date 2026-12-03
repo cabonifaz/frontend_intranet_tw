@@ -1,0 +1,163 @@
+// Patrón `.ev` del modal Auditoría Expediente (badge pastel + avatar + grid).
+// Clases `.modal-error` y `.modal-footer__acciones` locales (no son globales).
+
+.modal-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #DC2626;
+
+  .material-symbols-outlined { font-size: 16px; }
+}
+
+.modal-footer__acciones {
+  display: flex;
+  gap: 10px;
+}
+
+.hist-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 0;
+  color: #64748B;
+  font-size: 14px;
+
+  .spin { animation: spin 1s linear infinite; }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.hist-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 0;
+  color: #94A3B8;
+
+  .material-symbols-outlined { font-size: 48px; }
+  p { margin: 0; font-size: 14px; }
+}
+
+.hist-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ev {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 12px;
+  padding: 14px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+
+  &__avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #DBEAFE, #BFDBFE);
+    color: #1E40AF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  &__contenido {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  &__fila-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  &__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &--alta   { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+    &--cambio { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+  }
+
+  &__usuario {
+    font-size: 13px;
+    color: #0F172A;
+    font-weight: 500;
+  }
+
+  &__fecha {
+    margin-left: auto;
+    font-size: 12px;
+    color: #64748B;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__detalle {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    align-items: center;
+
+    @media (max-width: 640px) {
+      grid-template-columns: 1fr;
+
+      &__arrow { transform: rotate(90deg); }
+    }
+  }
+
+  &__col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  &__label {
+    font-size: 11px;
+    color: #94A3B8;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  &__valor {
+    font-size: 13px;
+    color: #0F172A;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    word-break: break-word;
+
+    &--anterior { color: #DC2626; text-decoration: line-through; }
+    &--nuevo    { color: #047857; }
+  }
+
+  &__arrow {
+    color: #94A3B8;
+    font-size: 20px;
+  }
+}
