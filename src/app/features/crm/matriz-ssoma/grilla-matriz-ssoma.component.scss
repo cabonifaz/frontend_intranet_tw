@@ -1,70 +1,10 @@
-// Nota: `.maestro-page` y `.btn-nuevo` viven en `styles.scss`.
-// Las clases `.modal-*` son locales de cada modal — acá solo uso `.modal-error` para errores globales de carga.
-
-// ── Acciones del header ─────────────────────────────────────────────────
-.header-acciones {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.btn-accion-secundario {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  background: #FFFFFF;
-  color: #475569;
-  border: 1px solid #CBD5E1;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-
-  .material-symbols-outlined { font-size: 18px; }
-
-  &:hover { background: #F1F5F9; color: #0F172A; }
-}
-
-// ── KPIs ────────────────────────────────────────────────────────────────
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 12px;
-  margin: 0 0 16px;
-
-  @media (max-width: 1000px) { grid-template-columns: repeat(2, 1fr); }
-}
-
-.kpi {
+.pagina {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
+  gap: 24px;
+  padding: 24px;
   background: #F8FAFC;
-  border: 1px solid #E2E8F0;
-  border-radius: 10px;
-
-  &__label {
-    font-size: 11px;
-    color: #64748B;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    font-weight: 600;
-  }
-
-  &__valor {
-    font-size: 20px;
-    color: #0F172A;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  &--clientes  { background: #F1F5F9; }
-  &--servicios { background: #EFF6FF; border-color: #BFDBFE; .kpi__valor { color: #1D4ED8; } }
-  &--celdas    { background: #ECFDF5; border-color: #A7F3D0; .kpi__valor { color: #047857; } }
-  &--completos { background: #F0FDFA; border-color: #99F6E4; .kpi__valor { color: #0F766E; } }
-  &--sin-nada  { background: #FEF3C7; border-color: #FDE68A; .kpi__valor { color: #B45309; } }
+  min-height: 100vh;
 }
 
 // ── Estado vacío / loading / error ──────────────────────────────────────

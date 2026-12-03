@@ -1,54 +1,30 @@
-<div class="maestro-page">
+<div class="pagina">
 
-  <app-breadcrumb [items]="breadcrumb" />
+  <app-header-bandeja
+    [breadcrumb]="breadcrumb"
+    titulo="CRM / Matriz Cliente × Servicio (SSOMA)"
+    subtitulo="Qué requisitos exige cada cliente para cada tipo de servicio"
+    textoBoton="Copiar matriz"
+    iconoBoton="content_copy"
+    (clicBoton)="abrirCopiar()">
+    <app-button variant="secondary" icono="report" (clic)="abrirSinConfig()">
+      Clientes sin configurar
+    </app-button>
+  </app-header-bandeja>
 
-  <app-page-header
-    icono="grid_view"
-    titulo="Matriz Cliente × Servicio (SSOMA)"
-    subtitulo="HU-47 · Qué requisitos exige cada cliente para cada tipo de servicio"
-  >
-    <div class="header-acciones">
-      <button class="btn-accion-secundario" type="button" (click)="abrirSinConfig()">
-        <span class="material-symbols-outlined">report</span>
-        Clientes sin configurar
-      </button>
-      <button class="btn-nuevo" type="button" (click)="abrirCopiar()" [disabled]="clientes().length < 2">
-        <span class="material-symbols-outlined">content_copy</span>
-        Copiar matriz
-      </button>
-    </div>
-  </app-page-header>
+  <app-kpi-grid [columnas]="5">
+    <app-kpi-card icono="apartment"       etiqueta="CLIENTES"            [valor]="kpis().clientes"                                                         variante="azul"   />
+    <app-kpi-card icono="build"           etiqueta="TIPOS DE SERVICIO"   [valor]="kpis().tiposServicio"                                                    variante="morado" />
+    <app-kpi-card icono="grid_view"       etiqueta="CELDAS CONFIGURADAS" [valor]="kpis().celdasConfiguradas + ' / ' + kpis().celdasPosibles"              variante="rosa"   />
+    <app-kpi-card icono="check_circle"    etiqueta="CLIENTES COMPLETOS"  [valor]="kpis().clientesCompletos"                                                variante="verde"  />
+    <app-kpi-card icono="warning"         etiqueta="SIN CONFIGURAR"      [valor]="kpis().clientesSinNada"                                                  variante="rojo"   />
+  </app-kpi-grid>
 
-  <!-- KPIs -->
-  <div class="kpi-grid">
-    <div class="kpi kpi--clientes">
-      <span class="kpi__label">Clientes</span>
-      <span class="kpi__valor">{{ kpis().clientes }}</span>
-    </div>
-    <div class="kpi kpi--servicios">
-      <span class="kpi__label">Tipos de servicio</span>
-      <span class="kpi__valor">{{ kpis().tiposServicio }}</span>
-    </div>
-    <div class="kpi kpi--celdas">
-      <span class="kpi__label">Celdas configuradas</span>
-      <span class="kpi__valor">{{ kpis().celdasConfiguradas }} / {{ kpis().celdasPosibles }}</span>
-    </div>
-    <div class="kpi kpi--completos">
-      <span class="kpi__label">Clientes completos</span>
-      <span class="kpi__valor">{{ kpis().clientesCompletos }}</span>
-    </div>
-    <div class="kpi kpi--sin-nada">
-      <span class="kpi__label">Sin configurar</span>
-      <span class="kpi__valor">{{ kpis().clientesSinNada }}</span>
-    </div>
-  </div>
-
-  <app-filtros-bar
-    [busqueda]="busqueda()"
-    (busquedaChange)="busqueda.set($event)"
-    placeholder="Buscar cliente por razón social, nombre comercial o RUC…"
-    (buscar)="onBuscarCambio()"
-  />
+  <app-barra-filtros-bandeja
+    [(busqueda)]="busqueda"
+    placeholder="Buscar cliente por razón social, nombre comercial o RUC..."
+    (aplicar)="onBuscarCambio()"
+    (limpiar)="limpiarFiltros()" />
 
   @if (cargando()) {
     <div class="grilla-loading">
