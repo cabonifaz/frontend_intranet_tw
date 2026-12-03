@@ -73,7 +73,7 @@ export class ModalDetalleOsSsomaComponent implements OnInit {
     this.tabActivo.set(this.tabInicial());
     try {
       const [ficha, timeline] = await Promise.all([
-        this.ssomaSvc.obtenerFichaOsSsoma(this.idOs()),
+        this.ssomaSvc.obtenerFichaSsoma(this.idOs()),
         this.ssomaSvc.obtenerTimelineOsSsoma(this.idOs(), { tamano: 100 }),
       ]);
       this.cabecera.set(ficha.cabecera);
