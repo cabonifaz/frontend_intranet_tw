@@ -1,0 +1,129 @@
+<app-modal
+  [titulo]="razonSocial()"
+  ancho="xl"
+  icono="grid_view"
+  iconoColor="azul"
+  [subtitulo]="'Servicio: ' + tipoServicio()"
+  (cerrar)="cerrar()"
+>
+  @if (cargando()) {
+    <div class="celda-loading">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      Cargando requisitos…
+    </div>
+  } @else if (error() && !celda()) {
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  } @else if (celda(); as c) {
+
+    @if (error()) {
+      <div class="modal-error">
+        <span class="material-symbols-outlined">error</span>
+        {{ error() }}
+      </div>
+    }
+
+    <div class="celda-meta">
+      <div class="celda-meta__item">
+        <span class="celda-meta__label">Marcados</span>
+        <span class="celda-meta__valor">{{ totalMarcados() }}</span>
+      </div>
+      @if (c.configurada) {
+        <div class="celda-meta__item">
+          <span class="celda-meta__label">Última modificación</span>
+          <span class="celda-meta__valor">
+            {{ c.modificadoEn ? (c.modificadoEn | date:'dd/MM/yyyy HH:mm') : '—' }}
+            @if (c.modificadoPor) { · {{ c.modificadoPor }} }
+          </span>
+        </div>
+        @if (c.idCelda != null) {
+          <button class="celda-meta__historial" type="button" (click)="verHistorialCelda()" title="Ver historial de cambios">
+            <span class="material-symbols-outlined">history</span>
+            Historial
+          </button>
+        }
+      } @else {
+        <div class="celda-meta__pill celda-meta__pill--nueva">Nueva configuración</div>
+      }
+    </div>
+
+    @for (grupo of gruposRequisitos(); track grupo.tipo) {
+      <div class="grupo grupo--{{ grupo.tipo }}">
+        <div class="grupo__cabecera">
+          <div class="grupo__titulo-wrap">
+            <span class="grupo__badge">{{ grupo.titulo }}</span>
+            <span class="grupo__desc">{{ grupo.descripcion }}</span>
+          </div>
+          @if (grupo.items.length > 0) {
+            <div class="grupo__acciones">
+              <button type="button" class="link-accion" (click)="seleccionarTodosDelGrupo(grupo.tipo)">
+                Marcar todos
+              </button>
+              <span class="link-sep">·</span>
+              <button type="button" class="link-accion link-accion--rojo" (click)="limpiarGrupo(grupo.tipo)">
+                Limpiar
+              </button>
+            </div>
+          }
+        </div>
+
+        @if (grupo.items.length === 0) {
+          <div class="grupo__vacio">
+            Sin requisitos de tipo {{ grupo.titulo | lowercase }} en el catálogo. Créalos primero en HU-46.
+          </div>
+        } @else {
+          <div class="grupo__grid">
+            @for (r of grupo.items; track r.idRequisito) {
+              <label class="req-card" [class.req-card--marcado]="estaMarcado(r.idRequisito)" [class.req-card--inactivo]="r.estado === 'inactivo'">
+                <input
+                  type="checkbox"
+                  class="req-card__cb"
+                  [checked]="estaMarcado(r.idRequisito)"
+                  (change)="toggleRequisito(r.idRequisito, r.estado)"
+                />
+                <div class="req-card__texto">
+                  <div class="req-card__nombre">{{ r.nombre }}</div>
+                  <div class="req-card__meta">
+                    <span class="req-card__area req-card__area--{{ r.areaResponsable }}">{{ labelArea(r.areaResponsable) }}</span>
+                    @if (r.tieneVigencia) {
+                      <span class="req-card__vig">{{ r.vigenciaMeses }} m</span>
+                    } @else {
+                      <span class="req-card__vig req-card__vig--sin">Sin vigencia</span>
+                    }
+                    @if (r.estado === 'inactivo') {
+                      <span class="req-card__inactivo">Inactivo</span>
+                    }
+                  </div>
+                </div>
+              </label>
+            }
+          </div>
+        }
+      </div>
+    }
+  }
+
+  <div modalFooter class="modal-footer">
+    <span class="modal-nota">
+      @if (totalMarcados() === 0) {
+        Sin requisitos: la celda se guarda como <strong>configurada sin exigencias</strong>.
+      } @else {
+        {{ totalMarcados() }} requisito{{ totalMarcados() === 1 ? '' : 's' }} marcado{{ totalMarcados() === 1 ? '' : 's' }}.
+      }
+    </span>
+    <div class="modal-footer__acciones">
+      <app-button variant="ghost" (clic)="cerrar()">Cancelar</app-button>
+      <app-button
+        variant="primary"
+        icono="save"
+        [disabled]="!huboCambios()"
+        [cargando]="guardando()"
+        (clic)="guardar()"
+      >
+        {{ guardando() ? 'Guardando…' : 'Guardar configuración' }}
+      </app-button>
+    </div>
+  </div>
+</app-modal>

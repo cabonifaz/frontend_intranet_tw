@@ -1,0 +1,213 @@
+<div class="maestro-page">
+
+  <app-breadcrumb [items]="breadcrumb" />
+
+  <app-page-header
+    icono="fact_check"
+    titulo="Catálogo de Requisitos SSOMA"
+    subtitulo="HU-46 · Requisitos (Personal / Proyecto / Empresa) que pueden exigirse en un servicio"
+  >
+    <button class="btn-nuevo" type="button" (click)="nuevo()">
+      <span class="material-symbols-outlined">add</span>
+      Nuevo requisito
+    </button>
+  </app-page-header>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi kpi--total">
+      <span class="kpi__label">Total</span>
+      <span class="kpi__valor">{{ kpis().total }}</span>
+    </div>
+    <div class="kpi kpi--personal">
+      <span class="kpi__label">Personal</span>
+      <span class="kpi__valor">{{ kpis().personal }}</span>
+    </div>
+    <div class="kpi kpi--proyecto">
+      <span class="kpi__label">Proyecto</span>
+      <span class="kpi__valor">{{ kpis().proyecto }}</span>
+    </div>
+    <div class="kpi kpi--empresa">
+      <span class="kpi__label">Empresa</span>
+      <span class="kpi__valor">{{ kpis().empresa }}</span>
+    </div>
+    <div class="kpi kpi--activos">
+      <span class="kpi__label">Activos</span>
+      <span class="kpi__valor">{{ kpis().activos }}</span>
+    </div>
+  </div>
+
+  <app-filtros-bar
+    [busqueda]="busqueda()"
+    (busquedaChange)="busqueda.set($event)"
+    placeholder="Buscar por nombre o descripción…"
+    (buscar)="onFiltroCambio()"
+  >
+    <select [ngModel]="tipoFiltro()" (ngModelChange)="tipoFiltro.set($event); onFiltroCambio()">
+      @for (opt of tipoOpciones; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+    <select [ngModel]="areaFiltro()" (ngModelChange)="areaFiltro.set($event); onFiltroCambio()">
+      @for (opt of areaOpciones; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+    <select [ngModel]="estadoFiltro()" (ngModelChange)="estadoFiltro.set($event); onFiltroCambio()">
+      @for (opt of estadoOpciones; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+  </app-filtros-bar>
+
+  <app-tabla-paginada
+    [cargando]="cargando()"
+    [vacio]="total() === 0"
+    [error]="error()"
+    [total]="total()"
+    [pagina]="pagina()"
+    [porPagina]="porPagina"
+    textoCargando="Cargando requisitos SSOMA…"
+    textoVacio="No hay requisitos con los filtros aplicados."
+    textoItems="requisitos"
+    iconoVacio="fact_check"
+    (paginar)="onPaginar($event)">
+    <thead>
+      <tr>
+        <th class="th-id">ID</th>
+        <th>NOMBRE</th>
+        <th class="th-tipo">TIPO</th>
+        <th class="th-area">ÁREA</th>
+        <th class="th-centro">VIGENCIA</th>
+        <th class="th-centro">USO</th>
+        <th class="th-centro">ESTADO</th>
+        <th class="tabla__th--acciones th-acciones">ACCIONES</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of pagina1(); track r.idRequisito) {
+        <tr class="tabla__fila" (click)="editar(r)">
+          <td class="td-id">{{ r.idRequisito }}</td>
+          <td class="td-nombre">
+            <div class="td-nombre__principal">{{ r.nombre }}</div>
+            @if (r.descripcion) {
+              <div class="td-nombre__desc">{{ r.descripcion }}</div>
+            }
+          </td>
+          <td>
+            <span class="badge-tipo badge-tipo--{{ r.tipo }}">{{ labelTipo(r.tipo) }}</span>
+          </td>
+          <td>
+            <span class="badge-area badge-area--{{ r.areaResponsable }}">{{ labelArea(r.areaResponsable) }}</span>
+          </td>
+          <td class="td-centro">
+            @if (r.tieneVigencia) {
+              <span class="pill-vigencia">{{ r.vigenciaMeses }} m</span>
+            } @else {
+              <span class="pill-nova">Sin vigencia</span>
+            }
+          </td>
+          <td class="td-centro">
+            @if (r.enUso) {
+              <span class="pill-uso">{{ r.nCeldas }} celda{{ r.nCeldas === 1 ? '' : 's' }}</span>
+            } @else {
+              <span class="pill-nova">—</span>
+            }
+          </td>
+          <td class="td-centro">
+            <span class="badge-estado" [class.badge-estado--activo]="r.estado === 'activo'" [class.badge-estado--inactivo]="r.estado === 'inactivo'">
+              {{ r.estado === 'activo' ? 'Activo' : 'Inactivo' }}
+            </span>
+          </td>
+          <td class="tabla__td--acciones">
+            <button
+              class="btn-accion btn-accion--editar"
+              type="button"
+              title="Editar"
+              (click)="editar(r); $event.stopPropagation()"
+            >
+              <span class="material-symbols-outlined">edit</span>
+            </button>
+            <button
+              class="btn-accion btn-accion--historial"
+              type="button"
+              title="Ver historial"
+              (click)="verHistorial(r, $event)"
+            >
+              <span class="material-symbols-outlined">history</span>
+            </button>
+            <button
+              class="btn-accion"
+              [class.btn-accion--activar]="r.estado === 'inactivo'"
+              [class.btn-accion--desactivar]="r.estado === 'activo'"
+              type="button"
+              [disabled]="cambiandoEstado() === r.idRequisito"
+              [title]="r.estado === 'activo' ? 'Inactivar' : 'Activar'"
+              (click)="toggleEstado(r, $event)"
+            >
+              <span class="material-symbols-outlined">
+                {{ r.estado === 'activo' ? 'toggle_on' : 'toggle_off' }}
+              </span>
+            </button>
+            <button
+              class="btn-accion btn-accion--eliminar"
+              type="button"
+              [disabled]="r.enUso"
+              [title]="r.enUso ? 'Está en uso: solo puede inactivarse' : 'Eliminar'"
+              (click)="pedirEliminar(r, $event)"
+            >
+              <span class="material-symbols-outlined">delete</span>
+            </button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </app-tabla-paginada>
+</div>
+
+<!-- Modal nuevo/editar -->
+@if (modalForm().abierto) {
+  <app-modal-requisito-ssoma
+    [requisitoEditar]="modalForm().editar"
+    (guardado)="onGuardadoForm()"
+    (cancelado)="cerrarModalForm()"
+  ></app-modal-requisito-ssoma>
+}
+
+<!-- Modal historial -->
+@if (modalHistorial(); as r) {
+  <app-modal-historial-requisito-ssoma
+    [requisito]="r"
+    (cerrado)="cerrarHistorial()"
+  ></app-modal-historial-requisito-ssoma>
+}
+
+<!-- Modal confirmar eliminar -->
+@if (modalEliminar(); as r) {
+  <app-modal
+    titulo="Eliminar requisito"
+    ancho="sm"
+    icono="delete"
+    iconoColor="rojo"
+    [subtitulo]="r.nombre"
+    (cerrar)="cancelarEliminar()"
+  >
+    <p class="modal-desc">
+      Esta acción eliminará el requisito del catálogo. Solo puedes eliminarlo si no está en uso en la matriz.
+      Si quieres mantenerlo registrado, inactívalo en su lugar.
+    </p>
+    <div modalFooter class="modal-footer">
+      <div class="modal-footer__acciones" style="margin-left:auto">
+        <app-button variant="ghost" (clic)="cancelarEliminar()">Cancelar</app-button>
+        <app-button
+          variant="danger"
+          icono="delete"
+          [cargando]="eliminandoFlag()"
+          (clic)="confirmarEliminar()"
+        >
+          Eliminar requisito
+        </app-button>
+      </div>
+    </div>
+  </app-modal>
+}

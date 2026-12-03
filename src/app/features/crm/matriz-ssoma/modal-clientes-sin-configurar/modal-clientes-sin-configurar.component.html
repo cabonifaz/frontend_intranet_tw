@@ -1,0 +1,66 @@
+<app-modal
+  titulo="Clientes sin configurar"
+  ancho="lg"
+  icono="report"
+  iconoColor="ambar"
+  subtitulo="Clientes activos sin ninguna celda configurada (ordenados por OS activas)"
+  (cerrar)="cerrar()"
+>
+  @if (cargando()) {
+    <div class="csc-loading">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      Cargando clientes…
+    </div>
+  } @else if (error()) {
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  } @else if (clientes().length === 0) {
+    <div class="csc-vacio">
+      <span class="material-symbols-outlined">check_circle</span>
+      <h3>Todos los clientes están configurados</h3>
+      <p>No hay clientes activos sin configuración de matriz.</p>
+    </div>
+  } @else {
+    <div class="csc-tabla">
+      <div class="csc-tabla__head">
+        <div>CLIENTE</div>
+        <div>RUC</div>
+        <div class="csc-tabla__centro">OS ACTIVAS</div>
+        <div></div>
+      </div>
+      @for (c of clientes(); track c.idCliente) {
+        <div class="csc-tabla__fila" [class.csc-tabla__fila--urgente]="c.nOsActivas > 0">
+          <div class="csc-tabla__cliente">
+            <div class="csc-tabla__razon">{{ c.razonSocial }}</div>
+            @if (c.nombreComercial && c.nombreComercial !== c.razonSocial) {
+              <div class="csc-tabla__comercial">{{ c.nombreComercial }}</div>
+            }
+          </div>
+          <div class="csc-tabla__ruc">{{ c.ruc }}</div>
+          <div class="csc-tabla__centro">
+            @if (c.nOsActivas > 0) {
+              <span class="pill-os">{{ c.nOsActivas }}</span>
+            } @else {
+              <span class="pill-nova">—</span>
+            }
+          </div>
+          <div class="csc-tabla__accion">
+            <button type="button" class="link-ir" (click)="irAConfigurar(c.idCliente)">
+              Configurar
+              <span class="material-symbols-outlined">arrow_forward</span>
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <div modalFooter class="modal-footer">
+    <span class="modal-nota">{{ clientes().length }} cliente{{ clientes().length === 1 ? '' : 's' }} pendiente{{ clientes().length === 1 ? '' : 's' }}</span>
+    <div class="modal-footer__acciones">
+      <app-button variant="ghost" (clic)="cerrar()">Cerrar</app-button>
+    </div>
+  </div>
+</app-modal>

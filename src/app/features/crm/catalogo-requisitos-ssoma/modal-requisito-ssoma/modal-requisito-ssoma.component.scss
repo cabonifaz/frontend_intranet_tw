@@ -1,0 +1,93 @@
+// Nota: `.modal-footer` + `__izq/__der` llegan por ::ng-deep desde modal.component.scss.
+// Las clases `.modal-nota`, `.modal-error` y `.modal-footer__acciones` se definen aquí
+// localmente (el proyecto las replica por modal; no están en styles.scss).
+
+.modal-req-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.modal-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #DC2626;
+
+  .material-symbols-outlined { font-size: 16px; }
+}
+
+.modal-nota {
+  font-size: 11px;
+  color: #94A3B8;
+}
+
+.modal-footer__acciones {
+  display: flex;
+  gap: 10px;
+}
+
+.modal-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #EFF6FF;
+  color: #1E40AF;
+  border: 1px solid #BFDBFE;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+
+  .material-symbols-outlined {
+    font-size: 18px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.vigencia-bloque {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  flex-wrap: wrap;
+
+  app-campo {
+    flex: 1;
+    min-width: 180px;
+  }
+}
+
+.vigencia-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  padding: 10px 0;
+  font-size: 14px;
+  color: #334155;
+  font-weight: 500;
+
+  input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #2563EB;
+    cursor: pointer;
+  }
+}
