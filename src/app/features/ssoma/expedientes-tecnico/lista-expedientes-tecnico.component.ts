@@ -44,6 +44,20 @@ export class ListaExpedientesTecnicoComponent implements OnInit {
   private readonly ssomaSvc = inject(SsomaService);
   private readonly router   = inject(Router);
 
+  formatearArea(area: string | null | undefined): string {
+    if (!area) return '—';
+    const map: Record<string, string> = {
+      servicio_tecnico: 'Servicio Técnico',
+      metrologia:       'Metrología',
+      operaciones:      'Operaciones',
+      ssoma:            'SSOMA',
+      contabilidad:     'Contabilidad',
+      comercial:        'Comercial',
+      administracion:   'Administración',
+    };
+    return map[area] ?? area.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  }
+
   readonly breadcrumb = breadcrumbSsoma('Expedientes de Técnicos');
 
   readonly estadoOpciones = ESTADO_GLOBAL_TECNICO_FILTRO;

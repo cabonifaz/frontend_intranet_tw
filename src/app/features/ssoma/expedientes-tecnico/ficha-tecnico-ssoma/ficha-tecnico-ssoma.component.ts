@@ -170,6 +170,21 @@ export class FichaTecnicoSsomaComponent implements OnInit {
     return 'gris';
   }
 
+  /** Convierte el valor snake_case del área en una etiqueta legible. */
+  formatearArea(area: string | null | undefined): string {
+    if (!area) return '—';
+    const map: Record<string, string> = {
+      servicio_tecnico: 'Servicio Técnico',
+      metrologia:       'Metrología',
+      operaciones:      'Operaciones',
+      ssoma:            'SSOMA',
+      contabilidad:     'Contabilidad',
+      comercial:        'Comercial',
+      administracion:   'Administración',
+    };
+    return map[area] ?? area.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  }
+
   private iniciales(nombre: string | null | undefined): string {
     if (!nombre) return '··';
     return nombre.trim().split(/\s+/).slice(0, 2).map(s => s[0]?.toUpperCase() ?? '').join('') || '··';

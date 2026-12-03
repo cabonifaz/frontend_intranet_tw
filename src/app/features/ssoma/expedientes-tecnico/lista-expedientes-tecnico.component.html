@@ -61,7 +61,7 @@
             <div class="td-tecnico__nombre">{{ t.nombre }}</div>
             <div class="td-tecnico__meta">
               @if (t.numeroDocumento) { <span>DNI {{ t.numeroDocumento }}</span> }
-              @if (t.area) { <span class="sep">·</span><span>{{ t.area }}</span> }
+              @if (t.area) { <span class="sep">·</span><span>{{ formatearArea(t.area) }}</span> }
             </div>
           </td>
           <td class="td-cargo">{{ t.cargo || '—' }}</td>
