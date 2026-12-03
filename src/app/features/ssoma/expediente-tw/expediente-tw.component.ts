@@ -61,6 +61,21 @@ export class ExpedienteTwComponent implements OnInit {
 
   readonly labelEstadoDoc = labelEstadoDoc;
 
+  /** "1 año 2 meses" a partir de N días para vencer. */
+  textoDiasVigente(dias: number): string {
+    if (dias >= 365) {
+      const anos = Math.floor(dias / 365);
+      const mesesRestantes = Math.floor((dias % 365) / 30);
+      const parteAnios = `${anos} año${anos === 1 ? '' : 's'}`;
+      return mesesRestantes > 0 ? `${parteAnios} ${mesesRestantes} mes${mesesRestantes === 1 ? '' : 'es'}` : parteAnios;
+    }
+    if (dias >= 30) {
+      const meses = Math.floor(dias / 30);
+      return `${meses} mes${meses === 1 ? '' : 'es'}`;
+    }
+    return `${dias} día${dias === 1 ? '' : 's'}`;
+  }
+
   async ngOnInit(): Promise<void> {
     await this.cargar();
   }
