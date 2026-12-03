@@ -1,35 +1,14 @@
-// `.maestro-page` vive en styles.scss.
-
-// ── KPIs ────────────────────────────────────────────────────────────────
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 10px;
-  margin: 0 0 12px;
-  @media (max-width: 1100px) { grid-template-columns: repeat(3, 1fr); }
-  @media (max-width: 600px)  { grid-template-columns: repeat(2, 1fr); }
+// Patrón estándar de bandejas (mismo que Programación / Seguimiento / OC / OS / etc.)
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+  background: #F8FAFC;
+  min-height: 100vh;
 }
 
-.kpi {
-  display: flex; flex-direction: column; gap: 2px;
-  padding: 10px 12px; background: #F8FAFC;
-  border: 1px solid #E2E8F0; border-radius: 8px;
-
-  &__label {
-    font-size: 10px; color: #64748B; text-transform: uppercase;
-    letter-spacing: 0.4px; font-weight: 600;
-  }
-  &__valor { font-size: 18px; font-weight: 700; color: #0F172A; font-variant-numeric: tabular-nums; }
-
-  &--total       { background: #F1F5F9; }
-  &--pendiente   { background: #FEF3C7; border-color: #FDE68A; .kpi__valor { color: #B45309; } }
-  &--habilitada  { background: #ECFDF5; border-color: #A7F3D0; .kpi__valor { color: #047857; } }
-  &--excepcion   { background: #FFFBEB; border-color: #FDE68A; .kpi__valor { color: #D97706; } }
-  &--enviada     { background: #EFF6FF; border-color: #BFDBFE; .kpi__valor { color: #1D4ED8; } }
-  &--aceptada    { background: #F0FDFA; border-color: #99F6E4; .kpi__valor { color: #0F766E; } }
-}
-
-// ── Alertas ─────────────────────────────────────────────────────────────
+// ── Alertas secundarias (cuentas por categoría crítica) ─────────────────
 .alertas-row {
   display: flex;
   gap: 10px;

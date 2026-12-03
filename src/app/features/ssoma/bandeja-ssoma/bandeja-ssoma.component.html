@@ -1,44 +1,24 @@
-<div class="maestro-page">
+<div class="pagina">
 
-  <app-breadcrumb [items]="breadcrumb" />
-
-  <app-page-header
-    icono="assignment"
-    titulo="Bandeja SSOMA"
-    subtitulo="HU-48 · OS/OM emitidas con su validación de requisitos cliente × servicio"
-  />
+  <!-- Header estandar de bandejas (HU-48) -->
+  <app-header-bandeja
+    [breadcrumb]="breadcrumb"
+    titulo="SSOMA / Bandeja"
+    subtitulo="Validación de requisitos cliente × servicio de las OS/OM emitidas" />
 
   <app-ssoma-tabs-nav />
 
-  <!-- HU-48 · KPIs según prototipo -->
-  <div class="kpi-grid">
-    <div class="kpi kpi--pendiente">
-      <span class="kpi__label">Pendientes de habilitar</span>
-      <span class="kpi__valor">{{ kpis().pendienteSsoma }}</span>
-    </div>
-    <div class="kpi kpi--habilitada">
-      <span class="kpi__label">En proceso</span>
-      <span class="kpi__valor">{{ enProceso() }}</span>
-    </div>
-    <div class="kpi kpi--habilitadas-hoy">
-      <span class="kpi__label">Habilitadas</span>
-      <span class="kpi__valor">{{ kpis().habilitadaSsoma }}</span>
-    </div>
-    <div class="kpi kpi--excepcion">
-      <span class="kpi__label">Con excepción</span>
-      <span class="kpi__valor">{{ kpis().habilitadaConExcepcion }}</span>
-    </div>
-    <div class="kpi kpi--por-vencer">
-      <span class="kpi__label">Docs por vencer</span>
-      <span class="kpi__valor">{{ docsPorVencer() }}</span>
-    </div>
-    <div class="kpi kpi--vencidos">
-      <span class="kpi__label">Docs vencidos</span>
-      <span class="kpi__valor">{{ docsVencidos() }}</span>
-    </div>
-  </div>
+  <!-- KPIs del prototipo -->
+  <app-kpi-grid [columnas]="6">
+    <app-kpi-card icono="pending"         etiqueta="PENDIENTES DE HABILITAR" [valor]="kpis().pendienteSsoma"          variante="ambar"  />
+    <app-kpi-card icono="sync"            etiqueta="EN PROCESO"              [valor]="enProceso()"                     variante="azul"   />
+    <app-kpi-card icono="check_circle"    etiqueta="HABILITADAS"             [valor]="kpis().habilitadaSsoma"          variante="verde"  />
+    <app-kpi-card icono="gavel"           etiqueta="CON EXCEPCIÓN"           [valor]="kpis().habilitadaConExcepcion"   variante="morado" />
+    <app-kpi-card icono="schedule"        etiqueta="DOCS POR VENCER"         [valor]="docsPorVencer()"                 variante="rosa"   />
+    <app-kpi-card icono="event_busy"      etiqueta="DOCS VENCIDOS"           [valor]="docsVencidos()"                  variante="rojo"   />
+  </app-kpi-grid>
 
-  <!-- Alertas -->
+  <!-- Alertas secundarias (cuentas por categoría crítica) -->
   <div class="alertas-row">
     <div class="alerta-pill alerta-pill--rojo" title="OS sin celda configurada en la matriz">
       <span class="material-symbols-outlined">warning</span>
@@ -58,27 +38,36 @@
     </div>
   </div>
 
-  <app-filtros-bar
-    [busqueda]="busqueda()"
-    (busquedaChange)="busqueda.set($event)"
-    placeholder="Buscar por N° de OS o cliente…"
-    (buscar)="cargar(true)"
-  >
-    <select [ngModel]="estadoFiltro()" (ngModelChange)="estadoFiltro.set($event); cargar(true)">
-      @for (opt of estadoOpciones; track opt.value) {
-        <option [value]="opt.value">{{ opt.label }}</option>
-      }
-    </select>
-    <select [ngModel]="alertaFiltro()" (ngModelChange)="alertaFiltro.set($event); cargar(true)">
-      @for (opt of alertaOpciones; track opt.value) {
-        <option [value]="opt.value">{{ opt.label }}</option>
-      }
-    </select>
-    <label class="check-mias">
-      <input type="checkbox" [checked]="soloMias()" (change)="soloMias.set(!soloMias()); cargar(true)" />
-      Solo mías
-    </label>
-  </app-filtros-bar>
+  <!-- Barra de filtros estandar -->
+  <app-barra-filtros-bandeja
+    [cantidadActivos]="filtrosActivos()"
+    [(busqueda)]="busqueda"
+    placeholder="Buscar por N° de OS/OM o cliente..."
+    (aplicar)="cargar(true)"
+    (limpiar)="limpiarFiltros()">
+    <div class="col-full">
+      <label>ESTADO SSOMA</label>
+      <select [ngModel]="estadoFiltro()" (ngModelChange)="estadoFiltro.set($event)">
+        @for (opt of estadoOpciones; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-full">
+      <label>ALERTA</label>
+      <select [ngModel]="alertaFiltro()" (ngModelChange)="alertaFiltro.set($event)">
+        @for (opt of alertaOpciones; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-full">
+      <label class="check-mias">
+        <input type="checkbox" [checked]="soloMias()" (change)="soloMias.set(!soloMias())" />
+        Solo mías
+      </label>
+    </div>
+  </app-barra-filtros-bandeja>
 
   <app-tabla-paginada
     [cargando]="cargando()"
