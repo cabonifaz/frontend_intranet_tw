@@ -597,59 +597,6 @@
         }
       </app-seccion>
 
-      <!-- ── Section 5: SSOMA ─────────────────────────────────────────────── -->
-      <app-seccion
-        icono="health_and_safety"
-        titulo="5. Normativa SSOMA & Requisitos Especiales"
-      >
-        @if (esVip) {
-          <span headerActions class="link-regla-vip">Convenio VIP</span>
-        }
-
-        @if (ssomaDisponibles().length === 0) {
-          <div class="ssoma-vacio">
-            <span class="material-symbols-outlined">info</span>
-            <span>
-              No hay requisitos registrados en el catálogo. Agrégalos desde
-              <a routerLink="/maestros/requisitos-ssoma">Maestros → Requisitos SSOMA</a>.
-            </span>
-          </div>
-        } @else {
-          <div class="ssoma-grid">
-            @for (req of ssomaDisponibles(); track req.codigo) {
-              <label class="ssoma-item">
-                <div class="ssoma-item__texto">
-                  <span class="ssoma-item__nombre">{{ req.nombre }}</span>
-                </div>
-                <input
-                  class="ssoma-item__cb"
-                  type="checkbox"
-                  [checked]="esRequisitoAplicable(req.codigo)"
-                  (change)="toggleRequisitoSsoma(req.codigo, $any($event.target).checked)"
-                />
-              </label>
-            }
-          </div>
-        }
-
-        <div class="ssoma-extras">
-          <div class="campo">
-            <label class="campo__label">Notas adicionales de seguridad</label>
-            <textarea
-              class="campo__textarea"
-              placeholder="Observaciones sobre requisitos especiales de seguridad..."
-              formControlName="ssomaNotas"
-              rows="3"
-            ></textarea>
-          </div>
-        </div>
-
-        <div class="ssoma-nota">
-          <span class="material-symbols-outlined ssoma-nota__icono">info</span>
-          <span>Los requerimientos generados para este cliente activarán automáticamente la plantilla técnica del segmento asignado.</span>
-        </div>
-      </app-seccion>
-
       <app-form-footer
         cancelarTexto="Cancelar"
         (cancelar)="cancelar()"

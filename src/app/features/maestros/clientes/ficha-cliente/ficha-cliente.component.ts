@@ -8,10 +8,9 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MaestrosService } from '../../../../core/services/maestros.service';
 import { AreasClienteService } from '../../../../core/services/areas-cliente.service';
-import { RequisitosSsomaService, RequisitoSsoma } from '../../../../core/services/requisitos-ssoma.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { useAutosaveBorrador } from '../../../../shared/composables/use-autosave-borrador';
 import { AreaCliente, CatalogoItem, CategoriaCliente, ComercialCartera, ConsultaRuc, ContactoListaItem, GuardarClienteRequest, GuardarContactoRequest, GuardarSedeRequest, SedeListaItem } from '../../../../core/models/maestros.model';
@@ -27,11 +26,6 @@ import { ModalContactoComponent } from '../modal-contacto/modal-contacto.compone
 import { ModalMantenimientoAreasClienteComponent } from '../modal-mantenimiento-areas-cliente/modal-mantenimiento-areas-cliente.component';
 import { ESTADO } from '../../../../core/constants/estados';
 import { breadcrumbMaestros } from '../../../../core/constants/breadcrumbs';
-
-// SSOMA_ITEMS hardcoded eliminado (obs #4281 reunión 06-oct). Los requisitos
-// SSOMA se consumen desde el catálogo global REQUISITO_SSOMA via
-// RequisitosSsomaService.listar() y las asignaciones por cliente se
-// sincronizan con sincronizarDelCliente() tras guardar el cliente.
 
 interface BorradorCliente {
   form: Record<string, unknown>;
@@ -52,7 +46,7 @@ function validarRuc(control: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-ficha-cliente',
-  imports: [ReactiveFormsModule, RouterLink, BreadcrumbComponent, HeroHeaderComponent, SeccionComponent, FormFooterComponent, EstadoVacioComponent, ButtonComponent, ModalBorradorComponent, ModalSedeComponent, ModalContactoComponent, ModalMantenimientoAreasClienteComponent],
+  imports: [ReactiveFormsModule, BreadcrumbComponent, HeroHeaderComponent, SeccionComponent, FormFooterComponent, EstadoVacioComponent, ButtonComponent, ModalBorradorComponent, ModalSedeComponent, ModalContactoComponent, ModalMantenimientoAreasClienteComponent],
   templateUrl: './ficha-cliente.component.html',
   styleUrl: './ficha-cliente.component.scss',
 })
@@ -60,7 +54,6 @@ export class FichaClienteComponent implements OnInit {
   private readonly fb          = inject(FormBuilder);
   private readonly maestrosSvc = inject(MaestrosService);
   private readonly areasSvc    = inject(AreasClienteService);
-  private readonly ssomaSvc    = inject(RequisitosSsomaService);
   private readonly toastSvc    = inject(ToastService);
   private readonly route       = inject(ActivatedRoute);
   private readonly router      = inject(Router);
@@ -92,7 +85,6 @@ export class FichaClienteComponent implements OnInit {
 
   private _tempId = 0;
 
-  // ssomaItems eliminado — ahora los requisitos vienen del catálogo (ver ssomaDisponibles).
   readonly tiposDocumento   = signal<CatalogoItem[]>([]);
   readonly tiposCliente     = signal<CatalogoItem[]>([]);
   readonly condicionesPago  = signal<CatalogoItem[]>([]);
@@ -126,7 +118,6 @@ export class FichaClienteComponent implements OnInit {
     reglaVip:               [''],
     // Descuento Convenio VIP removido del UI (obs #4281 reunión 06-oct).
     // Al guardar enviamos null hasta que Bryan deprecie la columna del DTO.
-    ssomaNotas:             [''],
     idCategoria:            [''],
     /** Observación 4 (31/10, back 2026-11-04): comercial asignado en la cartera.
      *  Solo editable por usuarios con permiso `cartera_asignar`. */
@@ -153,28 +144,6 @@ export class FichaClienteComponent implements OnInit {
       this.areasCliente.set(data.areasCliente ?? []);
     },
   });
-
-  // Catálogo global de requisitos SSOMA (consumido de REQUISITO_SSOMA).
-  readonly ssomaDisponibles = signal<RequisitoSsoma[]>([]);
-  // Códigos de requisitos marcados como aplicables al cliente actual.
-  // Se hidratan desde SP_ObtenerRequisitosDelCliente al cargar la ficha y se
-  // sincronizan via PUT /clientes/{id}/requisitos-ssoma tras guardar.
-  readonly ssomaAplicables = signal<string[]>([]);
-
-  toggleRequisitoSsoma(codigo: string, aplica: boolean): void {
-    if (aplica) {
-      if (!this.ssomaAplicables().includes(codigo)) {
-        this.ssomaAplicables.update(l => [...l, codigo]);
-      }
-    } else {
-      this.ssomaAplicables.update(l => l.filter(c => c !== codigo));
-    }
-    this.autosave.marcarCambio();
-  }
-
-  esRequisitoAplicable(codigo: string): boolean {
-    return this.ssomaAplicables().includes(codigo);
-  }
 
   constructor() {
     // Si el usuario cambia el RUC después de consultar, el resultado ya no aplica.
@@ -261,11 +230,6 @@ export class FichaClienteComponent implements OnInit {
       this.maestrosSvc.obtenerCategorias(),
     ]);
 
-    // Catálogo global de requisitos SSOMA (siempre se carga, independiente del modo).
-    this.ssomaSvc.listar()
-      .then(l => this.ssomaDisponibles.set(l))
-      .catch(() => this.ssomaDisponibles.set([]));
-
     // Observación 4 (back 2026-11-04): comerciales para el select de cartera.
     // El endpoint también devuelve el flag `puedeAsignarCartera`.
     this.maestrosSvc.obtenerCarteraClientes({ porPagina: 1 })
@@ -286,18 +250,16 @@ export class FichaClienteComponent implements OnInit {
         this.categoriasCliente.set(categorias);
       } else {
         this.idCliente = Number(idParam);
-        const [[tiposDoc, tipos, condiciones, categorias], detalle, areasBack, requisitosDelCliente] = await Promise.all([
+        const [[tiposDoc, tipos, condiciones, categorias], detalle, areasBack] = await Promise.all([
           catalogsTask,
           this.maestrosSvc.obtenerClientePorId(this.idCliente),
           this.areasSvc.listar(this.idCliente, false).catch(() => [] as AreaCliente[]),
-          this.ssomaSvc.obtenerDelCliente(this.idCliente).catch(() => []),
         ]);
         this.tiposDocumento.set(tiposDoc);
         this.tiposCliente.set(tipos);
         this.condicionesPago.set(condiciones);
         this.categoriasCliente.set(categorias);
         this.areasCliente.set(areasBack);
-        this.ssomaAplicables.set(requisitosDelCliente.map(r => r.codigo));
 
         this.estadoCliente.set(detalle.estado);
         // Código de la ficha (ej. CLI-2026-0003). Fallback: `CLI-ID-${idCliente}`
@@ -325,8 +287,7 @@ export class FichaClienteComponent implements OnInit {
           esVip:                  detalle.esVip,
           reglaVip:               detalle.reglaVip ?? '',
           // descuentoVipPct, ssomaPolizaSctr/Camioneta/Induccion/Examen removidos
-          // del form (obs #4281) — ya no se patchean. SSOMA se maneja por catálogo.
-          ssomaNotas:             detalle.ssomaNotas ?? '',
+          // del form (obs #4281) — ya no se patchean.
           idCategoria:            detalle.idCategoria ?? '',
           idComercialCartera:     detalle.idComercialCartera ?? null,
         });
@@ -373,13 +334,14 @@ export class FichaClienteComponent implements OnInit {
         descuentoVipPct:        null,
         // Patrón de Masas removido antes — null hasta deprecación.
         patronMasasAsignado:    null,
-        // Flags SSOMA viejos: la lista real vive ahora en el catálogo
-        // REQUISITO_SSOMA + requisito_ssoma_cliente. Enviamos false por compat.
+        // Flags SSOMA viejos: el catálogo viejo fue deprecado (nuevo modelo M10
+        // con matriz Cliente×Servicio HU-47 vive en CRM, no en ficha de Cliente).
+        // Enviamos valores por compat hasta que Bryan deprecie estos campos.
         ssomaPolizaSctr:        false,
         ssomaCamioneta4x4:      false,
         ssomaInduccionSsoma:    false,
         ssomaExamenMedico:      false,
-        ssomaNotas:             v.ssomaNotas || null,
+        ssomaNotas:             null,
         idCategoria:            v.idCategoria ? Number(v.idCategoria) : null,
         // Observación 4 (back 2026-11-04): SIEMPRE mandar el valor actual.
         // null = quitar de cartera. Si el usuario no tiene permiso cartera_asignar,
@@ -388,15 +350,6 @@ export class FichaClienteComponent implements OnInit {
       };
 
       const id = await this.maestrosSvc.guardarCliente(dto);
-
-      // Sincronizar los requisitos SSOMA aplicables al cliente (tabla
-      // requisito_ssoma_cliente). Siempre se manda la lista completa — vacío
-      // significa "quitar todos".
-      try {
-        await this.ssomaSvc.sincronizarDelCliente(id, this.ssomaAplicables());
-      } catch {
-        // No bloquea el guardado del cliente — se puede reintentar luego.
-      }
 
       // Guardar áreas temporales en cascada (items con idArea < 0 son locales
       // creados en modo "Nuevo cliente"). Se persisten en orden secuencial para
