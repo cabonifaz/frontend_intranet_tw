@@ -15,7 +15,7 @@ import {
 } from '../../../core/models/ssoma.model';
 import { UsuarioListaItem } from '../../../core/models/usuarios.model';
 import { BreadcrumbComponent } from '../../../shared/ui/breadcrumb/breadcrumb.component';
-import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
+import { HeroHeaderComponent } from '../../../shared/ui/hero-header/hero-header.component';
 import { ButtonComponent } from '../../../shared/ui/button/button.component';
 import { breadcrumbSsoma } from '../../../core/constants/breadcrumbs';
 import { ModalExcepcionSsomaComponent } from './modales/modal-excepcion-ssoma/modal-excepcion-ssoma.component';
@@ -42,7 +42,7 @@ import { CampoComponent } from '../../../shared/ui/campo/campo.component';
     FormsModule,
     DatePipe,
     BreadcrumbComponent,
-    PageHeaderComponent,
+    HeroHeaderComponent,
     ButtonComponent,
     ModalComponent,
     CampoComponent,
@@ -75,6 +75,15 @@ export class FichaOsSsomaComponent implements OnInit {
   ));
 
   readonly labelEstadoSsoma = labelEstadoSsoma;
+
+  /** Mapea el estado SSOMA a la variante del badge del hero-header. */
+  badgeVariantEstado(e: EstadoSsoma | null): 'verde' | 'ambar-dot' | 'rojo' | 'azul' | 'verde-dot' {
+    if (!e) return 'ambar-dot';
+    if (e === 'habilitada_ssoma' || e === 'aceptada_cliente') return 'verde';
+    if (e === 'habilitada_con_excepcion') return 'ambar-dot';
+    if (e === 'enviada_cliente') return 'azul';
+    return 'ambar-dot';
+  }
 
   // Secciones agrupadas por tipo
   readonly gruposRequisitos = computed(() => {

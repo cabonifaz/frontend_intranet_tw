@@ -3,37 +3,36 @@
   <app-breadcrumb [items]="breadcrumb()" />
 
   @if (cargando()) {
-    <app-page-header
+    <app-hero-header
       icono="badge"
       titulo="Cargando expediente…"
-      subtitulo="HU-50"
-    />
+      descripcion="Obteniendo documentos y habilitaciones del técnico" />
     <div class="ficha-loading">
       <span class="material-symbols-outlined spin">progress_activity</span>
       Cargando…
     </div>
   } @else if (error()) {
-    <app-page-header
+    <app-hero-header
       icono="badge"
       titulo="Expediente del técnico"
-      subtitulo="HU-50"
-    />
+      descripcion="No se pudo cargar la información" />
     <div class="modal-error">
       <span class="material-symbols-outlined">error</span>
       {{ error() }}
     </div>
   } @else if (detalle(); as d) {
 
-    <app-page-header
+    <app-hero-header
       icono="badge"
       [titulo]="d.perfil.nombre"
-      [subtitulo]="'HU-50 · ' + (d.perfil.cargo ?? 'Técnico') + (d.perfil.area ? ' · ' + d.perfil.area : '')"
-    >
+      [descripcion]="(d.perfil.cargo ?? 'Técnico') + (d.perfil.area ? ' · ' + d.perfil.area : '')"
+      [codigoFicha]="d.perfil.numeroDocumento ? 'DNI ' + d.perfil.numeroDocumento : ''"
+      [mostrarBack]="false">
       <button class="btn-volver" type="button" (click)="volver()">
         <span class="material-symbols-outlined">arrow_back</span>
         Volver a la lista
       </button>
-    </app-page-header>
+    </app-hero-header>
 
     <!-- Perfil -->
     <div class="perfil">

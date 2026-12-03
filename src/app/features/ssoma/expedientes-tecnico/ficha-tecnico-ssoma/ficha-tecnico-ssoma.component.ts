@@ -10,7 +10,7 @@ import {
   labelEstadoDoc,
 } from '../../../../core/models/ssoma.model';
 import { BreadcrumbComponent } from '../../../../shared/ui/breadcrumb/breadcrumb.component';
-import { PageHeaderComponent } from '../../../../shared/ui/page-header/page-header.component';
+import { HeroHeaderComponent } from '../../../../shared/ui/hero-header/hero-header.component';
 import { breadcrumbSsoma } from '../../../../core/constants/breadcrumbs';
 import { ModalSubirDocTecnicoComponent } from './modal-subir-doc-tecnico/modal-subir-doc-tecnico.component';
 import { ModalHistorialDocTecnicoComponent } from './modal-historial-doc-tecnico/modal-historial-doc-tecnico.component';
@@ -40,7 +40,7 @@ interface EventoHistorialTec {
   imports: [
     DatePipe,
     BreadcrumbComponent,
-    PageHeaderComponent,
+    HeroHeaderComponent,
     ModalSubirDocTecnicoComponent,
     ModalHistorialDocTecnicoComponent,
   ],

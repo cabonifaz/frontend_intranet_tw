@@ -3,34 +3,41 @@
   <app-breadcrumb [items]="breadcrumb()" />
 
   @if (cargando()) {
-    <app-page-header icono="assignment_turned_in" titulo="Cargando…" subtitulo="HU-49" />
+    <app-hero-header
+      icono="assignment_turned_in"
+      titulo="Cargando ficha SSOMA…"
+      descripcion="Obteniendo requisitos, técnicos habilitados y timeline" />
     <div class="ficha-loading">
       <span class="material-symbols-outlined spin">progress_activity</span>
       Cargando ficha SSOMA…
     </div>
   } @else if (error() || !ficha()) {
-    <app-page-header icono="assignment_turned_in" titulo="Ficha SSOMA" subtitulo="HU-49" />
+    <app-hero-header
+      icono="assignment_turned_in"
+      titulo="Ficha SSOMA"
+      descripcion="No se pudo cargar la información de la orden" />
     <div class="modal-error">
       <span class="material-symbols-outlined">error</span>
       {{ error() || 'No se pudo cargar la ficha.' }}
     </div>
   } @else if (ficha(); as f) {
-    <app-page-header
-      icono="assignment_turned_in"
-      [titulo]="f.cabecera.numero + ' · ' + f.cabecera.tipo"
-      [subtitulo]="f.cabecera.razonSocial + (f.cabecera.tipoServicio ? ' · ' + f.cabecera.tipoServicio : '')"
-    >
+    <app-hero-header
+      [icono]="f.cabecera.tipo === 'OM' ? 'workspace_premium' : 'build'"
+      titulo="Ficha SSOMA"
+      [descripcion]="f.cabecera.razonSocial + (f.cabecera.tipoServicio ? ' · ' + f.cabecera.tipoServicio : '')"
+      [codigoFicha]="f.cabecera.numero"
+      [badgeTexto]="f.cabecera.estadoSsoma ? labelEstadoSsoma(f.cabecera.estadoSsoma) : 'Sin registro SSOMA'"
+      [badgeVariant]="badgeVariantEstado(f.cabecera.estadoSsoma)"
+      [mostrarBack]="false">
       <div class="header-acciones">
-        <button class="btn-accion-secundario" type="button" (click)="volver()">
-          <span class="material-symbols-outlined">arrow_back</span>
+        <app-button variant="ghost" icono="arrow_back" (clic)="volver()">
           Volver a la bandeja
-        </button>
-        <button class="btn-accion-secundario" type="button" (click)="abrirTimeline()">
-          <span class="material-symbols-outlined">timeline</span>
+        </app-button>
+        <app-button variant="ghost" icono="timeline" (clic)="abrirTimeline()">
           Historial
-        </button>
+        </app-button>
       </div>
-    </app-page-header>
+    </app-hero-header>
 
     <!-- Cabecera de estado -->
     <div class="estado-card estado-card--{{ f.cabecera.estadoSsoma }}">
