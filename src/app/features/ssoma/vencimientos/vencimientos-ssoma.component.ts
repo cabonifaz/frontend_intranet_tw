@@ -17,7 +17,6 @@ import { HeaderBandejaComponent } from '../../../shared/ui/header-bandeja/header
 import { KpiGridComponent } from '../../../shared/ui/kpi-grid/kpi-grid.component';
 import { KpiCardComponent } from '../../../shared/ui/kpi-card/kpi-card.component';
 import { BarraFiltrosBandejaComponent } from '../../../shared/ui/barra-filtros-bandeja/barra-filtros-bandeja.component';
-import { TablaPaginadaComponent } from '../../../shared/ui/tabla-paginada/tabla-paginada.component';
 import { breadcrumbSsoma } from '../../../core/constants/breadcrumbs';
 import { SsomaTabsNavComponent } from '../shared/ssoma-tabs-nav/ssoma-tabs-nav.component';
 
@@ -39,7 +38,6 @@ const POR_PAGINA = 15;
     KpiGridComponent,
     KpiCardComponent,
     BarraFiltrosBandejaComponent,
-    TablaPaginadaComponent,
     SsomaTabsNavComponent,
   ],
   templateUrl: './vencimientos-ssoma.component.html',
@@ -77,6 +75,38 @@ export class VencimientosSsomaComponent implements OnInit {
   readonly labelOrigen     = labelOrigenVencimiento;
   readonly labelCriticidad = labelCriticidad;
 
+  /** HU-70 · Agrupación por criticidad para la vista en secciones acordeón. */
+  readonly grupos = computed(() => {
+    const todas = this.filas();
+    const vencidos    = todas.filter(f => f.criticidad === 'vencido');
+    const estaSemana  = todas.filter(f => f.criticidad === 'hoy' || f.criticidad === 'semana');
+    const en30Dias    = todas.filter(f => f.criticidad === 'mes');
+    return [
+      { id: 'vencidos',    titulo: 'Vencidos',            color: 'rojo'  as const, filas: vencidos   },
+      { id: 'estaSemana',  titulo: 'Vencen esta semana',  color: 'ambar' as const, filas: estaSemana },
+      { id: 'en30Dias',    titulo: 'Vencen en 30 días',   color: 'gris'  as const, filas: en30Dias   },
+    ];
+  });
+
+  textoImpacto(fila: VencimientoFila): string {
+    return `${fila.impactoOs} OS afectada${fila.impactoOs === 1 ? '' : 's'}`;
+  }
+
+  /** Estilo CSS de la fecha según la criticidad. */
+  claseFecha(c: CriticidadVencimiento): 'vencido' | 'por_vencer' | 'normal' {
+    if (c === 'vencido') return 'vencido';
+    if (c === 'hoy' || c === 'semana') return 'por_vencer';
+    return 'normal';
+  }
+
+  readonly grupoAbierto = signal<Record<string, boolean>>({
+    vencidos: true, estaSemana: true, en30Dias: false,
+  });
+
+  toggleGrupo(id: string): void {
+    this.grupoAbierto.update(g => ({ ...g, [id]: !g[id] }));
+  }
+
   async ngOnInit(): Promise<void> {
     await this.cargar();
   }
@@ -105,10 +135,6 @@ export class VencimientosSsomaComponent implements OnInit {
     } finally {
       this.cargando.set(false);
     }
-  }
-
-  onPaginar(p: number): void {
-    this.pagina.set(p);
   }
 
   async verArchivo(fila: VencimientoFila): Promise<void> {

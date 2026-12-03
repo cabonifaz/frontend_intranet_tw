@@ -40,66 +40,83 @@
     </div>
   </app-barra-filtros-bandeja>
 
-  <app-tabla-paginada
-    [cargando]="cargando()"
-    [vacio]="total() === 0"
-    [error]="error()"
-    [total]="total()"
-    [pagina]="pagina()"
-    [porPagina]="porPagina"
-    textoCargando="Calculando vencimientos…"
-    textoVacio="Sin vencimientos en el umbral configurado 🎉"
-    textoItems="vencimientos"
-    iconoVacio="event_available"
-    (paginar)="onPaginar($event)">
-    <thead>
-      <tr>
-        <th class="th-origen">ORIGEN</th>
-        <th>DOCUMENTO</th>
-        <th>TITULAR</th>
-        <th class="th-centro">VENCIMIENTO</th>
-        <th class="th-centro">DÍAS</th>
-        <th class="th-centro">IMPACTO OS</th>
-        <th class="th-centro">CRITICIDAD</th>
-        <th class="tabla__th--acciones th-acciones"></th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (fila of pagina1(); track fila.origen + '-' + fila.idDoc) {
-        <tr class="tabla__fila">
-          <td class="td-origen">
-            <span class="badge-origen badge-origen--{{ fila.origen }}">
-              {{ labelOrigen(fila.origen) }}
+  @if (cargando()) {
+    <div class="venc-loading">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      Calculando vencimientos…
+    </div>
+  } @else if (error()) {
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  } @else if (filas().length === 0) {
+    <div class="venc-vacio">
+      <span class="material-symbols-outlined">event_available</span>
+      <p>Sin vencimientos en el umbral configurado 🎉</p>
+    </div>
+  } @else {
+    <!-- HU-70 · Secciones acordeón por criticidad -->
+    @for (g of grupos(); track g.id) {
+      @if (g.filas.length > 0) {
+        <section class="acc acc--{{ g.color }}">
+          <button type="button" class="acc__header" (click)="toggleGrupo(g.id)">
+            <span class="acc__dot"></span>
+            <span class="acc__titulo">{{ g.titulo }}</span>
+            <span class="acc__contador">{{ g.filas.length }}</span>
+            <span class="acc__toggle material-symbols-outlined">
+              {{ grupoAbierto()[g.id] ? 'expand_less' : 'expand_more' }}
             </span>
-          </td>
-          <td class="td-doc">{{ fila.documento }}</td>
-          <td class="td-titular">{{ fila.titular }}</td>
-          <td class="td-centro td-fecha">{{ fila.fechaVencimiento | date:'dd/MM/yyyy' }}</td>
-          <td class="td-centro">
-            <span class="pill-dias pill-dias--{{ fila.criticidad }}">{{ textoDias(fila) }}</span>
-          </td>
-          <td class="td-centro">
-            @if (fila.impactoOs > 0) {
-              <span class="pill-impacto">{{ fila.impactoOs }} OS</span>
-            } @else {
-              <span class="pill-nova">—</span>
-            }
-          </td>
-          <td class="td-centro">
-            <span class="badge-crit badge-crit--{{ fila.criticidad }}">{{ labelCriticidad(fila.criticidad) }}</span>
-          </td>
-          <td class="tabla__td--acciones">
-            <button
-              class="btn-accion btn-accion--editar"
-              type="button"
-              title="Ver archivo"
-              (click)="verArchivo(fila)"
-            >
-              <span class="material-symbols-outlined">visibility</span>
-            </button>
-          </td>
-        </tr>
+          </button>
+          @if (grupoAbierto()[g.id]) {
+            <div class="acc__body">
+              <table class="venc-tabla">
+                <thead>
+                  <tr>
+                    <th>DOCUMENTO</th>
+                    <th>TIPO</th>
+                    <th>PERTENECE A</th>
+                    <th>VENCIMIENTO</th>
+                    <th>IMPACTO</th>
+                    <th class="th-centro">ACCIONES</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (fila of g.filas; track fila.origen + '-' + fila.idDoc) {
+                    <tr>
+                      <td>
+                        <div class="celda-doc">
+                          <span class="celda-doc__icono"><span class="material-symbols-outlined">description</span></span>
+                          <div>
+                            <div class="celda-doc__nombre">{{ fila.documento }}</div>
+                            <div class="celda-doc__meta">{{ labelOrigen(fila.origen) }}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="badge-tipo badge-tipo--{{ fila.origen }}">
+                          {{ labelOrigen(fila.origen) }}
+                        </span>
+                      </td>
+                      <td class="celda-titular">{{ fila.titular }}</td>
+                      <td class="celda-fecha celda-fecha--{{ claseFecha(fila.criticidad) }}">
+                        <div>{{ fila.fechaVencimiento | date:'dd/MM/yyyy' }}</div>
+                        <div class="celda-fecha__sub">· {{ textoDias(fila) }}</div>
+                      </td>
+                      <td class="celda-impacto">{{ fila.impactoOs > 0 ? textoImpacto(fila) : '—' }}</td>
+                      <td class="td-centro">
+                        <button type="button" class="btn-ver" (click)="verArchivo(fila)" title="Ver archivo">
+                          <span class="material-symbols-outlined">visibility</span>
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
       }
-    </tbody>
-  </app-tabla-paginada>
+    }
+  }
 </div>
