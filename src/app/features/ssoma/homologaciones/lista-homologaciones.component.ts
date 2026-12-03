@@ -9,9 +9,10 @@ import {
   HomologacionListaItem,
   labelEstadoHomologacion,
 } from '../../../core/models/ssoma.model';
-import { BreadcrumbComponent } from '../../../shared/ui/breadcrumb/breadcrumb.component';
-import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
-import { FiltrosBarComponent } from '../../../shared/ui/filtros-bar/filtros-bar.component';
+import { HeaderBandejaComponent } from '../../../shared/ui/header-bandeja/header-bandeja.component';
+import { KpiGridComponent } from '../../../shared/ui/kpi-grid/kpi-grid.component';
+import { KpiCardComponent } from '../../../shared/ui/kpi-card/kpi-card.component';
+import { BarraFiltrosBandejaComponent } from '../../../shared/ui/barra-filtros-bandeja/barra-filtros-bandeja.component';
 import { breadcrumbSsoma } from '../../../core/constants/breadcrumbs';
 import { ModalHomologacionComponent } from './modal-homologacion/modal-homologacion.component';
 import { ModalHistorialHomologacionComponent } from './modal-historial-homologacion/modal-historial-homologacion.component';
@@ -29,9 +30,10 @@ import { SsomaTabsNavComponent } from '../shared/ssoma-tabs-nav/ssoma-tabs-nav.c
   imports: [
     FormsModule,
     DatePipe,
-    BreadcrumbComponent,
-    PageHeaderComponent,
-    FiltrosBarComponent,
+    HeaderBandejaComponent,
+    KpiGridComponent,
+    KpiCardComponent,
+    BarraFiltrosBandejaComponent,
     ModalHomologacionComponent,
     ModalHistorialHomologacionComponent,
     SsomaTabsNavComponent,
@@ -85,6 +87,12 @@ export class ListaHomologacionesComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
+  }
+
+  limpiarFiltros(): void {
+    this.estadoFiltro.set('');
+    this.busqueda.set('');
+    this.cargar();
   }
 
   async cargar(): Promise<void> {
