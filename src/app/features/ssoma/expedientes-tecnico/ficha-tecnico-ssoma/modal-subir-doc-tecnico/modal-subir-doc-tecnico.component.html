@@ -1,0 +1,117 @@
+<app-modal
+  [titulo]="esRenovacion() ? 'Renovar documento' : 'Subir documento'"
+  ancho="md"
+  icono="upload_file"
+  iconoColor="azul"
+  [subtitulo]="doc().requisito"
+  (cerrar)="cerrar()"
+>
+  <form class="subir-form" (submit)="$event.preventDefault(); subir()">
+
+    @if (error()) {
+      <div class="modal-error">
+        <span class="material-symbols-outlined">error</span>
+        {{ error() }}
+      </div>
+    }
+
+    @if (esRenovacion()) {
+      <div class="modal-aviso">
+        <span class="material-symbols-outlined">info</span>
+        La versión actual (v{{ doc().version }}) quedará en el historial. Esta subida crea la v{{ (doc().version ?? 0) + 1 }}.
+      </div>
+    }
+
+    <!-- Input de archivo -->
+    @if (!archivo()) {
+      <label class="file-drop">
+        <input
+          type="file"
+          [accept]="tiposAceptados"
+          (change)="onArchivoSeleccionado($event)"
+        />
+        <span class="material-symbols-outlined">cloud_upload</span>
+        <span class="file-drop__titulo">Selecciona un archivo</span>
+        <span class="file-drop__meta">PDF, PNG, JPG, WEBP, HEIC, DOC, DOCX, XLS, XLSX · máx 20 MB</span>
+      </label>
+    } @else {
+      @if (archivo(); as f) {
+        <div class="file-elegido">
+          <span class="material-symbols-outlined">description</span>
+          <div class="file-elegido__info">
+            <span class="file-elegido__nombre">{{ f.name }}</span>
+            <span class="file-elegido__meta">{{ tamanoLegible(f.size) }}</span>
+          </div>
+          <button type="button" class="file-elegido__quitar" (click)="quitarArchivo()" title="Cambiar archivo">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+      }
+    }
+
+    <div class="grid-2">
+      <app-campo label="Fecha de emisión" hint="No puede ser futura.">
+        <input
+          type="date"
+          [value]="fechaEmision()"
+          (change)="fechaEmision.set($any($event.target).value)"
+        />
+      </app-campo>
+
+      @if (requiereVigencia()) {
+        <app-campo
+          label="Fecha de vencimiento"
+          [hint]="'Si no la mandas, se calcula como emisión + ' + doc().vigenciaMeses + ' meses.'"
+        >
+          <input
+            type="date"
+            [value]="fechaVencimiento()"
+            (change)="fechaVencimiento.set($any($event.target).value)"
+          />
+        </app-campo>
+      } @else {
+        <app-campo label="Vigencia">
+          <div class="sin-vigencia">
+            <span class="material-symbols-outlined">all_inclusive</span>
+            Este requisito no exige vencimiento.
+          </div>
+        </app-campo>
+      }
+    </div>
+
+    @if (esRenovacion()) {
+      <app-campo label="Motivo de la renovación" hint="Opcional. Hasta 500 caracteres.">
+        <textarea
+          rows="2"
+          placeholder="Ej. vencimiento, cambio de póliza, renovación anual"
+          [value]="motivo()"
+          (input)="motivo.set($any($event.target).value)"
+          maxlength="500"
+        ></textarea>
+      </app-campo>
+    }
+
+  </form>
+
+  <div modalFooter class="modal-footer">
+    <span class="modal-nota">
+      @if (requiereVigencia()) {
+        Debe indicarse <strong>fecha de emisión</strong> o <strong>vencimiento</strong>.
+      } @else {
+        Solo el archivo es obligatorio.
+      }
+    </span>
+    <div class="modal-footer__acciones">
+      <app-button variant="ghost" (clic)="cerrar()">Cancelar</app-button>
+      <app-button
+        variant="primary"
+        icono="upload"
+        [disabled]="!puedeSubir()"
+        [cargando]="subiendo()"
+        (clic)="subir()"
+      >
+        {{ subiendo() ? 'Subiendo…' : (esRenovacion() ? 'Guardar nueva versión' : 'Subir documento') }}
+      </app-button>
+    </div>
+  </div>
+</app-modal>

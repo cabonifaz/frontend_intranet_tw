@@ -1,0 +1,118 @@
+// Mismo patrón visual que el modal subir doc del técnico (HU-50).
+
+.modal-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #DC2626;
+
+  .material-symbols-outlined { font-size: 16px; }
+}
+
+.modal-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #EFF6FF;
+  color: #1E40AF;
+  border: 1px solid #BFDBFE;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+
+  .material-symbols-outlined { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+}
+
+.modal-nota {
+  font-size: 11px;
+  color: #94A3B8;
+  strong { color: #0F172A; font-weight: 600; }
+}
+
+.modal-footer__acciones { display: flex; gap: 10px; }
+
+.subir-form { display: flex; flex-direction: column; gap: 16px; }
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+
+  @media (max-width: 600px) { grid-template-columns: 1fr; }
+}
+
+.file-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+  background: #F8FAFC;
+  border: 2px dashed #CBD5E1;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: center;
+  color: #64748B;
+
+  &:hover { background: #EFF6FF; border-color: #93C5FD; color: #1D4ED8; }
+
+  input[type="file"] { display: none; }
+
+  .material-symbols-outlined { font-size: 40px; margin-bottom: 8px; color: #94A3B8; }
+
+  &__titulo { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  &__meta { font-size: 11px; color: #94A3B8; }
+}
+
+.file-elegido {
+  display: grid;
+  grid-template-columns: 24px 1fr 32px;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 14px;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  border-radius: 8px;
+
+  .material-symbols-outlined { color: #2563EB; font-size: 20px; }
+
+  &__info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  &__nombre { font-size: 13px; color: #0F172A; font-weight: 500; word-break: break-all; }
+  &__meta { font-size: 11px; color: #64748B; }
+
+  &__quitar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: #64748B;
+    border-radius: 6px;
+    cursor: pointer;
+
+    .material-symbols-outlined { font-size: 16px; }
+    &:hover { background: #DBEAFE; color: #1D4ED8; }
+  }
+}
+
+.sin-vigencia {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: #F1F5F9;
+  color: #64748B;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  font-size: 12px;
+
+  .material-symbols-outlined { font-size: 16px; }
+}

@@ -1,0 +1,87 @@
+<app-modal
+  titulo="Historial de versiones"
+  ancho="lg"
+  icono="history"
+  iconoColor="azul"
+  [subtitulo]="doc().requisito"
+  (cerrar)="cerrar()"
+>
+  @if (cargando()) {
+    <div class="hist-loading">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      Cargando historial…
+    </div>
+  } @else if (error()) {
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  } @else if (enriquecidas().length === 0) {
+    <div class="hist-vacio">
+      <span class="material-symbols-outlined">history_toggle_off</span>
+      <p>No hay versiones registradas.</p>
+    </div>
+  } @else {
+    <div class="hist-lista">
+      @for (v of enriquecidas(); track v.idVersion) {
+        <div class="ver" [class.ver--vigente]="v.esVigente">
+          <div class="ver__col-version">
+            <span class="ver__pill" [class.ver__pill--vigente]="v.esVigente">
+              v{{ v.version }}
+              @if (v.esVigente) { · vigente }
+            </span>
+          </div>
+          <div class="ver__col-main">
+            <div class="ver__archivo">
+              <span class="material-symbols-outlined">description</span>
+              <div>
+                <div class="ver__archivo-nombre">{{ v.nombreArchivo }}</div>
+                <div class="ver__archivo-meta">{{ tamanoLegible(v.tamanoBytes) }}</div>
+              </div>
+            </div>
+            <div class="ver__fechas">
+              @if (v.fechaEmision) {
+                <div class="ver__fecha">
+                  <span class="ver__fecha-label">Emisión</span>
+                  <span>{{ v.fechaEmision | date:'dd/MM/yyyy' }}</span>
+                </div>
+              }
+              @if (v.fechaVencimiento) {
+                <div class="ver__fecha">
+                  <span class="ver__fecha-label">Vencimiento</span>
+                  <span>{{ v.fechaVencimiento | date:'dd/MM/yyyy' }}</span>
+                </div>
+              }
+            </div>
+            @if (v.motivo) {
+              <div class="ver__motivo">
+                <span class="ver__motivo-label">Motivo</span>
+                <span>{{ v.motivo }}</span>
+              </div>
+            }
+          </div>
+          <div class="ver__col-meta">
+            <div class="ver__avatar" [attr.title]="v.usuario ?? 'Sistema'">{{ iniciales(v.usuario) }}</div>
+            <div class="ver__usuario">{{ v.usuario ?? 'Sistema' }}</div>
+            <div class="ver__fecha-subido">{{ v.subidoEn | date:'dd/MM/yyyy HH:mm' }}</div>
+            <button type="button" class="ver__ver" (click)="ver(v.idVersion)">
+              <span class="material-symbols-outlined">visibility</span>
+              Ver
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <div modalFooter class="modal-footer">
+    <span class="modal-nota">
+      @if (versiones().length > 0) {
+        {{ versiones().length }} versi{{ versiones().length === 1 ? 'ón' : 'ones' }}. La vigente es la primera.
+      }
+    </span>
+    <div class="modal-footer__acciones">
+      <app-button variant="ghost" (clic)="cerrar()">Cerrar</app-button>
+    </div>
+  </div>
+</app-modal>

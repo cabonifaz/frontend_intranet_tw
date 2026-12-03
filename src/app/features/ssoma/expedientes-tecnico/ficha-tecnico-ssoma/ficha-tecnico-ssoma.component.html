@@ -1,0 +1,229 @@
+<div class="ficha-page">
+
+  <app-breadcrumb [items]="breadcrumb()" />
+
+  @if (cargando()) {
+    <app-page-header
+      icono="badge"
+      titulo="Cargando expediente…"
+      subtitulo="HU-50"
+    />
+    <div class="ficha-loading">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      Cargando…
+    </div>
+  } @else if (error()) {
+    <app-page-header
+      icono="badge"
+      titulo="Expediente del técnico"
+      subtitulo="HU-50"
+    />
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  } @else if (detalle(); as d) {
+
+    <app-page-header
+      icono="badge"
+      [titulo]="d.perfil.nombre"
+      [subtitulo]="'HU-50 · ' + (d.perfil.cargo ?? 'Técnico') + (d.perfil.area ? ' · ' + d.perfil.area : '')"
+    >
+      <button class="btn-volver" type="button" (click)="volver()">
+        <span class="material-symbols-outlined">arrow_back</span>
+        Volver a la lista
+      </button>
+    </app-page-header>
+
+    <!-- Perfil -->
+    <div class="perfil">
+      <div class="perfil__avatar">{{ d.perfil.nombre[0] }}</div>
+      <div class="perfil__col">
+        <span class="perfil__label">DNI / CE</span>
+        <span class="perfil__valor">{{ d.perfil.numeroDocumento || '—' }}</span>
+      </div>
+      <div class="perfil__col">
+        <span class="perfil__label">Correo</span>
+        <span class="perfil__valor">{{ d.perfil.correo || '—' }}</span>
+      </div>
+      <div class="perfil__col">
+        <span class="perfil__label">Cargo</span>
+        <span class="perfil__valor">{{ d.perfil.cargo || '—' }}</span>
+      </div>
+      <div class="perfil__col">
+        <span class="perfil__label">Área</span>
+        <span class="perfil__valor">{{ d.perfil.area || '—' }}</span>
+      </div>
+    </div>
+
+    <!-- Tabs SSOMA / Contabilidad -->
+    <div class="tabs">
+      <button
+        type="button"
+        class="tab"
+        [class.tab--activo]="tabActiva() === 'ssoma'"
+        (click)="cambiarTab('ssoma')"
+      >
+        <span class="material-symbols-outlined">health_and_safety</span>
+        SSOMA
+        <span class="tab__badge">{{ countsPorTab().ssoma }}</span>
+      </button>
+      <button
+        type="button"
+        class="tab"
+        [class.tab--activo]="tabActiva() === 'contabilidad'"
+        (click)="cambiarTab('contabilidad')"
+      >
+        <span class="material-symbols-outlined">receipt_long</span>
+        Contabilidad
+        <span class="tab__badge">{{ countsPorTab().contabilidad }}</span>
+      </button>
+    </div>
+
+    <!-- Lista de documentos -->
+    @if (docsActivos().length === 0) {
+      <div class="docs-vacio">
+        <span class="material-symbols-outlined">folder_off</span>
+        <p>No hay requisitos personales de {{ tabActiva() === 'ssoma' ? 'SSOMA' : 'Contabilidad' }} en el catálogo.</p>
+        <p class="small">Crealos en el Catálogo de Requisitos SSOMA (HU-46).</p>
+      </div>
+    } @else {
+      <div class="docs-grid">
+        @for (doc of docsActivos(); track doc.idRequisito) {
+          <div class="doc-card" [class.doc-card--vencido]="doc.estado === 'vencido'" [class.doc-card--por-vencer]="doc.estado === 'por_vencer'">
+            <div class="doc-card__header">
+              <div class="doc-card__titulo">
+                <span class="doc-card__nombre">{{ doc.requisito }}</span>
+                <span class="doc-card__estado doc-card__estado--{{ doc.estado }}">
+                  {{ labelEstadoDoc(doc.estado) }}
+                </span>
+              </div>
+              @if (doc.tieneVigencia && doc.vigenciaMeses) {
+                <span class="doc-card__vigencia">Vigencia {{ doc.vigenciaMeses }} m</span>
+              }
+            </div>
+
+            @if (doc.idDoc != null) {
+              <div class="doc-card__body">
+                <div class="doc-card__archivo">
+                  <span class="material-symbols-outlined">description</span>
+                  <div class="doc-card__archivo-info">
+                    <span class="doc-card__archivo-nombre">{{ doc.nombreArchivo }}</span>
+                    <span class="doc-card__archivo-meta">
+                      v{{ doc.version }}
+                      @if (doc.tamanoBytes) { · {{ tamanoLegible(doc.tamanoBytes) }} }
+                      @if (doc.actualizadoEn) { · subido {{ doc.actualizadoEn | date:'dd/MM/yyyy' }} }
+                      @if (doc.actualizadoPor) { · por {{ doc.actualizadoPor }} }
+                    </span>
+                  </div>
+                </div>
+
+                <div class="doc-card__fechas">
+                  @if (doc.fechaEmision) {
+                    <div class="doc-card__fecha">
+                      <span class="doc-card__fecha-label">Emisión</span>
+                      <span>{{ doc.fechaEmision | date:'dd/MM/yyyy' }}</span>
+                    </div>
+                  }
+                  @if (doc.fechaVencimiento) {
+                    <div class="doc-card__fecha">
+                      <span class="doc-card__fecha-label">Vencimiento</span>
+                      <span [class.doc-card__fecha--vencido]="doc.estado === 'vencido'">
+                        {{ doc.fechaVencimiento | date:'dd/MM/yyyy' }}
+                        @if (doc.diasParaVencer != null) {
+                          @if (doc.diasParaVencer < 0) {
+                            <span class="doc-card__dias doc-card__dias--vencido">(vencido hace {{ -doc.diasParaVencer }} d)</span>
+                          } @else if (doc.diasParaVencer === 0) {
+                            <span class="doc-card__dias doc-card__dias--hoy">(vence hoy)</span>
+                          } @else {
+                            <span class="doc-card__dias">(en {{ doc.diasParaVencer }} d)</span>
+                          }
+                        }
+                      </span>
+                    </div>
+                  }
+                </div>
+              </div>
+            } @else {
+              <div class="doc-card__sin-doc">
+                <span class="material-symbols-outlined">upload_file</span>
+                <span>
+                  @if (doc.estado === 'solicitado_contabilidad') {
+                    Pendiente de que Contabilidad cargue el documento.
+                  } @else {
+                    No hay documento cargado para este requisito.
+                  }
+                </span>
+              </div>
+            }
+
+            <div class="doc-card__acciones">
+              @if (doc.idDoc != null) {
+                <button type="button" class="link-accion" (click)="verArchivo(doc)">
+                  <span class="material-symbols-outlined">visibility</span>
+                  Ver archivo
+                </button>
+                <button type="button" class="link-accion" (click)="abrirHistorial(doc)">
+                  <span class="material-symbols-outlined">history</span>
+                  Historial
+                </button>
+                <button type="button" class="link-accion link-accion--primary" (click)="abrirSubir(doc)">
+                  <span class="material-symbols-outlined">autorenew</span>
+                  Renovar
+                </button>
+              } @else {
+                <button type="button" class="link-accion link-accion--primary" (click)="abrirSubir(doc)">
+                  <span class="material-symbols-outlined">upload</span>
+                  Subir documento
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Habilitado para -->
+    @if (d.habilitadoPara.length > 0) {
+      <div class="habilitado">
+        <div class="habilitado__header">
+          <span class="material-symbols-outlined">verified_user</span>
+          <div>
+            <h3>Habilitado para</h3>
+            <p>Combinaciones Cliente × Tipo de servicio donde {{ d.perfil.nombre }} cumple todos los requisitos personales.</p>
+          </div>
+        </div>
+        <div class="habilitado__chips">
+          @for (h of d.habilitadoPara; track h.idCliente + '-' + h.idTipoServicio) {
+            <div class="habilitado__chip">
+              <span class="habilitado__cliente">{{ h.razonSocial }}</span>
+              <span class="habilitado__sep">·</span>
+              <span class="habilitado__servicio">{{ h.tipoServicio }}</span>
+              <span class="habilitado__tag">{{ h.nRequisitosPersonal }} req.</span>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
+</div>
+
+<!-- Modal subir/renovar -->
+@if (modalSubir(); as doc) {
+  <app-modal-subir-doc-tecnico
+    [idTecnico]="+idTecnico()"
+    [doc]="doc"
+    (subido)="onSubido()"
+    (cerrado)="cerrarSubir()"
+  ></app-modal-subir-doc-tecnico>
+}
+
+<!-- Modal historial -->
+@if (modalHistorial(); as doc) {
+  <app-modal-historial-doc-tecnico
+    [idTecnico]="+idTecnico()"
+    [doc]="doc"
+    (verVersion)="verArchivo(doc, $event)"
+    (cerrado)="cerrarHistorial()"
+  ></app-modal-historial-doc-tecnico>
+}

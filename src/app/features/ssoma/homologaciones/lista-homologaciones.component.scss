@@ -1,0 +1,162 @@
+// `.maestro-page` y `.btn-nuevo` viven en styles.scss.
+
+.modal-error {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; background: #FEF2F2; border: 1px solid #FECACA;
+  border-radius: 8px; font-size: 12px; color: #DC2626;
+  .material-symbols-outlined { font-size: 16px; }
+}
+
+// ── KPIs ────────────────────────────────────────────────────────────────
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 0 0 16px;
+  @media (max-width: 800px) { grid-template-columns: repeat(2, 1fr); }
+}
+
+.kpi {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 14px 16px; background: #F8FAFC;
+  border: 1px solid #E2E8F0; border-radius: 10px;
+
+  &__label {
+    font-size: 11px; color: #64748B; text-transform: uppercase;
+    letter-spacing: 0.4px; font-weight: 600;
+  }
+
+  &__valor {
+    font-size: 22px; color: #0F172A; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &--total      { background: #F1F5F9; }
+  &--vigentes   { background: #ECFDF5; border-color: #A7F3D0; .kpi__valor { color: #047857; } }
+  &--por-vencer { background: #FEF3C7; border-color: #FDE68A; .kpi__valor { color: #B45309; } }
+  &--vencidas   { background: #FEE2E2; border-color: #FECACA; .kpi__valor { color: #DC2626; } }
+}
+
+// ── Loading / vacío ────────────────────────────────────────────────────
+.hom-loading {
+  display: flex; align-items: center; gap: 10px;
+  padding: 60px 0; color: #64748B; justify-content: center;
+  .spin { animation: spin 1s linear infinite; }
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.hom-vacio {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 8px; padding: 60px 20px; color: #64748B; text-align: center;
+  background: #F8FAFC; border-radius: 12px; border: 1px dashed #CBD5E1;
+  margin-top: 16px;
+  .material-symbols-outlined { font-size: 56px; color: #94A3B8; }
+  p { margin: 0; font-size: 14px; }
+}
+
+// ── Grid de cards ──────────────────────────────────────────────────────
+.hom-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-top: 16px;
+  @media (max-width: 960px) { grid-template-columns: 1fr; }
+}
+
+.hom-card {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  gap: 12px;
+
+  &--vencida    { background: #FEF2F2; border-color: #FECACA; }
+  &--por-vencer { background: #FFFBEB; border-color: #FDE68A; }
+
+  &__header {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  }
+
+  &__titulo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  &__cliente { font-size: 14px; font-weight: 700; color: #0F172A; word-break: break-word; }
+  &__servicio { font-size: 12px; color: #475569; }
+
+  &__estado {
+    display: inline-flex; align-items: center;
+    padding: 2px 8px; border-radius: 6px;
+    font-size: 11px; font-weight: 600; flex-shrink: 0;
+
+    &--vigente    { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+    &--por_vencer { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
+    &--vencida    { background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; }
+  }
+
+  &__body { display: flex; flex-direction: column; gap: 10px; }
+
+  &__archivo {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 12px; background: #F8FAFC;
+    border: 1px solid #E2E8F0; border-radius: 8px;
+    .material-symbols-outlined { color: #475569; font-size: 20px; }
+  }
+
+  &__archivo-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  &__archivo-nombre { font-size: 13px; color: #0F172A; font-weight: 500; word-break: break-all; }
+  &__archivo-meta { font-size: 11px; color: #64748B; }
+
+  &__fechas { display: flex; gap: 20px; flex-wrap: wrap; }
+  &__fecha { display: flex; flex-direction: column; gap: 2px; }
+  &__fecha-label {
+    font-size: 11px; color: #64748B; text-transform: uppercase;
+    letter-spacing: 0.4px; font-weight: 600;
+  }
+  &__fecha { font-size: 13px; color: #0F172A; }
+  &__fecha--vencida { color: #DC2626; font-weight: 600; }
+
+  &__dias {
+    margin-left: 4px; font-size: 11px; color: #64748B;
+    &--vencida { color: #DC2626; }
+    &--hoy     { color: #B45309; font-weight: 600; }
+  }
+
+  &__nota {
+    padding: 8px 10px;
+    background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px;
+    font-size: 12px; color: #475569;
+  }
+
+  &__nota-label {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px;
+    font-weight: 600; color: #94A3B8; margin-right: 6px;
+  }
+
+  &__acciones {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    padding-top: 10px; border-top: 1px solid #F1F5F9;
+  }
+}
+
+.pill-impacto {
+  display: inline-flex; align-items: center;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 700;
+  background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA;
+}
+
+.link-accion {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 6px 12px; background: #FFFFFF;
+  color: #475569; border: 1px solid #CBD5E1; border-radius: 6px;
+  font-size: 12px; font-weight: 500; cursor: pointer;
+
+  .material-symbols-outlined { font-size: 14px; }
+  &:hover { background: #F1F5F9; color: #0F172A; }
+
+  &--primary {
+    background: #2563EB; color: #FFFFFF; border-color: #2563EB;
+    &:hover { background: #1D4ED8; color: #FFFFFF; border-color: #1D4ED8; }
+  }
+}
