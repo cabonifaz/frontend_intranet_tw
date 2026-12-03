@@ -1,30 +1,30 @@
-<div class="pagina">
+<div class="maestro-page">
 
-  <app-header-bandeja
-    [breadcrumb]="breadcrumb"
-    titulo="CRM / Matriz Cliente × Servicio (SSOMA)"
+  <app-breadcrumb [items]="breadcrumb" />
+
+  <app-page-header
+    icono="grid_view"
+    titulo="Matriz Cliente / Servicio"
     subtitulo="Qué requisitos exige cada cliente para cada tipo de servicio"
-    textoBoton="Copiar matriz"
-    iconoBoton="content_copy"
-    (clicBoton)="abrirCopiar()">
-    <app-button variant="secondary" icono="report" (clic)="abrirSinConfig()">
-      Clientes sin configurar
-    </app-button>
-  </app-header-bandeja>
+  >
+    <div class="header-acciones">
+      <button class="btn-accion-secundario" type="button" (click)="abrirSinConfig()">
+        <span class="material-symbols-outlined">report</span>
+        Clientes sin configurar
+      </button>
+      <button class="btn-nuevo" type="button" (click)="abrirCopiar()" [disabled]="clientes().length < 2">
+        <span class="material-symbols-outlined">content_copy</span>
+        Copiar matriz
+      </button>
+    </div>
+  </app-page-header>
 
-  <app-kpi-grid [columnas]="5">
-    <app-kpi-card icono="apartment"       etiqueta="CLIENTES"            [valor]="kpis().clientes"                                                         variante="azul"   />
-    <app-kpi-card icono="build"           etiqueta="TIPOS DE SERVICIO"   [valor]="kpis().tiposServicio"                                                    variante="morado" />
-    <app-kpi-card icono="grid_view"       etiqueta="CELDAS CONFIGURADAS" [valor]="kpis().celdasConfiguradas + ' / ' + kpis().celdasPosibles"              variante="rosa"   />
-    <app-kpi-card icono="check_circle"    etiqueta="CLIENTES COMPLETOS"  [valor]="kpis().clientesCompletos"                                                variante="verde"  />
-    <app-kpi-card icono="warning"         etiqueta="SIN CONFIGURAR"      [valor]="kpis().clientesSinNada"                                                  variante="rojo"   />
-  </app-kpi-grid>
-
-  <app-barra-filtros-bandeja
-    [(busqueda)]="busqueda"
-    placeholder="Buscar cliente por razón social, nombre comercial o RUC..."
-    (aplicar)="onBuscarCambio()"
-    (limpiar)="limpiarFiltros()" />
+  <app-filtros-bar
+    [busqueda]="busqueda()"
+    (busquedaChange)="busqueda.set($event)"
+    placeholder="Buscar cliente por razón social, nombre comercial o RUC…"
+    (buscar)="onBuscarCambio()"
+  />
 
   @if (cargando()) {
     <div class="grilla-loading">

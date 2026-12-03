@@ -1,10 +1,28 @@
-.pagina {
+// Nota: `.maestro-page` y `.btn-nuevo` viven en `styles.scss`.
+
+// ── Acciones del header ─────────────────────────────────────────────────
+.header-acciones {
   display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 24px;
-  background: #F8FAFC;
-  min-height: 100vh;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-accion-secundario {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: #FFFFFF;
+  color: #475569;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+
+  .material-symbols-outlined { font-size: 18px; }
+
+  &:hover { background: #F1F5F9; color: #0F172A; }
 }
 
 // ── Estado vacío / loading / error ──────────────────────────────────────
