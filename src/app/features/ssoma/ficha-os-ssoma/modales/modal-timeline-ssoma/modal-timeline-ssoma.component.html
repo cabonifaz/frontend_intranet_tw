@@ -47,8 +47,8 @@
               <span class="ev__usuario">{{ ev.usuario ?? 'Sistema' }}</span>
               <span class="ev__fecha">{{ ev.registradoEn | date:'dd/MM/yyyy HH:mm' }}</span>
             </div>
-            @if (ev.payload) {
-              <pre class="ev__payload">{{ ev.payload }}</pre>
+            @if (ev.resumen) {
+              <div class="ev__resumen">{{ ev.resumen }}</div>
             }
           </div>
         </div>

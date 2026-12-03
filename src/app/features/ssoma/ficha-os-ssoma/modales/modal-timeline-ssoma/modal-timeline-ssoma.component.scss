@@ -69,10 +69,8 @@
   &__usuario { font-size: 13px; color: #0F172A; font-weight: 500; }
   &__fecha   { margin-left: auto; font-size: 12px; color: #64748B; font-variant-numeric: tabular-nums; }
 
-  &__payload {
-    margin: 0; padding: 8px 10px;
-    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 6px;
-    font-size: 11px; font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
-    color: #475569; word-break: break-word; white-space: pre-wrap; max-height: 120px; overflow-y: auto;
+  &__resumen {
+    font-size: 13px; color: #475569; line-height: 1.5;
+    word-break: break-word;
   }
 }
