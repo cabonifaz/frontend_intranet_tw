@@ -56,7 +56,7 @@
       </div>
     </div>
 
-    <!-- Tabs SSOMA / Contabilidad -->
+    <!-- HU-50 · Tabs: Docs SSOMA / Docs Contabilidad / Historial -->
     <div class="tabs">
       <button
         type="button"
@@ -65,7 +65,7 @@
         (click)="cambiarTab('ssoma')"
       >
         <span class="material-symbols-outlined">health_and_safety</span>
-        SSOMA
+        Docs SSOMA
         <span class="tab__badge">{{ countsPorTab().ssoma }}</span>
       </button>
       <button
@@ -75,10 +75,51 @@
         (click)="cambiarTab('contabilidad')"
       >
         <span class="material-symbols-outlined">receipt_long</span>
-        Contabilidad
+        Docs Contabilidad
         <span class="tab__badge">{{ countsPorTab().contabilidad }}</span>
       </button>
+      <button
+        type="button"
+        class="tab"
+        [class.tab--activo]="tabActiva() === 'historial'"
+        (click)="cambiarTab('historial')"
+      >
+        <span class="material-symbols-outlined">history</span>
+        Historial
+      </button>
     </div>
+
+    @if (tabActiva() === 'historial') {
+      @if (cargandoHistorial()) {
+        <div class="docs-vacio">
+          <span class="material-symbols-outlined spin">progress_activity</span>
+          <p>Cargando historial consolidado…</p>
+        </div>
+      } @else if (historialConsolidado().length === 0) {
+        <div class="docs-vacio">
+          <span class="material-symbols-outlined">history_toggle_off</span>
+          <p>Sin eventos registrados en el expediente.</p>
+        </div>
+      } @else {
+        <div class="tl-lista">
+          @for (ev of historialConsolidado(); track ev.key) {
+            <div class="ev">
+              <div class="ev__avatar">{{ ev.iniciales }}</div>
+              <div class="ev__contenido">
+                <div class="ev__fila-top">
+                  <span class="ev__badge ev__badge--{{ ev.color }}">{{ ev.etiqueta }}</span>
+                  <span class="ev__usuario">{{ ev.usuario ?? 'Sistema' }}</span>
+                  <span class="ev__fecha">{{ ev.fecha | date:'dd/MM/yyyy HH:mm' }}</span>
+                </div>
+                @if (ev.resumen) {
+                  <div class="ev__resumen">{{ ev.resumen }}</div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    } @else {
 
     <!-- Lista de documentos -->
     @if (docsActivos().length === 0) {
@@ -204,6 +245,7 @@
           }
         </div>
       </div>
+    }
     }
   }
 </div>

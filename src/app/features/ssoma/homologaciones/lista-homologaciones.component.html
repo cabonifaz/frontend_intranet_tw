@@ -13,6 +13,8 @@
     </button>
   </app-page-header>
 
+  <app-ssoma-tabs-nav />
+
   <!-- KPIs -->
   <div class="kpi-grid">
     <div class="kpi kpi--total">
@@ -62,80 +64,75 @@
       <p>No hay homologaciones con los filtros aplicados.</p>
     </div>
   } @else {
-    <div class="hom-grid">
-      @for (h of filtradas(); track h.idHomologacion) {
-        <div class="hom-card" [class.hom-card--vencida]="h.estado === 'vencida'" [class.hom-card--por-vencer]="h.estado === 'por_vencer'">
-          <div class="hom-card__header">
-            <div class="hom-card__titulo">
-              <div class="hom-card__cliente">{{ h.razonSocial }}</div>
-              <div class="hom-card__servicio">{{ h.tipoServicio }}</div>
-            </div>
-            <span class="hom-card__estado hom-card__estado--{{ h.estado }}">{{ labelEstado(h.estado) }}</span>
-          </div>
-
-          <div class="hom-card__body">
-            <div class="hom-card__archivo">
-              <span class="material-symbols-outlined">description</span>
-              <div class="hom-card__archivo-info">
-                <span class="hom-card__archivo-nombre">{{ h.nombreArchivo }}</span>
-                <span class="hom-card__archivo-meta">
-                  v{{ h.version }} · {{ tamanoLegible(h.tamanoBytes) }}
-                  @if (h.actualizadoEn) { · {{ h.actualizadoEn | date:'dd/MM/yyyy' }} }
-                  @if (h.actualizadoPor) { · {{ h.actualizadoPor }} }
-                </span>
-              </div>
-            </div>
-
-            <div class="hom-card__fechas">
-              <div class="hom-card__fecha">
-                <span class="hom-card__fecha-label">Emisión</span>
-                <span>{{ h.fechaEmision | date:'dd/MM/yyyy' }}</span>
-              </div>
-              <div class="hom-card__fecha">
-                <span class="hom-card__fecha-label">Vencimiento</span>
-                <span [class.hom-card__fecha--vencida]="h.estado === 'vencida'">
+    <!-- HU-67 · Vista en tabla (prototipo): columnas Cliente / Servicio / Emisión / Vencimiento / Estado / Documento / Acciones -->
+    <div class="hom-tabla-wrap">
+      <table class="hom-tabla">
+        <thead>
+          <tr>
+            <th>CLIENTE</th>
+            <th>TIPO DE SERVICIO</th>
+            <th class="th-centro">EMISIÓN</th>
+            <th class="th-centro">VENCIMIENTO</th>
+            <th class="th-centro">OS ACTIVAS</th>
+            <th>ESTADO</th>
+            <th>DOCUMENTO</th>
+            <th class="th-centro">ACCIONES</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (h of filtradas(); track h.idHomologacion) {
+            <tr class="hom-row" [class.hom-row--vencida]="h.estado === 'vencida'" [class.hom-row--por-vencer]="h.estado === 'por_vencer'">
+              <td class="hom-row__cliente">{{ h.razonSocial }}</td>
+              <td>{{ h.tipoServicio }}</td>
+              <td class="td-centro">{{ h.fechaEmision | date:'dd/MM/yyyy' }}</td>
+              <td class="td-centro">
+                <div class="hom-row__venc" [class.hom-row__venc--vencida]="h.estado === 'vencida'">
                   {{ h.fechaVencimiento | date:'dd/MM/yyyy' }}
                   @if (h.diasParaVencer < 0) {
-                    <span class="hom-card__dias hom-card__dias--vencida">(hace {{ -h.diasParaVencer }} d)</span>
+                    <div class="hom-row__dias hom-row__dias--vencida">hace {{ -h.diasParaVencer }} d</div>
                   } @else if (h.diasParaVencer === 0) {
-                    <span class="hom-card__dias hom-card__dias--hoy">(vence hoy)</span>
+                    <div class="hom-row__dias hom-row__dias--hoy">vence hoy</div>
                   } @else {
-                    <span class="hom-card__dias">(en {{ h.diasParaVencer }} d)</span>
+                    <div class="hom-row__dias">en {{ h.diasParaVencer }} d</div>
                   }
-                </span>
-              </div>
-              @if (h.nOsActivas > 0) {
-                <div class="hom-card__fecha">
-                  <span class="hom-card__fecha-label">OS activas</span>
-                  <span class="pill-impacto">{{ h.nOsActivas }}</span>
                 </div>
-              }
-            </div>
-
-            @if (h.nota) {
-              <div class="hom-card__nota">
-                <span class="hom-card__nota-label">Nota</span>
-                <span>{{ h.nota }}</span>
-              </div>
-            }
-          </div>
-
-          <div class="hom-card__acciones">
-            <button type="button" class="link-accion" (click)="verArchivo(h)">
-              <span class="material-symbols-outlined">visibility</span>
-              Ver archivo
-            </button>
-            <button type="button" class="link-accion" (click)="abrirHistorial(h)">
-              <span class="material-symbols-outlined">history</span>
-              Historial
-            </button>
-            <button type="button" class="link-accion link-accion--primary" (click)="renovar(h)">
-              <span class="material-symbols-outlined">autorenew</span>
-              Renovar
-            </button>
-          </div>
-        </div>
-      }
+              </td>
+              <td class="td-centro">
+                @if (h.nOsActivas > 0) {
+                  <span class="pill-impacto">{{ h.nOsActivas }}</span>
+                } @else {
+                  <span class="pill-nova">—</span>
+                }
+              </td>
+              <td>
+                <span class="hom-estado hom-estado--{{ h.estado }}">{{ labelEstado(h.estado) }}</span>
+              </td>
+              <td>
+                <div class="hom-row__archivo">
+                  <span class="material-symbols-outlined">description</span>
+                  <div>
+                    <div class="hom-row__archivo-nombre">{{ h.nombreArchivo }}</div>
+                    <div class="hom-row__archivo-meta">v{{ h.version }} · {{ tamanoLegible(h.tamanoBytes) }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="td-centro">
+                <div class="hom-row__acciones">
+                  <button type="button" class="btn-icon" (click)="verArchivo(h)" title="Ver archivo">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
+                  <button type="button" class="btn-icon" (click)="abrirHistorial(h)" title="Historial">
+                    <span class="material-symbols-outlined">history</span>
+                  </button>
+                  <button type="button" class="btn-icon btn-icon--primary" (click)="renovar(h)" title="Renovar">
+                    <span class="material-symbols-outlined">autorenew</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
   }
 </div>

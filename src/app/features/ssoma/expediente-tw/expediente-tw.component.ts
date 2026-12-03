@@ -9,6 +9,7 @@ import { breadcrumbSsoma } from '../../../core/constants/breadcrumbs';
 import { ModalSubirDocTwComponent } from './modal-subir-doc-tw/modal-subir-doc-tw.component';
 import { ModalHistorialDocTwComponent } from './modal-historial-doc-tw/modal-historial-doc-tw.component';
 import { ModalImpactoDocTwComponent } from './modal-impacto-doc-tw/modal-impacto-doc-tw.component';
+import { SsomaTabsNavComponent } from '../shared/ssoma-tabs-nav/ssoma-tabs-nav.component';
 
 /**
  * HU-66 — Expediente TW (institucional).
@@ -26,6 +27,7 @@ import { ModalImpactoDocTwComponent } from './modal-impacto-doc-tw/modal-impacto
     ModalSubirDocTwComponent,
     ModalHistorialDocTwComponent,
     ModalImpactoDocTwComponent,
+    SsomaTabsNavComponent,
   ],
   templateUrl: './expediente-tw.component.html',
   styleUrl: './expediente-tw.component.scss',

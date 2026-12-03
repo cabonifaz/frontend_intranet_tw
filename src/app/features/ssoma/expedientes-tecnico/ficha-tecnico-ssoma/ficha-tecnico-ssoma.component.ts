@@ -15,7 +15,18 @@ import { breadcrumbSsoma } from '../../../../core/constants/breadcrumbs';
 import { ModalSubirDocTecnicoComponent } from './modal-subir-doc-tecnico/modal-subir-doc-tecnico.component';
 import { ModalHistorialDocTecnicoComponent } from './modal-historial-doc-tecnico/modal-historial-doc-tecnico.component';
 
-type TabArea = AreaResponsableSsoma;
+type TabArea = AreaResponsableSsoma | 'historial';
+
+interface EventoHistorialTec {
+  key:       string;
+  fecha:     string;
+  tipo:      'subida' | 'renovacion' | 'observacion' | 'reemplazo';
+  etiqueta:  string;
+  color:     'verde' | 'azul' | 'rojo' | 'ambar' | 'gris';
+  iniciales: string;
+  usuario:   string | null;
+  resumen:   string | null;
+}
 
 /**
  * HU-50 — Ficha del expediente del técnico.
@@ -63,8 +74,14 @@ export class FichaTecnicoSsomaComponent implements OnInit {
   }));
 
   readonly docsActivos = computed(() =>
-    this.tabActiva() === 'ssoma' ? this.docsSsoma() : this.docsContabilidad(),
+    this.tabActiva() === 'ssoma' ? this.docsSsoma() :
+    this.tabActiva() === 'contabilidad' ? this.docsContabilidad() : [],
   );
+
+  // HU-50 · Historial consolidado del expediente (combina las versiones de todos los docs).
+  readonly cargandoHistorial    = signal(false);
+  readonly historialConsolidado = signal<EventoHistorialTec[]>([]);
+  readonly historialCargado     = signal(false);
 
   // Modales
   readonly modalSubir      = signal<DocExpediente | null>(null);
@@ -90,6 +107,72 @@ export class FichaTecnicoSsomaComponent implements OnInit {
 
   cambiarTab(tab: TabArea): void {
     this.tabActiva.set(tab);
+    if (tab === 'historial' && !this.historialCargado()) {
+      void this.cargarHistorialConsolidado();
+    }
+  }
+
+  /**
+   * Arma un historial unificado del expediente combinando las versiones de todos
+   * los documentos. Mientras Bryan no entregue un endpoint consolidado, hacemos
+   * N llamadas paralelas (el técnico suele tener 5-10 docs, es asumible).
+   */
+  private async cargarHistorialConsolidado(): Promise<void> {
+    const d = this.detalle();
+    if (!d) return;
+    this.cargandoHistorial.set(true);
+    try {
+      const docs = d.documentos.filter(x => x.idDoc != null);
+      const idTec = Number(this.idTecnico());
+      const historialesPorDoc = await Promise.all(
+        docs.map(doc =>
+          this.ssomaSvc.obtenerHistorialDocTecnico(idTec, doc.idDoc!)
+            .then(vs => ({ doc, versiones: vs }))
+            .catch(() => ({ doc, versiones: [] })),
+        ),
+      );
+
+      const eventos: EventoHistorialTec[] = [];
+      for (const { doc, versiones } of historialesPorDoc) {
+        for (const v of versiones) {
+          const esPrimera = v.version === 1;
+          const tipo: EventoHistorialTec['tipo'] = esPrimera ? 'subida' : 'reemplazo';
+          const motivo = (v.motivo ?? '').trim();
+          eventos.push({
+            key:       `${doc.idRequisito}-${v.version}`,
+            fecha:     v.subidoEn,
+            tipo,
+            etiqueta:  this.etiquetaEvento(tipo),
+            color:     this.colorEvento(tipo),
+            iniciales: this.iniciales(v.usuario),
+            usuario:   v.usuario,
+            resumen:   `${doc.requisito} · ${v.nombreArchivo} · v${v.version}` + (motivo ? ` · ${motivo}` : ''),
+          });
+        }
+      }
+      eventos.sort((a, b) => b.fecha.localeCompare(a.fecha));
+      this.historialConsolidado.set(eventos);
+      this.historialCargado.set(true);
+    } finally {
+      this.cargandoHistorial.set(false);
+    }
+  }
+
+  private etiquetaEvento(t: EventoHistorialTec['tipo']): string {
+    const m = { subida: 'Documento cargado', renovacion: 'Renovación', observacion: 'Observación', reemplazo: 'Reemplazo' };
+    return m[t];
+  }
+
+  private colorEvento(t: EventoHistorialTec['tipo']): 'verde' | 'azul' | 'rojo' | 'ambar' | 'gris' {
+    if (t === 'subida') return 'verde';
+    if (t === 'reemplazo') return 'azul';
+    if (t === 'observacion') return 'rojo';
+    return 'gris';
+  }
+
+  private iniciales(nombre: string | null | undefined): string {
+    if (!nombre) return '··';
+    return nombre.trim().split(/\s+/).slice(0, 2).map(s => s[0]?.toUpperCase() ?? '').join('') || '··';
   }
 
   volver(): void {

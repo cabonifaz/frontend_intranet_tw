@@ -21,6 +21,25 @@
     </app-button>
   </div>
 
+  <!-- HU-71 · Filtros rápidos por tipo de evento -->
+  <div class="tl-chips">
+    <button type="button" class="tl-chip" [class.tl-chip--activo]="filtro() === 'todos'" (click)="filtro.set('todos')">
+      Todos
+    </button>
+    <button type="button" class="tl-chip" [class.tl-chip--activo]="filtro() === 'subidas'" (click)="filtro.set('subidas')">
+      <span class="material-symbols-outlined">upload_file</span>
+      Subidas
+    </button>
+    <button type="button" class="tl-chip" [class.tl-chip--activo]="filtro() === 'excepciones'" (click)="filtro.set('excepciones')">
+      <span class="material-symbols-outlined">gavel</span>
+      Excepciones
+    </button>
+    <button type="button" class="tl-chip" [class.tl-chip--activo]="filtro() === 'revalidaciones'" (click)="filtro.set('revalidaciones')">
+      <span class="material-symbols-outlined">refresh</span>
+      Re-validaciones
+    </button>
+  </div>
+
   @if (cargando()) {
     <div class="tl-loading">
       <span class="material-symbols-outlined spin">progress_activity</span>

@@ -223,6 +223,12 @@
         <app-button variant="warning" icono="gavel" (clic)="abrirExcepcion()">
           Autorizar excepción
         </app-button>
+        <!-- HU-49 · Botón "Habilitar OS" informativo: la habilitación es automática
+             cuando los 3 bloques cumplen; el botón queda disabled para que el usuario
+             entienda qué pasa al resolver los faltantes. -->
+        <app-button variant="primary" icono="verified" [disabled]="true" title="Se habilita automáticamente cuando los 3 bloques cumplan.">
+          Habilitar OS
+        </app-button>
       }
       <app-button variant="secondary" icono="forward_to_inbox" (clic)="abrirSolicitud()">
         Solicitar a Contabilidad

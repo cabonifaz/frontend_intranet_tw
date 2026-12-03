@@ -13,12 +13,10 @@
     </button>
   </app-page-header>
 
-  <!-- KPIs -->
+  <app-ssoma-tabs-nav />
+
+  <!-- HU-70 · KPIs según prototipo: Vencidos / Vencen hoy / Esta semana / En 30 días -->
   <div class="kpi-grid">
-    <div class="kpi kpi--total">
-      <span class="kpi__label">Total</span>
-      <span class="kpi__valor">{{ resumen().total }}</span>
-    </div>
     <div class="kpi kpi--vencidos">
       <span class="kpi__label">Vencidos</span>
       <span class="kpi__valor">{{ resumen().vencidos }}</span>
@@ -32,7 +30,7 @@
       <span class="kpi__valor">{{ resumen().estaSemana }}</span>
     </div>
     <div class="kpi kpi--mes">
-      <span class="kpi__label">Próximos {{ resumen().umbralDias }} d</span>
+      <span class="kpi__label">En {{ resumen().umbralDias }} días</span>
       <span class="kpi__valor">{{ resumen().proximosDias }}</span>
     </div>
   </div>

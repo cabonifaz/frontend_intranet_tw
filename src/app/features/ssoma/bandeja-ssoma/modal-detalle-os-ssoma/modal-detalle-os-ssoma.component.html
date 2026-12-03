@@ -1,0 +1,443 @@
+<app-modal
+  [titulo]="(cabecera()?.numero ? 'Detalle SSOMA — ' + cabecera()!.tipo + ' N° ' + cabecera()!.numero : 'Detalle SSOMA')"
+  ancho="2xl"
+  icono="health_and_safety"
+  iconoColor="azul"
+  (cerrar)="cerrar()"
+>
+  @if (cargando()) {
+    <div class="mds-loading">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      Cargando detalle SSOMA…
+    </div>
+  } @else if (error()) {
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  } @else if (cabecera(); as c) {
+    <!-- Sub-header con línea descriptiva + link a info general + chips rápidos -->
+    <div class="mds-subheader">
+      <div class="mds-subheader__linea">
+        <span>{{ c.razonSocial }}</span>
+        @if (c.tipoServicio) {
+          <span class="mds-dot">·</span>
+          <span>{{ c.tipoServicio }}</span>
+        }
+        <span class="mds-dot">·</span>
+        <button type="button" class="mds-link" (click)="irAInfoGeneral()">
+          Ver info general en Mód {{ c.tipo === 'OM' ? '13' : '9' }}
+          <span class="material-symbols-outlined">north_east</span>
+        </button>
+      </div>
+      <div class="mds-chips">
+        @if (c.estadoSsoma) {
+          <span class="mds-chip mds-chip--estado mds-chip--{{ c.estadoSsoma }}">
+            <span class="material-symbols-outlined">
+              {{ c.estadoSsoma === 'aceptada_cliente' || c.estadoSsoma === 'habilitada_ssoma' ? 'check_circle' : 'pending' }}
+            </span>
+            {{ labelEstadoSsoma(c.estadoSsoma) }}
+          </span>
+        }
+        @if (totalFaltantes() > 0) {
+          <span class="mds-chip mds-chip--rojo">
+            <span class="material-symbols-outlined">error</span>
+            {{ totalFaltantes() }} requisito{{ totalFaltantes() === 1 ? '' : 's' }} faltante{{ totalFaltantes() === 1 ? '' : 's' }}
+          </span>
+        }
+        @if (diasEsperando() > 0) {
+          <span class="mds-chip mds-chip--gris">
+            <span class="material-symbols-outlined">schedule</span>
+            {{ diasEsperando() }} día{{ diasEsperando() === 1 ? '' : 's' }} esperando
+          </span>
+        }
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="mds-tabs">
+      <button type="button" class="mds-tab" [class.mds-tab--activo]="tabActivo() === 'resumen'" (click)="cambiarTab('resumen')">
+        <span class="material-symbols-outlined">dashboard</span>
+        Resumen SSOMA
+      </button>
+      <button type="button" class="mds-tab" [class.mds-tab--activo]="tabActivo() === 'detallado'" (click)="cambiarTab('detallado')">
+        <span class="material-symbols-outlined">fact_check</span>
+        Requisitos detallados
+        @if (totalFaltantes() > 0) { <span class="mds-tab__badge">{{ totalFaltantes() }}</span> }
+      </button>
+      <button type="button" class="mds-tab" [class.mds-tab--activo]="tabActivo() === 'historial'" (click)="cambiarTab('historial')">
+        <span class="material-symbols-outlined">history</span>
+        Historial SSOMA
+      </button>
+    </div>
+
+    <!-- Layout 2 columnas: contenido + panel lateral sticky -->
+    <div class="mds-layout">
+      <div class="mds-main">
+        @switch (tabActivo()) {
+          @case ('resumen') {
+            @if (totalFaltantes() > 0) {
+              <div class="mds-alerta mds-alerta--rojo">
+                <span class="material-symbols-outlined">warning</span>
+                <div>
+                  <strong>No se puede habilitar esta OS todavía</strong>
+                  <p>
+                    Faltan {{ totalFaltantes() }} requisito{{ totalFaltantes() === 1 ? '' : 's' }}.
+                    Abrí la Ficha SSOMA para resolverlos o autorizar excepción.
+                  </p>
+                </div>
+              </div>
+            } @else {
+              <div class="mds-alerta mds-alerta--verde">
+                <span class="material-symbols-outlined">check_circle</span>
+                <div>
+                  <strong>Todos los requisitos cumplen</strong>
+                  <p>Esta OS puede enviarse al cliente o pasar a programación según el estado.</p>
+                </div>
+              </div>
+            }
+
+            <section class="mds-card">
+              <header class="mds-card__header">
+                <span class="material-symbols-outlined">verified</span>
+                <h4>Cumplimiento de requisitos</h4>
+              </header>
+              <div class="mds-tiles">
+                <div class="mds-tile" [class.mds-tile--rojo]="personalFaltantes().length > 0 && personal().length > 0" [class.mds-tile--verde]="personalFaltantes().length === 0 && personal().length > 0" [class.mds-tile--gris]="personal().length === 0">
+                  <div class="mds-tile__label">PERSONAL</div>
+                  <div class="mds-tile__valor">{{ personal().length - personalFaltantes().length }} / {{ personal().length }}</div>
+                  <div class="mds-tile__nota">
+                    @if (personal().length === 0) { Sin requisitos de personal }
+                    @else if (personalFaltantes().length === 0) { Todos cumplen }
+                    @else { {{ personalFaltantes().length }} sin cumplir }
+                  </div>
+                </div>
+                <div class="mds-tile" [class.mds-tile--rojo]="proyectoFaltantes().length > 0 && proyecto().length > 0" [class.mds-tile--verde]="proyectoFaltantes().length === 0 && proyecto().length > 0" [class.mds-tile--gris]="proyecto().length === 0">
+                  <div class="mds-tile__label">PROYECTO</div>
+                  <div class="mds-tile__valor">{{ proyecto().length - proyectoFaltantes().length }} / {{ proyecto().length }}</div>
+                  <div class="mds-tile__nota">
+                    @if (proyecto().length === 0) { Sin requisitos de proyecto }
+                    @else if (proyectoFaltantes().length === 0) { Todos cumplen }
+                    @else { {{ proyectoFaltantes().length }} sin cumplir }
+                  </div>
+                </div>
+                <div class="mds-tile" [class.mds-tile--rojo]="empresaFaltantes().length > 0 && empresa().length > 0" [class.mds-tile--verde]="empresaFaltantes().length === 0 && empresa().length > 0" [class.mds-tile--gris]="empresa().length === 0">
+                  <div class="mds-tile__label">EMPRESA (TW)</div>
+                  <div class="mds-tile__valor">{{ empresa().length - empresaFaltantes().length }} / {{ empresa().length }}</div>
+                  <div class="mds-tile__nota">
+                    @if (empresa().length === 0) { Sin requisitos institucionales }
+                    @else if (empresaFaltantes().length === 0) { Todos vigentes }
+                    @else { {{ empresaFaltantes().length }} sin cumplir }
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="mds-card">
+              <header class="mds-card__header">
+                <span class="material-symbols-outlined">priority_high</span>
+                <h4>Qué falta por bloque</h4>
+              </header>
+
+              <!-- Personal -->
+              <div class="mds-bloque">
+                <div class="mds-bloque__titulo">
+                  <span class="material-symbols-outlined">groups</span>
+                  Personal
+                  <span class="mds-bloque__meta">{{ personal().length }} requisito{{ personal().length === 1 ? '' : 's' }} · {{ personalFaltantes().length }} sin cumplir</span>
+                </div>
+                @if (personal().length === 0) {
+                  <div class="mds-vacio">— Sin requisitos definidos.</div>
+                } @else if (personalFaltantes().length === 0) {
+                  <div class="mds-banner-ok">
+                    <span class="material-symbols-outlined">check_circle</span>
+                    Todos los requisitos de personal cumplen.
+                  </div>
+                } @else {
+                  <table class="mds-mini">
+                    <thead>
+                      <tr>
+                        <th>REQUISITO</th>
+                        <th>N° TÉCNICOS</th>
+                        <th>ÁREA</th>
+                        <th>ESTADO</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (r of personalFaltantes(); track r.idRequisito) {
+                        <tr>
+                          <td>{{ r.nombre }}</td>
+                          <td>{{ r.nTecnicos ?? 0 }}</td>
+                          <td><span class="mds-pill mds-pill--area">{{ r.areaResponsable }}</span></td>
+                          <td><span class="mds-pill mds-pill--{{ colorRequisitoEstado(r.estado) }}">{{ labelRequisitoEstado(r.estado) }}</span></td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+              </div>
+
+              <!-- Proyecto -->
+              <div class="mds-bloque">
+                <div class="mds-bloque__titulo">
+                  <span class="material-symbols-outlined">description</span>
+                  Proyecto
+                  <span class="mds-bloque__meta">{{ proyecto().length }} requisito{{ proyecto().length === 1 ? '' : 's' }} · {{ proyectoFaltantes().length }} sin cumplir</span>
+                </div>
+                @if (proyecto().length === 0) {
+                  <div class="mds-vacio">— Sin requisitos definidos.</div>
+                } @else if (proyectoFaltantes().length === 0) {
+                  <div class="mds-banner-ok">
+                    <span class="material-symbols-outlined">check_circle</span>
+                    Todos los requisitos de proyecto están cargados.
+                  </div>
+                } @else {
+                  <table class="mds-mini">
+                    <thead>
+                      <tr>
+                        <th>REQUISITO</th>
+                        <th>VIGENCIA</th>
+                        <th>ÁREA</th>
+                        <th>ESTADO</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (r of proyectoFaltantes(); track r.idRequisito) {
+                        <tr>
+                          <td>{{ r.nombre }}</td>
+                          <td>{{ r.tieneVigencia ? 'Con vigencia' : 'Sin vigencia' }}</td>
+                          <td><span class="mds-pill mds-pill--area">{{ r.areaResponsable }}</span></td>
+                          <td><span class="mds-pill mds-pill--{{ colorRequisitoEstado(r.estado) }}">{{ labelRequisitoEstado(r.estado) }}</span></td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+              </div>
+
+              <!-- Empresa -->
+              <div class="mds-bloque">
+                <div class="mds-bloque__titulo">
+                  <span class="material-symbols-outlined">apartment</span>
+                  Empresa (TW)
+                  <span class="mds-bloque__meta">{{ empresa().length }} requisito{{ empresa().length === 1 ? '' : 's' }} · {{ empresaFaltantes().length }} sin cumplir</span>
+                </div>
+                @if (empresa().length === 0) {
+                  <div class="mds-vacio">— Sin requisitos institucionales.</div>
+                } @else if (empresaFaltantes().length === 0) {
+                  <div class="mds-banner-ok">
+                    <span class="material-symbols-outlined">check_circle</span>
+                    Sin pendientes del lado institucional.
+                  </div>
+                } @else {
+                  <table class="mds-mini">
+                    <thead>
+                      <tr>
+                        <th>REQUISITO</th>
+                        <th>ARCHIVO</th>
+                        <th>ESTADO</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (r of empresaFaltantes(); track r.idRequisito) {
+                        <tr>
+                          <td>{{ r.nombre }}</td>
+                          <td>{{ r.nombreArchivo ?? '—' }}</td>
+                          <td><span class="mds-pill mds-pill--{{ colorRequisitoEstado(r.estado) }}">{{ labelRequisitoEstado(r.estado) }}</span></td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+              </div>
+            </section>
+          }
+
+          @case ('detallado') {
+            <section class="mds-card">
+              <header class="mds-card__header">
+                <span class="material-symbols-outlined">groups</span>
+                <h4>Personal · Documentos de los técnicos</h4>
+              </header>
+              @if (personal().length === 0) {
+                <div class="mds-vacio">— Sin requisitos definidos.</div>
+              } @else {
+                <table class="mds-mini">
+                  <thead>
+                    <tr>
+                      <th>REQUISITO</th>
+                      <th>N° TÉCNICOS</th>
+                      <th>ÁREA</th>
+                      <th>ESTADO</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (r of personal(); track r.idRequisito) {
+                      <tr>
+                        <td>{{ r.nombre }}</td>
+                        <td>{{ r.nTecnicos ?? 0 }}</td>
+                        <td><span class="mds-pill mds-pill--area">{{ r.areaResponsable }}</span></td>
+                        <td><span class="mds-pill mds-pill--{{ colorRequisitoEstado(r.estado) }}">{{ labelRequisitoEstado(r.estado) }}</span></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            </section>
+
+            <section class="mds-card">
+              <header class="mds-card__header">
+                <span class="material-symbols-outlined">description</span>
+                <h4>Proyecto · Documentos por OS</h4>
+              </header>
+              @if (proyecto().length === 0) {
+                <div class="mds-vacio">— Sin requisitos definidos.</div>
+              } @else {
+                <table class="mds-mini">
+                  <thead>
+                    <tr>
+                      <th>REQUISITO</th>
+                      <th>ARCHIVO</th>
+                      <th>VIGENCIA</th>
+                      <th>ESTADO</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (r of proyecto(); track r.idRequisito) {
+                      <tr>
+                        <td>{{ r.nombre }}</td>
+                        <td>{{ r.nombreArchivo ?? '—' }}</td>
+                        <td>{{ r.fechaVencimiento ? (r.fechaVencimiento | date:'dd/MM/yyyy') : (r.tieneVigencia ? 'Con vigencia' : 'Sin vigencia') }}</td>
+                        <td><span class="mds-pill mds-pill--{{ colorRequisitoEstado(r.estado) }}">{{ labelRequisitoEstado(r.estado) }}</span></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            </section>
+
+            <section class="mds-card">
+              <header class="mds-card__header">
+                <span class="material-symbols-outlined">apartment</span>
+                <h4>Empresa (TW) · Documentos institucionales</h4>
+              </header>
+              @if (empresa().length === 0) {
+                <div class="mds-vacio">— Sin requisitos institucionales.</div>
+              } @else {
+                <table class="mds-mini">
+                  <thead>
+                    <tr>
+                      <th>REQUISITO</th>
+                      <th>ARCHIVO</th>
+                      <th>VENCE</th>
+                      <th>ESTADO</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (r of empresa(); track r.idRequisito) {
+                      <tr>
+                        <td>{{ r.nombre }}</td>
+                        <td>{{ r.nombreArchivo ?? '—' }}</td>
+                        <td>{{ r.fechaVencimiento ? (r.fechaVencimiento | date:'dd/MM/yyyy') : '—' }}</td>
+                        <td><span class="mds-pill mds-pill--{{ colorRequisitoEstado(r.estado) }}">{{ labelRequisitoEstado(r.estado) }}</span></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            </section>
+          }
+
+          @case ('historial') {
+            @if (eventos().length === 0) {
+              <div class="mds-vacio-grande">
+                <span class="material-symbols-outlined">history_toggle_off</span>
+                <p>Sin eventos registrados todavía.</p>
+              </div>
+            } @else {
+              <div class="mds-tl">
+                @for (e of eventos(); track e.idEvento) {
+                  <div class="mds-ev">
+                    <div class="mds-ev__avatar" [title]="e.usuario ?? 'Sistema'">{{ iniciales(e.usuario) }}</div>
+                    <div class="mds-ev__contenido">
+                      <div class="mds-ev__fila">
+                        <span class="mds-ev__badge mds-ev__badge--{{ colorEvento(e.tipo) }}">{{ labelEvento(e.tipo) }}</span>
+                        <span class="mds-ev__usuario">{{ e.usuario ?? 'Sistema' }}</span>
+                        <span class="mds-ev__fecha">{{ e.registradoEn | date:'dd/MM/yyyy HH:mm' }}</span>
+                      </div>
+                      @if (resumenPayload(e.tipo, e.payload); as r) {
+                        <div class="mds-ev__resumen">{{ r }}</div>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          }
+        }
+      </div>
+
+      <!-- Panel lateral sticky -->
+      <aside class="mds-side">
+        <section class="mds-side-card">
+          <div class="mds-side-card__label">ESTADO SSOMA</div>
+          <div class="mds-side-card__estado">
+            <span class="material-symbols-outlined">
+              {{ c.estadoSsoma === 'aceptada_cliente' || c.estadoSsoma === 'habilitada_ssoma' ? 'check_circle' : 'pending' }}
+            </span>
+            {{ c.estadoSsoma ? labelEstadoSsoma(c.estadoSsoma) : 'Sin registro SSOMA' }}
+          </div>
+
+          <div class="mds-side-card__label">USUARIO SSOMA ASIGNADO</div>
+          @if (c.usuarioAsignado) {
+            <div class="mds-side-card__usuario">
+              <span class="mds-side-card__avatar">{{ iniciales(c.usuarioAsignado) }}</span>
+              {{ c.usuarioAsignado }}
+            </div>
+          } @else {
+            <div class="mds-side-card__sin-asignar">Sin asignar</div>
+          }
+
+          <div class="mds-side-card__label">FECHA EMISIÓN</div>
+          <div class="mds-side-card__fecha">
+            {{ c.fechaEmision ? (c.fechaEmision | date:'dd/MM/yyyy · HH:mm') : '—' }}
+          </div>
+        </section>
+
+        <section class="mds-side-card">
+          <div class="mds-side-card__label">ÚLTIMOS EVENTOS</div>
+          @if (ultimos3Eventos().length === 0) {
+            <div class="mds-side-card__sin-eventos">Sin eventos aún.</div>
+          } @else {
+            <div class="mds-side-events">
+              @for (e of ultimos3Eventos(); track e.idEvento) {
+                <div class="mds-side-event">
+                  <div class="mds-side-event__avatar">{{ iniciales(e.usuario) }}</div>
+                  <div class="mds-side-event__contenido">
+                    <span class="mds-side-event__chip mds-side-event__chip--{{ colorChipEvento(chipEvento(e.tipo)) }}">{{ chipEvento(e.tipo) }}</span>
+                    <div class="mds-side-event__texto">{{ labelEvento(e.tipo) }}</div>
+                    <div class="mds-side-event__fecha">{{ e.registradoEn | date:'dd/MM · HH:mm' }}</div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </section>
+      </aside>
+    </div>
+  }
+
+  <div modalFooter class="mds-footer">
+    <div class="mds-footer__nota">
+      <span class="material-symbols-outlined">lock</span>
+      Vista de solo lectura — para subir docs, habilitar o autorizar excepción, abrí la ficha.
+    </div>
+    <div class="mds-footer__acciones">
+      @if (cabecera()) {
+        <app-button variant="primary" icono="arrow_forward" (clic)="gestionarEnFicha()">
+          Gestionar en Ficha SSOMA
+        </app-button>
+      }
+    </div>
+  </div>
+</app-modal>

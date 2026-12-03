@@ -14,6 +14,7 @@ import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.
 import { FiltrosBarComponent } from '../../../shared/ui/filtros-bar/filtros-bar.component';
 import { TablaPaginadaComponent } from '../../../shared/ui/tabla-paginada/tabla-paginada.component';
 import { breadcrumbSsoma } from '../../../core/constants/breadcrumbs';
+import { SsomaTabsNavComponent } from '../shared/ssoma-tabs-nav/ssoma-tabs-nav.component';
 
 const POR_PAGINA = 10;
 
@@ -32,6 +33,7 @@ const POR_PAGINA = 10;
     PageHeaderComponent,
     FiltrosBarComponent,
     TablaPaginadaComponent,
+    SsomaTabsNavComponent,
   ],
   templateUrl: './lista-expedientes-tecnico.component.html',
   styleUrl: './lista-expedientes-tecnico.component.scss',

@@ -13,6 +13,35 @@
     </button>
   </app-page-header>
 
+  <!-- HU-46 · Tabs rápidos: combinan tipo + área en un solo clic -->
+  <div class="tabs-chips">
+    <button type="button" class="tab-chip" [class.tab-chip--activo]="tabRapido() === 'todos'" (click)="setTabRapido('todos')">
+      <span class="material-symbols-outlined">apps</span>
+      Todos
+    </button>
+    <button type="button" class="tab-chip" [class.tab-chip--activo]="tabRapido() === 'personal'" (click)="setTabRapido('personal')">
+      <span class="material-symbols-outlined">groups</span>
+      Personal
+    </button>
+    <button type="button" class="tab-chip" [class.tab-chip--activo]="tabRapido() === 'proyecto'" (click)="setTabRapido('proyecto')">
+      <span class="material-symbols-outlined">description</span>
+      Proyecto
+    </button>
+    <button type="button" class="tab-chip" [class.tab-chip--activo]="tabRapido() === 'empresa'" (click)="setTabRapido('empresa')">
+      <span class="material-symbols-outlined">apartment</span>
+      Empresa
+    </button>
+    <span class="tab-chips__separador"></span>
+    <button type="button" class="tab-chip" [class.tab-chip--activo]="tabRapido() === 'area_ssoma'" (click)="setTabRapido('area_ssoma')">
+      <span class="material-symbols-outlined">health_and_safety</span>
+      Área SSOMA
+    </button>
+    <button type="button" class="tab-chip" [class.tab-chip--activo]="tabRapido() === 'area_contabilidad'" (click)="setTabRapido('area_contabilidad')">
+      <span class="material-symbols-outlined">request_quote</span>
+      Área Contabilidad
+    </button>
+  </div>
+
   <!-- KPIs -->
   <div class="kpi-grid">
     <div class="kpi kpi--total">

@@ -162,3 +162,27 @@
   color: #64748B;
   &:hover { color: #1D4ED8; background: #EFF6FF; }
 }
+
+// HU-46 · Tabs-chips de filtro rápido
+.tabs-chips {
+  display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center;
+
+  &__separador {
+    width: 1px; height: 24px; background: #CBD5E1; margin: 0 4px;
+  }
+}
+.tab-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 999px;
+  background: #F8FAFC; border: 1px solid #E2E8F0;
+  color: #475569; font-size: 12px; font-weight: 500;
+  cursor: pointer; white-space: nowrap;
+  .material-symbols-outlined { font-size: 15px; }
+
+  &:hover { background: #EFF6FF; border-color: #BFDBFE; color: #1D4ED8; }
+
+  &--activo {
+    background: #1D4ED8; border-color: #1D4ED8; color: #FFFFFF; font-weight: 600;
+    &:hover { background: #1E40AF; color: #FFFFFF; }
+  }
+}
