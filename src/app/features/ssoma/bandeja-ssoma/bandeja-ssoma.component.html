@@ -1,0 +1,160 @@
+<div class="maestro-page">
+
+  <app-breadcrumb [items]="breadcrumb" />
+
+  <app-page-header
+    icono="assignment"
+    titulo="Bandeja SSOMA"
+    subtitulo="HU-48 · OS/OM emitidas con su validación de requisitos cliente × servicio"
+  />
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi kpi--total">
+      <span class="kpi__label">Total</span>
+      <span class="kpi__valor">{{ kpis().total }}</span>
+    </div>
+    <div class="kpi kpi--pendiente">
+      <span class="kpi__label">Pendiente SSOMA</span>
+      <span class="kpi__valor">{{ kpis().pendienteSsoma }}</span>
+    </div>
+    <div class="kpi kpi--habilitada">
+      <span class="kpi__label">Habilitada SSOMA</span>
+      <span class="kpi__valor">{{ kpis().habilitadaSsoma }}</span>
+    </div>
+    <div class="kpi kpi--excepcion">
+      <span class="kpi__label">Con excepción</span>
+      <span class="kpi__valor">{{ kpis().habilitadaConExcepcion }}</span>
+    </div>
+    <div class="kpi kpi--enviada">
+      <span class="kpi__label">Enviada</span>
+      <span class="kpi__valor">{{ kpis().enviadaCliente }}</span>
+    </div>
+    <div class="kpi kpi--aceptada">
+      <span class="kpi__label">Aceptada</span>
+      <span class="kpi__valor">{{ kpis().aceptadaCliente }}</span>
+    </div>
+  </div>
+
+  <!-- Alertas -->
+  <div class="alertas-row">
+    <div class="alerta-pill alerta-pill--rojo" title="OS sin celda configurada en la matriz">
+      <span class="material-symbols-outlined">warning</span>
+      Sin matriz: <strong>{{ kpis().sinMatriz }}</strong>
+    </div>
+    <div class="alerta-pill alerta-pill--ambar" title="OS sin tipo de servicio asignado">
+      <span class="material-symbols-outlined">help</span>
+      Sin tipo de servicio: <strong>{{ kpis().sinTipoServicio }}</strong>
+    </div>
+    <div class="alerta-pill alerta-pill--azul" title="OS sin usuario SSOMA asignado">
+      <span class="material-symbols-outlined">person_off</span>
+      Sin asignar: <strong>{{ kpis().sinAsignar }}</strong>
+    </div>
+    <div class="alerta-pill alerta-pill--mias" title="OS asignadas a mí">
+      <span class="material-symbols-outlined">person</span>
+      Mías: <strong>{{ kpis().mias }}</strong>
+    </div>
+  </div>
+
+  <app-filtros-bar
+    [busqueda]="busqueda()"
+    (busquedaChange)="busqueda.set($event)"
+    placeholder="Buscar por N° de OS o cliente…"
+    (buscar)="cargar(true)"
+  >
+    <select [ngModel]="estadoFiltro()" (ngModelChange)="estadoFiltro.set($event); cargar(true)">
+      @for (opt of estadoOpciones; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+    <select [ngModel]="alertaFiltro()" (ngModelChange)="alertaFiltro.set($event); cargar(true)">
+      @for (opt of alertaOpciones; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+    <label class="check-mias">
+      <input type="checkbox" [checked]="soloMias()" (change)="soloMias.set(!soloMias()); cargar(true)" />
+      Solo mías
+    </label>
+  </app-filtros-bar>
+
+  <app-tabla-paginada
+    [cargando]="cargando()"
+    [vacio]="filas().length === 0"
+    [error]="error()"
+    [total]="total()"
+    [pagina]="pagina()"
+    [porPagina]="porPagina"
+    textoCargando="Cargando bandeja…"
+    textoVacio="Sin OS con los filtros aplicados."
+    textoItems="OS"
+    iconoVacio="assignment"
+    (paginar)="onPaginar($event)">
+    <thead>
+      <tr>
+        <th class="th-numero">N°</th>
+        <th>CLIENTE</th>
+        <th>SERVICIO</th>
+        <th class="th-centro">P / Py / E</th>
+        <th class="th-centro">TÉCNICOS</th>
+        <th>ASIGNADO</th>
+        <th class="th-centro">DÍAS</th>
+        <th class="th-estado">ESTADO SSOMA</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (fila of filas(); track fila.idOs) {
+        <tr class="tabla__fila" (click)="irAFicha(fila)">
+          <td class="td-numero">
+            <span class="badge-tipo">{{ fila.tipo }}</span>
+            {{ fila.numero }}
+          </td>
+          <td class="td-cliente">{{ fila.razonSocial }}</td>
+          <td class="td-servicio">
+            @if (fila.tipoServicio) {
+              {{ fila.tipoServicio }}
+            } @else {
+              <span class="alerta-mini">⚠ Sin tipo</span>
+            }
+          </td>
+          <td class="td-centro">
+            @if (fila.sinMatriz) {
+              <span class="alerta-mini">Sin matriz</span>
+            } @else {
+              <span class="secciones">
+                <span class="seccion" [class.seccion--ok]="fila.personalOk" [class.seccion--pendiente]="!fila.personalOk" title="Personal">P</span>
+                <span class="seccion" [class.seccion--ok]="fila.proyectoOk" [class.seccion--pendiente]="!fila.proyectoOk" title="Proyecto">Py</span>
+                <span class="seccion" [class.seccion--ok]="fila.empresaOk"  [class.seccion--pendiente]="!fila.empresaOk"  title="Empresa">E</span>
+              </span>
+              @if (fila.conHomologacion) {
+                <span class="pill-homol" title="Cubierta por homologación">H</span>
+              }
+            }
+          </td>
+          <td class="td-centro td-tecnicos">{{ fila.tecnicosHabilitados }}</td>
+          <td class="td-asignado">
+            @if (fila.usuarioAsignado) {
+              {{ fila.usuarioAsignado }}
+            } @else {
+              <span class="pill-nova">— Sin asignar</span>
+            }
+          </td>
+          <td class="td-centro td-dias">
+            @if (fila.diasEnEstado > 0) {
+              {{ fila.diasEnEstado }} d
+            } @else {
+              <span class="pill-nova">hoy</span>
+            }
+          </td>
+          <td class="td-estado">
+            @if (fila.estadoSsoma) {
+              <span class="badge-estado badge-estado--{{ fila.estadoSsoma }}">{{ labelEstado(fila.estadoSsoma) }}</span>
+            } @else {
+              <span class="pill-nova">—</span>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </app-tabla-paginada>
+</div>

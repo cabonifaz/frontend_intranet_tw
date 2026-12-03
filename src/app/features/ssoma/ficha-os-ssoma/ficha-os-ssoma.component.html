@@ -1,0 +1,385 @@
+<div class="ficha-page">
+
+  <app-breadcrumb [items]="breadcrumb()" />
+
+  @if (cargando()) {
+    <app-page-header icono="assignment_turned_in" titulo="Cargando…" subtitulo="HU-49" />
+    <div class="ficha-loading">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      Cargando ficha SSOMA…
+    </div>
+  } @else if (error() || !ficha()) {
+    <app-page-header icono="assignment_turned_in" titulo="Ficha SSOMA" subtitulo="HU-49" />
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() || 'No se pudo cargar la ficha.' }}
+    </div>
+  } @else if (ficha(); as f) {
+    <app-page-header
+      icono="assignment_turned_in"
+      [titulo]="f.cabecera.numero + ' · ' + f.cabecera.tipo"
+      [subtitulo]="f.cabecera.razonSocial + (f.cabecera.tipoServicio ? ' · ' + f.cabecera.tipoServicio : '')"
+    >
+      <div class="header-acciones">
+        <button class="btn-accion-secundario" type="button" (click)="volver()">
+          <span class="material-symbols-outlined">arrow_back</span>
+          Volver a la bandeja
+        </button>
+        <button class="btn-accion-secundario" type="button" (click)="abrirTimeline()">
+          <span class="material-symbols-outlined">timeline</span>
+          Historial
+        </button>
+      </div>
+    </app-page-header>
+
+    <!-- Cabecera de estado -->
+    <div class="estado-card estado-card--{{ f.cabecera.estadoSsoma }}">
+      <div class="estado-card__izq">
+        <div class="estado-card__label">Estado SSOMA</div>
+        <div class="estado-card__valor">{{ labelEstadoSsoma(f.cabecera.estadoSsoma) }}</div>
+        @if (f.cabecera.validadoEn) {
+          <div class="estado-card__meta">desde {{ f.cabecera.validadoEn | date:'dd/MM/yyyy HH:mm' }}</div>
+        }
+      </div>
+      <div class="estado-card__secciones">
+        <div class="sec-pill" [class.sec-pill--ok]="f.cabecera.personalOk" [class.sec-pill--no]="!f.cabecera.personalOk">
+          <span class="material-symbols-outlined">{{ f.cabecera.personalOk ? 'check_circle' : 'pending' }}</span>
+          Personal
+        </div>
+        <div class="sec-pill" [class.sec-pill--ok]="f.cabecera.proyectoOk" [class.sec-pill--no]="!f.cabecera.proyectoOk">
+          <span class="material-symbols-outlined">{{ f.cabecera.proyectoOk ? 'check_circle' : 'pending' }}</span>
+          Proyecto
+          @if (f.cabecera.idHomologacion) { <span class="pill-h">H</span> }
+        </div>
+        <div class="sec-pill" [class.sec-pill--ok]="f.cabecera.empresaOk" [class.sec-pill--no]="!f.cabecera.empresaOk">
+          <span class="material-symbols-outlined">{{ f.cabecera.empresaOk ? 'check_circle' : 'pending' }}</span>
+          Empresa
+        </div>
+      </div>
+    </div>
+
+    <!-- Avisos de alerta -->
+    @if (!f.cabecera.idTipoServicio) {
+      <div class="alerta-banner alerta-banner--rojo">
+        <span class="material-symbols-outlined">priority_high</span>
+        <div>
+          <strong>Esta OS no tiene tipo de servicio.</strong> El motor no puede cruzarla con la matriz.
+        </div>
+        <app-button variant="danger" icono="edit" (clic)="abrirAsignarTipoServicio()">
+          Asignar tipo de servicio
+        </app-button>
+      </div>
+    } @else if (f.cabecera.sinMatriz) {
+      <div class="alerta-banner alerta-banner--ambar">
+        <span class="material-symbols-outlined">warning</span>
+        <div>
+          El cliente <strong>no tiene configurada la matriz</strong> para “{{ f.cabecera.tipoServicio }}”.
+          Pide a Comercial que configure la celda (HU-47).
+        </div>
+      </div>
+    }
+
+    <!-- Panel con datos del cliente + asignación -->
+    <div class="meta-grid">
+      <div class="meta-card">
+        <div class="meta-card__label">CLIENTE</div>
+        <div class="meta-card__valor">{{ f.cabecera.razonSocial }}</div>
+        @if (f.cabecera.ruc) { <div class="meta-card__meta">RUC {{ f.cabecera.ruc }}</div> }
+      </div>
+      <div class="meta-card">
+        <div class="meta-card__label">SEDE</div>
+        <div class="meta-card__valor">{{ f.cabecera.sede || '—' }}</div>
+      </div>
+      <div class="meta-card">
+        <div class="meta-card__label">USUARIO SSOMA</div>
+        <div class="meta-card__valor-row">
+          <span>{{ f.cabecera.usuarioAsignado || 'Sin asignar' }}</span>
+          <button class="meta-card__btn" type="button" (click)="abrirAsignarUsuario()">
+            <span class="material-symbols-outlined">edit</span>
+          </button>
+        </div>
+      </div>
+      <div class="meta-card">
+        <div class="meta-card__label">TÉCNICOS HABILITADOS</div>
+        <div class="meta-card__valor">{{ f.cabecera.tecnicosHabilitados }}</div>
+      </div>
+    </div>
+
+    <!-- Excepción activa -->
+    @if (f.excepcion; as exc) {
+      <div class="excepcion-card">
+        <div class="excepcion-card__header">
+          <span class="material-symbols-outlined">gavel</span>
+          <div>
+            <div class="excepcion-card__titulo">Excepción autorizada</div>
+            <div class="excepcion-card__meta">
+              por {{ exc.autorizadoPor }} · {{ exc.registradoEn | date:'dd/MM/yyyy HH:mm' }}
+            </div>
+          </div>
+        </div>
+        <div class="excepcion-card__motivo"><strong>Motivo:</strong> {{ exc.motivo }}</div>
+        <div class="excepcion-card__sustento">{{ exc.sustento }}</div>
+      </div>
+    }
+
+    <!-- Envío activo -->
+    @if (f.envioActivo; as env) {
+      <div class="envio-card">
+        <div class="envio-card__header">
+          <span class="material-symbols-outlined">mark_email_unread</span>
+          <div>
+            <div class="envio-card__titulo">Esperando respuesta del cliente</div>
+            <div class="envio-card__meta">
+              Enviado por {{ env.enviadoPor }} · {{ env.fechaEnvio | date:'dd/MM/yyyy HH:mm' }}
+              · {{ env.destinatarios.length }} destinatario{{ env.destinatarios.length === 1 ? '' : 's' }}
+            </div>
+          </div>
+        </div>
+        <div class="envio-card__acciones">
+          <app-button variant="success" icono="check_circle" (clic)="abrirRespuesta('aceptacion')">
+            Registrar aceptación
+          </app-button>
+          <app-button variant="warning" icono="feedback" (clic)="abrirRespuesta('observacion')">
+            Registrar observación
+          </app-button>
+          <app-button variant="danger-ghost" icono="unpublished" (clic)="abrirCancelar()">
+            Cancelar envío
+          </app-button>
+        </div>
+      </div>
+    }
+
+    <!-- Secciones de requisitos -->
+    @for (grupo of gruposRequisitos(); track grupo.tipo) {
+      <div class="grupo grupo--{{ grupo.tipo }}" [class.grupo--ok]="grupo.ok">
+        <div class="grupo__header">
+          <div class="grupo__titulo-wrap">
+            <span class="grupo__badge">{{ grupo.titulo }}</span>
+            <span class="grupo__desc">{{ grupo.descripcion }}</span>
+          </div>
+          <span class="grupo__status" [class.grupo__status--ok]="grupo.ok">
+            <span class="material-symbols-outlined">{{ grupo.ok ? 'check_circle' : 'pending' }}</span>
+            {{ grupo.ok ? 'Cumple' : 'Pendiente' }}
+          </span>
+        </div>
+
+        @if (grupo.items.length === 0) {
+          <div class="grupo__vacio">Sin requisitos de este tipo configurados en la matriz.</div>
+        } @else {
+          <div class="grupo__lista">
+            @for (r of grupo.items; track r.idRequisito) {
+              <div class="req" [class.req--ok]="r.cumple" [class.req--observado]="r.estado === 'observado'">
+                <div class="req__izq">
+                  <span class="material-symbols-outlined req__icono"
+                    [class.req__icono--ok]="r.cumple"
+                    [class.req__icono--pendiente]="!r.cumple">
+                    {{ r.cumple ? 'check_circle' : 'pending' }}
+                  </span>
+                  <div class="req__info">
+                    <div class="req__nombre">{{ r.nombre }}</div>
+                    <div class="req__meta">
+                      <span class="req__estado req__estado--{{ r.estado }}">{{ r.estado }}</span>
+                      @if (r.tipo === 'personal' && r.nTecnicos != null) {
+                        <span class="req__tecnicos">{{ r.nTecnicos }} técnico{{ r.nTecnicos === 1 ? '' : 's' }}</span>
+                      }
+                      @if (r.fechaVencimiento) {
+                        <span class="req__vence">vence {{ r.fechaVencimiento | date:'dd/MM/yyyy' }}</span>
+                      }
+                      @if (r.nombreArchivo) {
+                        <span class="req__archivo">{{ r.nombreArchivo }}</span>
+                      }
+                    </div>
+                    @if (r.estado === 'observado' && r.comentarioObservacion) {
+                      <div class="req__observacion">
+                        <strong>Observación del cliente:</strong> {{ r.comentarioObservacion }}
+                      </div>
+                    }
+                  </div>
+                </div>
+                @if (r.tipo === 'proyecto') {
+                  <div class="req__acciones">
+                    @if (r.idDoc != null) {
+                      <button type="button" class="link-accion" (click)="verDocProyecto(r)">
+                        <span class="material-symbols-outlined">visibility</span>
+                        Ver
+                      </button>
+                    }
+                    <button type="button" class="link-accion link-accion--primary" (click)="abrirDocProyecto(r)">
+                      <span class="material-symbols-outlined">{{ r.idDoc != null ? 'autorenew' : 'upload' }}</span>
+                      {{ r.idDoc != null ? 'Reemplazar' : 'Subir' }}
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Acciones principales -->
+    <div class="acciones-principales">
+      @if (puedeExcepcion()) {
+        <app-button variant="warning" icono="gavel" (clic)="abrirExcepcion()">
+          Autorizar excepción
+        </app-button>
+      }
+      <app-button variant="secondary" icono="forward_to_inbox" (clic)="abrirSolicitud()">
+        Solicitar a Contabilidad
+      </app-button>
+      @if (puedeEnviar()) {
+        <app-button variant="primary" icono="send" (clic)="abrirEnviar()">
+          Enviar al cliente
+        </app-button>
+      }
+    </div>
+
+    <!-- Técnicos habilitados -->
+    @if (f.tecnicosHabilitados.length > 0) {
+      <div class="tecnicos-card">
+        <div class="tecnicos-card__header">
+          <span class="material-symbols-outlined">verified_user</span>
+          <div>
+            <h3>Técnicos habilitados</h3>
+            <p>Técnicos que cumplen todos los requisitos personales de la celda.</p>
+          </div>
+        </div>
+        <div class="tecnicos-card__chips">
+          @for (t of f.tecnicosHabilitados; track t.idTecnico) {
+            <div class="tecnico-chip">
+              <span class="tecnico-chip__nombre">{{ t.nombre }}</span>
+              @if (t.cargo) { <span class="tecnico-chip__cargo">· {{ t.cargo }}</span> }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
+</div>
+
+<!-- Modales -->
+@if (ficha(); as f) {
+  @if (modalExcepcion()) {
+    <app-modal-excepcion-ssoma
+      [idOs]="f.cabecera.idOs"
+      [numeroOs]="f.cabecera.numero"
+      [requisitos]="f.requisitos"
+      (autorizada)="onExcepcionAutorizada()"
+      (cerrado)="cerrarExcepcion()"
+    ></app-modal-excepcion-ssoma>
+  }
+
+  @if (modalSolicitud()) {
+    <app-modal-solicitud-contabilidad
+      [idOs]="f.cabecera.idOs"
+      [tecnicosSugeridos]="tecnicosParaSolicitud()"
+      (enviada)="onSolicitudEnviada()"
+      (cerrado)="cerrarSolicitud()"
+    ></app-modal-solicitud-contabilidad>
+  }
+
+  @if (modalTimeline()) {
+    <app-modal-timeline-ssoma
+      [idOs]="f.cabecera.idOs"
+      [numeroOs]="f.cabecera.numero"
+      (cerrado)="cerrarTimeline()"
+    ></app-modal-timeline-ssoma>
+  }
+
+  @if (modalEnviar()) {
+    <app-modal-enviar-cliente
+      [idOs]="f.cabecera.idOs"
+      [numeroOs]="f.cabecera.numero"
+      [razonSocial]="f.cabecera.razonSocial"
+      [requisitosProyecto]="requisitosProyecto()"
+      (enviado)="onEnviado()"
+      (cerrado)="cerrarEnviar()"
+    ></app-modal-enviar-cliente>
+  }
+
+  @if (modalRespuesta(); as tipo) {
+    <app-modal-respuesta-cliente
+      [idOs]="f.cabecera.idOs"
+      [numeroOs]="f.cabecera.numero"
+      [tipo]="tipo"
+      [envioActivo]="f.envioActivo"
+      [requisitosProyecto]="requisitosProyecto()"
+      (registrada)="onRespuestaRegistrada()"
+      (cerrado)="cerrarRespuesta()"
+    ></app-modal-respuesta-cliente>
+  }
+
+  @if (modalCancelar()) {
+    <app-modal-cancelar-envio
+      [idOs]="f.cabecera.idOs"
+      [numeroOs]="f.cabecera.numero"
+      (cancelado)="onCancelado()"
+      (cerrado)="cerrarCancelar()"
+    ></app-modal-cancelar-envio>
+  }
+
+  @if (modalDocProyecto(); as req) {
+    <app-modal-doc-proyecto
+      [idOs]="f.cabecera.idOs"
+      [requisito]="req"
+      (subido)="onDocSubido()"
+      (cerrado)="cerrarDocProyecto()"
+    ></app-modal-doc-proyecto>
+  }
+}
+
+<!-- Modal asignar usuario (inline) -->
+@if (modalAsignarUsuario()) {
+  <app-modal
+    titulo="Asignar usuario SSOMA"
+    ancho="sm"
+    icono="person"
+    iconoColor="azul"
+    (cerrar)="modalAsignarUsuario.set(false)"
+  >
+    <app-campo label="Usuario SSOMA" hint="Selecciona o deja en blanco para quitar la asignación.">
+      <select [ngModel]="idUsuarioSel()" (ngModelChange)="idUsuarioSel.set($event)">
+        <option [ngValue]="null">Sin asignar</option>
+        @for (u of usuariosSsoma(); track u.idUsuario) {
+          <option [ngValue]="u.idUsuario">{{ u.nombre }} {{ u.apellido }}</option>
+        }
+      </select>
+    </app-campo>
+    <div modalFooter class="modal-footer">
+      <div class="modal-footer__acciones" style="margin-left:auto">
+        <app-button variant="ghost" (clic)="modalAsignarUsuario.set(false)">Cancelar</app-button>
+        <app-button variant="primary" icono="check" [cargando]="guardandoAccion()" (clic)="confirmarAsignarUsuario()">
+          Guardar
+        </app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+<!-- Modal asignar tipo de servicio (inline) -->
+@if (modalAsignarTipoSrv()) {
+  <app-modal
+    titulo="Asignar tipo de servicio"
+    ancho="sm"
+    icono="category"
+    iconoColor="azul"
+    (cerrar)="modalAsignarTipoSrv.set(false)"
+  >
+    <app-campo label="Tipo de servicio *">
+      <select [ngModel]="idTipoSrvSel()" (ngModelChange)="idTipoSrvSel.set($event)">
+        <option [ngValue]="null">Selecciona…</option>
+        @for (t of tiposServicio(); track t.idTipoServicio) {
+          <option [ngValue]="t.idTipoServicio">{{ t.nombre }}</option>
+        }
+      </select>
+    </app-campo>
+    <div modalFooter class="modal-footer">
+      <div class="modal-footer__acciones" style="margin-left:auto">
+        <app-button variant="ghost" (clic)="modalAsignarTipoSrv.set(false)">Cancelar</app-button>
+        <app-button variant="primary" icono="check" [disabled]="!idTipoSrvSel()" [cargando]="guardandoAccion()" (clic)="confirmarAsignarTipoServicio()">
+          Guardar
+        </app-button>
+      </div>
+    </div>
+  </app-modal>
+}

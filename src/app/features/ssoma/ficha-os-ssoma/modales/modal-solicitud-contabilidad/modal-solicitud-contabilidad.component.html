@@ -1,0 +1,72 @@
+<app-modal
+  titulo="Solicitar a Contabilidad"
+  ancho="md"
+  icono="forward_to_inbox"
+  iconoColor="azul"
+  subtitulo="Pedir documentos personales de área Contabilidad para los técnicos"
+  (cerrar)="cerrar()"
+>
+  @if (error()) {
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  }
+
+  <p class="modal-desc">
+    Se enviará un correo a Contabilidad con el listado de técnicos cuyo documento falta o venció.
+    Durante la espera, los documentos quedan marcados como <strong>solicitado a Contabilidad</strong> en el expediente del técnico.
+  </p>
+
+  <div class="sc-form">
+    <app-campo label="Requisito *">
+      <select [ngModel]="idRequisito()" (ngModelChange)="idRequisito.set($event)">
+        <option [ngValue]="null">Selecciona el requisito…</option>
+        @for (r of requisitos(); track r.idRequisito) {
+          <option [ngValue]="r.idRequisito">{{ r.nombre }}</option>
+        }
+      </select>
+    </app-campo>
+
+    <app-campo label="Técnicos *" [hint]="'Marca los técnicos a incluir. Máx 50 por solicitud.'">
+      @if (tecnicosSugeridos().length === 0) {
+        <div class="sc-vacio">No hay técnicos sugeridos.</div>
+      } @else {
+        <div class="sc-lista">
+          @for (t of tecnicosSugeridos(); track t.idTecnico) {
+            <label class="sc-row">
+              <input type="checkbox" [checked]="estaMarcado(t.idTecnico)" (change)="toggle(t.idTecnico)" />
+              <span>{{ t.nombre }}</span>
+            </label>
+          }
+        </div>
+      }
+    </app-campo>
+
+    <app-campo label="Nota" hint="Opcional. Se incluye en el correo a Contabilidad.">
+      <textarea
+        rows="2"
+        placeholder="Mensaje adicional para Contabilidad."
+        [value]="nota()"
+        (input)="nota.set($any($event.target).value)"
+        maxlength="500"
+      ></textarea>
+    </app-campo>
+  </div>
+
+  <div modalFooter class="modal-footer">
+    <span class="modal-nota">* Campos obligatorios</span>
+    <div class="modal-footer__acciones">
+      <app-button variant="ghost" (clic)="cerrar()">Cancelar</app-button>
+      <app-button
+        variant="primary"
+        icono="send"
+        [disabled]="!puedeEnviar()"
+        [cargando]="enviando()"
+        (clic)="enviar()"
+      >
+        {{ enviando() ? 'Enviando…' : 'Enviar solicitud' }}
+      </app-button>
+    </div>
+  </div>
+</app-modal>

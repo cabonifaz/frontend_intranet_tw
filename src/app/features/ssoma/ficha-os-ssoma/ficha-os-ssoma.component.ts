@@ -1,0 +1,274 @@
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { DatePipe } from '@angular/common';
+import { Router } from '@angular/router';
+import { SsomaService } from '../../../core/services/ssoma.service';
+import { UsuariosService } from '../../../core/services/usuarios.service';
+import { ToastService } from '../../../core/services/toast.service';
+import {
+  EstadoSsoma,
+  FichaSsomaOs,
+  MatrizTipoServicio,
+  RequisitoFichaSsoma,
+  TipoRequisitoSsoma,
+  labelEstadoSsoma,
+} from '../../../core/models/ssoma.model';
+import { UsuarioListaItem } from '../../../core/models/usuarios.model';
+import { BreadcrumbComponent } from '../../../shared/ui/breadcrumb/breadcrumb.component';
+import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
+import { ButtonComponent } from '../../../shared/ui/button/button.component';
+import { breadcrumbSsoma } from '../../../core/constants/breadcrumbs';
+import { ModalExcepcionSsomaComponent } from './modales/modal-excepcion-ssoma/modal-excepcion-ssoma.component';
+import { ModalSolicitudContabilidadComponent } from './modales/modal-solicitud-contabilidad/modal-solicitud-contabilidad.component';
+import { ModalTimelineSsomaComponent } from './modales/modal-timeline-ssoma/modal-timeline-ssoma.component';
+import { ModalEnviarClienteComponent } from './modales/modal-enviar-cliente/modal-enviar-cliente.component';
+import { ModalRespuestaClienteComponent } from './modales/modal-respuesta-cliente/modal-respuesta-cliente.component';
+import { ModalCancelarEnvioComponent } from './modales/modal-cancelar-envio/modal-cancelar-envio.component';
+import { ModalDocProyectoComponent } from './modales/modal-doc-proyecto/modal-doc-proyecto.component';
+import { ModalComponent } from '../../../shared/ui/modal/modal.component';
+import { CampoComponent } from '../../../shared/ui/campo/campo.component';
+
+/**
+ * HU-49 — Ficha SSOMA de la OS/OM (pantalla completa).
+ *
+ * Panel de requisitos en 3 secciones (Personal / Proyecto / Empresa). La habilitación
+ * es automática: el back pasa a `habilitada_ssoma` cuando las 3 secciones cumplen.
+ * Incluye los flujos de HU-68 (excepción), HU-69 (solicitud Contabilidad),
+ * HU-71 (timeline), HU-73 (envío al cliente + aceptación / observación / cancelar).
+ */
+@Component({
+  selector: 'app-ficha-os-ssoma',
+  imports: [
+    FormsModule,
+    DatePipe,
+    BreadcrumbComponent,
+    PageHeaderComponent,
+    ButtonComponent,
+    ModalComponent,
+    CampoComponent,
+    ModalExcepcionSsomaComponent,
+    ModalSolicitudContabilidadComponent,
+    ModalTimelineSsomaComponent,
+    ModalEnviarClienteComponent,
+    ModalRespuestaClienteComponent,
+    ModalCancelarEnvioComponent,
+    ModalDocProyectoComponent,
+  ],
+  templateUrl: './ficha-os-ssoma.component.html',
+  styleUrl: './ficha-os-ssoma.component.scss',
+})
+export class FichaOsSsomaComponent implements OnInit {
+  private readonly ssomaSvc    = inject(SsomaService);
+  private readonly usuariosSvc = inject(UsuariosService);
+  private readonly toastSvc    = inject(ToastService);
+  private readonly router      = inject(Router);
+
+  readonly idOs = input.required<string>();
+
+  readonly cargando = signal(true);
+  readonly error    = signal('');
+  readonly ficha    = signal<FichaSsomaOs | null>(null);
+
+  readonly breadcrumb = computed(() => breadcrumbSsoma(
+    { label: 'Bandeja', ruta: '/ssoma/bandeja' },
+    this.ficha()?.cabecera.numero ?? `OS ${this.idOs()}`,
+  ));
+
+  readonly labelEstadoSsoma = labelEstadoSsoma;
+
+  // Secciones agrupadas por tipo
+  readonly gruposRequisitos = computed(() => {
+    const req = this.ficha()?.requisitos ?? [];
+    const porTipo: Record<TipoRequisitoSsoma, RequisitoFichaSsoma[]> = { personal: [], proyecto: [], empresa: [] };
+    for (const r of req) porTipo[r.tipo].push(r);
+    return [
+      { tipo: 'personal' as TipoRequisitoSsoma, titulo: 'Personal', descripcion: 'Documentos de los técnicos', items: porTipo.personal, ok: this.ficha()?.cabecera.personalOk ?? false },
+      { tipo: 'proyecto' as TipoRequisitoSsoma, titulo: 'Proyecto', descripcion: 'Documentos por OS',          items: porTipo.proyecto, ok: this.ficha()?.cabecera.proyectoOk ?? false },
+      { tipo: 'empresa'  as TipoRequisitoSsoma, titulo: 'Empresa',  descripcion: 'Documentos corporativos TW', items: porTipo.empresa,  ok: this.ficha()?.cabecera.empresaOk ?? false },
+    ];
+  });
+
+  readonly requisitosProyecto = computed(() =>
+    this.ficha()?.requisitos.filter(r => r.tipo === 'proyecto') ?? [],
+  );
+
+  readonly tecnicosParaSolicitud = computed(() =>
+    (this.ficha()?.tecnicosHabilitados ?? []).map(t => ({ idTecnico: t.idTecnico, nombre: t.nombre })),
+  );
+
+  // Modales
+  readonly modalExcepcion       = signal(false);
+  readonly modalSolicitud       = signal(false);
+  readonly modalTimeline        = signal(false);
+  readonly modalEnviar          = signal(false);
+  readonly modalRespuesta       = signal<'aceptacion' | 'observacion' | null>(null);
+  readonly modalCancelar        = signal(false);
+  readonly modalDocProyecto     = signal<RequisitoFichaSsoma | null>(null);
+  readonly modalAsignarUsuario  = signal(false);
+  readonly modalAsignarTipoSrv  = signal(false);
+
+  // Combos asignar
+  readonly usuariosSsoma   = signal<UsuarioListaItem[]>([]);
+  readonly tiposServicio   = signal<MatrizTipoServicio[]>([]);
+  readonly idUsuarioSel    = signal<number | null>(null);
+  readonly idTipoSrvSel    = signal<number | null>(null);
+  readonly guardandoAccion = signal(false);
+
+  // Flags según estado SSOMA
+  readonly puedeExcepcion = computed(() => this.ficha()?.cabecera.estadoSsoma === 'pendiente_ssoma');
+  readonly puedeEnviar    = computed(() => {
+    const e = this.ficha()?.cabecera.estadoSsoma;
+    return e === 'habilitada_ssoma' || e === 'habilitada_con_excepcion';
+  });
+  readonly puedeCancelar  = computed(() => this.ficha()?.cabecera.estadoSsoma === 'enviada_cliente');
+  readonly puedeResponder = computed(() => this.ficha()?.cabecera.estadoSsoma === 'enviada_cliente');
+
+  async ngOnInit(): Promise<void> {
+    await this.cargar();
+  }
+
+  async cargar(): Promise<void> {
+    this.cargando.set(true);
+    this.error.set('');
+    try {
+      this.ficha.set(await this.ssomaSvc.obtenerFichaSsoma(Number(this.idOs())));
+    } catch (e: unknown) {
+      this.error.set(e instanceof Error ? e.message : 'Error al cargar la ficha.');
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  volver(): void {
+    this.router.navigate(['/ssoma/bandeja']);
+  }
+
+  // ─── Asignar usuario ───
+  async abrirAsignarUsuario(): Promise<void> {
+    this.idUsuarioSel.set(this.ficha()?.cabecera.idUsuarioAsignado ?? null);
+    if (this.usuariosSsoma().length === 0) {
+      try {
+        const r = await this.usuariosSvc.obtenerUsuarios(undefined, undefined, 'Activo', 1, 500);
+        this.usuariosSsoma.set(r.items.filter(u => (u.area ?? '').toLowerCase() === 'ssoma'));
+      } catch {
+        this.toastSvc.error('No se pudieron cargar los usuarios SSOMA.');
+        return;
+      }
+    }
+    this.modalAsignarUsuario.set(true);
+  }
+
+  async confirmarAsignarUsuario(): Promise<void> {
+    if (this.guardandoAccion()) return;
+    this.guardandoAccion.set(true);
+    try {
+      await this.ssomaSvc.asignarUsuarioSsoma(Number(this.idOs()), { idUsuario: this.idUsuarioSel() });
+      this.toastSvc.exito('Asignación actualizada.');
+      this.modalAsignarUsuario.set(false);
+      await this.cargar();
+    } catch (e: unknown) {
+      this.toastSvc.error(e instanceof Error ? e.message : 'Error al asignar.');
+    } finally {
+      this.guardandoAccion.set(false);
+    }
+  }
+
+  // ─── Asignar tipo de servicio ───
+  async abrirAsignarTipoServicio(): Promise<void> {
+    this.idTipoSrvSel.set(this.ficha()?.cabecera.idTipoServicio ?? null);
+    if (this.tiposServicio().length === 0) {
+      try {
+        const m = await this.ssomaSvc.obtenerMatriz();
+        this.tiposServicio.set(m.tiposServicio);
+      } catch {
+        this.toastSvc.error('No se pudieron cargar los tipos de servicio.');
+        return;
+      }
+    }
+    this.modalAsignarTipoSrv.set(true);
+  }
+
+  async confirmarAsignarTipoServicio(): Promise<void> {
+    const id = this.idTipoSrvSel();
+    if (!id || this.guardandoAccion()) return;
+    this.guardandoAccion.set(true);
+    try {
+      await this.ssomaSvc.asignarTipoServicioOs(Number(this.idOs()), id);
+      this.toastSvc.exito('Tipo de servicio asignado. La OS vuelve a validarse.');
+      this.modalAsignarTipoSrv.set(false);
+      await this.cargar();
+    } catch (e: unknown) {
+      this.toastSvc.error(e instanceof Error ? e.message : 'Error al asignar tipo de servicio.');
+    } finally {
+      this.guardandoAccion.set(false);
+    }
+  }
+
+  // ─── Doc de proyecto ───
+  abrirDocProyecto(req: RequisitoFichaSsoma): void {
+    this.modalDocProyecto.set(req);
+  }
+
+  cerrarDocProyecto(): void { this.modalDocProyecto.set(null); }
+
+  async onDocSubido(): Promise<void> {
+    this.modalDocProyecto.set(null);
+    await this.cargar();
+  }
+
+  // ─── Modales simples ───
+  abrirExcepcion(): void { this.modalExcepcion.set(true); }
+  cerrarExcepcion(): void { this.modalExcepcion.set(false); }
+  async onExcepcionAutorizada(): Promise<void> {
+    this.modalExcepcion.set(false);
+    await this.cargar();
+  }
+
+  abrirSolicitud(): void { this.modalSolicitud.set(true); }
+  cerrarSolicitud(): void { this.modalSolicitud.set(false); }
+  async onSolicitudEnviada(): Promise<void> {
+    this.modalSolicitud.set(false);
+    await this.cargar();
+  }
+
+  abrirTimeline(): void { this.modalTimeline.set(true); }
+  cerrarTimeline(): void { this.modalTimeline.set(false); }
+
+  abrirEnviar(): void { this.modalEnviar.set(true); }
+  cerrarEnviar(): void { this.modalEnviar.set(false); }
+  async onEnviado(): Promise<void> {
+    this.modalEnviar.set(false);
+    await this.cargar();
+  }
+
+  abrirRespuesta(tipo: 'aceptacion' | 'observacion'): void { this.modalRespuesta.set(tipo); }
+  cerrarRespuesta(): void { this.modalRespuesta.set(null); }
+  async onRespuestaRegistrada(): Promise<void> {
+    this.modalRespuesta.set(null);
+    await this.cargar();
+  }
+
+  abrirCancelar(): void { this.modalCancelar.set(true); }
+  cerrarCancelar(): void { this.modalCancelar.set(false); }
+  async onCancelado(): Promise<void> {
+    this.modalCancelar.set(false);
+    await this.cargar();
+  }
+
+  // ─── Ver archivo (doc de proyecto, blob + JWT) ───
+  async verDocProyecto(req: RequisitoFichaSsoma): Promise<void> {
+    if (req.idDoc == null) return;
+    const url = this.ssomaSvc.urlArchivoDocProyecto(Number(this.idOs()), req.idDoc);
+    try {
+      const token = sessionStorage.getItem('tw_token') ?? '';
+      const resp = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const blob = await resp.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      window.open(blobUrl, '_blank');
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+    } catch (e: unknown) {
+      this.toastSvc.error(e instanceof Error ? e.message : 'No se pudo abrir el archivo.');
+    }
+  }
+}
