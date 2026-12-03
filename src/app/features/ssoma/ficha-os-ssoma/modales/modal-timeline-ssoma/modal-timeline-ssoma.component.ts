@@ -34,15 +34,29 @@ export class ModalTimelineSsomaComponent implements OnInit {
 
   readonly exportando = signal(false);
 
-  readonly enriquecidos = computed(() =>
-    this.eventos().map(e => ({
-      ...e,
-      etiqueta:  labelEventoTimeline(e.tipo),
-      iniciales: this.iniciales(e.usuario),
-      color:     this.colorPorTipo(e.tipo),
-      resumen:   this.resumenPayload(e.tipo, e.payload),
-    })),
-  );
+  /** HU-71 · Filtro por tipo de evento (chips). */
+  readonly filtro = signal<'todos' | 'subidas' | 'excepciones' | 'revalidaciones'>('todos');
+
+  readonly enriquecidos = computed(() => {
+    const f = this.filtro();
+    return this.eventos()
+      .filter(e => this.coincideFiltro(e.tipo, f))
+      .map(e => ({
+        ...e,
+        etiqueta:  labelEventoTimeline(e.tipo),
+        iniciales: this.iniciales(e.usuario),
+        color:     this.colorPorTipo(e.tipo),
+        resumen:   this.resumenPayload(e.tipo, e.payload),
+      }));
+  });
+
+  private coincideFiltro(tipo: EventoTimelineSsoma['tipo'], f: 'todos' | 'subidas' | 'excepciones' | 'revalidaciones'): boolean {
+    if (f === 'todos') return true;
+    if (f === 'subidas') return tipo === 'doc_proyecto_subido' || tipo === 'doc_proyecto_reemplazado';
+    if (f === 'excepciones') return tipo === 'excepcion_autorizada';
+    if (f === 'revalidaciones') return tipo === 're_validacion' || tipo === 're_validacion_matriz' || tipo === 're_validacion_doc_tecnico';
+    return true;
+  }
 
   async ngOnInit(): Promise<void> {
     try {
