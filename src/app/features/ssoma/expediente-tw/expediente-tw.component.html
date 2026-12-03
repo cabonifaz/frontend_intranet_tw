@@ -1,38 +1,19 @@
-<div class="ficha-page">
+<div class="pagina">
 
-  <app-breadcrumb [items]="breadcrumb" />
-
-  <app-page-header
-    icono="apartment"
-    titulo="Expediente TW"
-    subtitulo="HU-66 · Documentos institucionales de la empresa (pólizas, reglamento, autorizaciones)"
-  />
+  <app-header-bandeja
+    [breadcrumb]="breadcrumb"
+    titulo="SSOMA / Expediente TW"
+    subtitulo="Documentos institucionales de la empresa (pólizas, reglamento, autorizaciones)" />
 
   <app-ssoma-tabs-nav />
 
-  <!-- KPIs -->
-  <div class="kpi-grid">
-    <div class="kpi kpi--total">
-      <span class="kpi__label">Total</span>
-      <span class="kpi__valor">{{ kpis().total }}</span>
-    </div>
-    <div class="kpi kpi--vigentes">
-      <span class="kpi__label">Vigentes</span>
-      <span class="kpi__valor">{{ kpis().vigentes }}</span>
-    </div>
-    <div class="kpi kpi--por-vencer">
-      <span class="kpi__label">Por vencer</span>
-      <span class="kpi__valor">{{ kpis().porVencer }}</span>
-    </div>
-    <div class="kpi kpi--vencidos">
-      <span class="kpi__label">Vencidos</span>
-      <span class="kpi__valor">{{ kpis().vencidos }}</span>
-    </div>
-    <div class="kpi kpi--sin-cargar">
-      <span class="kpi__label">Sin cargar</span>
-      <span class="kpi__valor">{{ kpis().noCargados }}</span>
-    </div>
-  </div>
+  <app-kpi-grid [columnas]="5">
+    <app-kpi-card icono="folder_open"  etiqueta="TOTAL"      [valor]="kpis().total"       variante="azul"   />
+    <app-kpi-card icono="check_circle" etiqueta="VIGENTES"   [valor]="kpis().vigentes"    variante="verde"  />
+    <app-kpi-card icono="schedule"     etiqueta="POR VENCER" [valor]="kpis().porVencer"   variante="ambar"  />
+    <app-kpi-card icono="event_busy"   etiqueta="VENCIDOS"   [valor]="kpis().vencidos"    variante="rojo"   />
+    <app-kpi-card icono="upload_file"  etiqueta="SIN CARGAR" [valor]="kpis().noCargados"  variante="morado" />
+  </app-kpi-grid>
 
   @if (cargando()) {
     <div class="ficha-loading">
