@@ -1,6 +1,4 @@
 // Nota: `.maestro-page`, `.btn-nuevo`, `.btn-accion` viven en `styles.scss`.
-// `.modal-footer` llega por ::ng-deep desde modal.component.scss.
-// `.modal-desc` y `.modal-footer__acciones` son locales (el proyecto las replica por modal).
 
 .modal-desc {
   font-size: 13px;
@@ -12,49 +10,6 @@
 .modal-footer__acciones {
   display: flex;
   gap: 10px;
-}
-
-// ── KPI grid ────────────────────────────────────────────────────────────────
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 12px;
-  margin: 0 0 16px;
-
-  @media (max-width: 900px) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
-  background: #F8FAFC;
-  border: 1px solid #E2E8F0;
-  border-radius: 10px;
-
-  &__label {
-    font-size: 11px;
-    color: #64748B;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    font-weight: 600;
-  }
-
-  &__valor {
-    font-size: 22px;
-    color: #0F172A;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  &--total    { background: #F1F5F9; }
-  &--personal { background: #EFF6FF; border-color: #BFDBFE; .kpi__valor { color: #1D4ED8; } }
-  &--proyecto { background: #ECFDF5; border-color: #A7F3D0; .kpi__valor { color: #047857; } }
-  &--empresa  { background: #FFFBEB; border-color: #FDE68A; .kpi__valor { color: #B45309; } }
-  &--activos  { background: #F0FDFA; border-color: #99F6E4; .kpi__valor { color: #0F766E; } }
 }
 
 // ── Columnas tabla ──────────────────────────────────────────────────────────

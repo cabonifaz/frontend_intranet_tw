@@ -1,52 +1,36 @@
-<div class="maestro-page">
+<div class="pagina">
 
-  <app-breadcrumb [items]="breadcrumb" />
-
-  <app-page-header
-    icono="verified"
-    titulo="Homologaciones de Proyecto"
-    subtitulo="HU-67 · Vigencias por cliente × servicio que saltean los requisitos de proyecto"
-  >
-    <button class="btn-nuevo" type="button" (click)="nueva()">
-      <span class="material-symbols-outlined">add</span>
-      Nueva homologación
-    </button>
-  </app-page-header>
+  <app-header-bandeja
+    [breadcrumb]="breadcrumb"
+    titulo="SSOMA / Homologaciones de Proyecto"
+    subtitulo="Vigencias por cliente × servicio que saltean los requisitos de proyecto"
+    textoBoton="+ Nueva homologación"
+    (clicBoton)="nueva()" />
 
   <app-ssoma-tabs-nav />
 
-  <!-- KPIs -->
-  <div class="kpi-grid">
-    <div class="kpi kpi--total">
-      <span class="kpi__label">Total</span>
-      <span class="kpi__valor">{{ kpis().total }}</span>
-    </div>
-    <div class="kpi kpi--vigentes">
-      <span class="kpi__label">Vigentes</span>
-      <span class="kpi__valor">{{ kpis().vigentes }}</span>
-    </div>
-    <div class="kpi kpi--por-vencer">
-      <span class="kpi__label">Por vencer</span>
-      <span class="kpi__valor">{{ kpis().porVencer }}</span>
-    </div>
-    <div class="kpi kpi--vencidas">
-      <span class="kpi__label">Vencidas</span>
-      <span class="kpi__valor">{{ kpis().vencidas }}</span>
-    </div>
-  </div>
+  <app-kpi-grid [columnas]="4">
+    <app-kpi-card icono="verified"     etiqueta="TOTAL"      [valor]="kpis().total"     variante="azul"  />
+    <app-kpi-card icono="check_circle" etiqueta="VIGENTES"   [valor]="kpis().vigentes"  variante="verde" />
+    <app-kpi-card icono="schedule"     etiqueta="POR VENCER" [valor]="kpis().porVencer" variante="ambar" />
+    <app-kpi-card icono="event_busy"   etiqueta="VENCIDAS"   [valor]="kpis().vencidas"  variante="rojo"  />
+  </app-kpi-grid>
 
-  <app-filtros-bar
-    [busqueda]="busqueda()"
-    (busquedaChange)="busqueda.set($event)"
-    placeholder="Buscar por cliente o tipo de servicio…"
-    (buscar)="cargar()"
-  >
-    <select [ngModel]="estadoFiltro()" (ngModelChange)="estadoFiltro.set($event)">
-      @for (opt of estadoOpciones; track opt.value) {
-        <option [value]="opt.value">{{ opt.label }}</option>
-      }
-    </select>
-  </app-filtros-bar>
+  <app-barra-filtros-bandeja
+    [cantidadActivos]="estadoFiltro() ? 1 : 0"
+    [(busqueda)]="busqueda"
+    placeholder="Buscar por cliente o tipo de servicio..."
+    (aplicar)="cargar()"
+    (limpiar)="limpiarFiltros()">
+    <div class="col-full">
+      <label>ESTADO</label>
+      <select [ngModel]="estadoFiltro()" (ngModelChange)="estadoFiltro.set($event)">
+        @for (opt of estadoOpciones; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+  </app-barra-filtros-bandeja>
 
   @if (cargando()) {
     <div class="hom-loading">

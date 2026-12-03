@@ -3,34 +3,41 @@
   <app-breadcrumb [items]="breadcrumb()" />
 
   @if (cargando()) {
-    <app-page-header icono="assignment_turned_in" titulo="Cargando…" subtitulo="HU-49" />
+    <app-hero-header
+      icono="assignment_turned_in"
+      titulo="Cargando ficha SSOMA…"
+      descripcion="Obteniendo requisitos, técnicos habilitados y timeline" />
     <div class="ficha-loading">
       <span class="material-symbols-outlined spin">progress_activity</span>
       Cargando ficha SSOMA…
     </div>
   } @else if (error() || !ficha()) {
-    <app-page-header icono="assignment_turned_in" titulo="Ficha SSOMA" subtitulo="HU-49" />
+    <app-hero-header
+      icono="assignment_turned_in"
+      titulo="Ficha SSOMA"
+      descripcion="No se pudo cargar la información de la orden" />
     <div class="modal-error">
       <span class="material-symbols-outlined">error</span>
       {{ error() || 'No se pudo cargar la ficha.' }}
     </div>
   } @else if (ficha(); as f) {
-    <app-page-header
-      icono="assignment_turned_in"
-      [titulo]="f.cabecera.numero + ' · ' + f.cabecera.tipo"
-      [subtitulo]="f.cabecera.razonSocial + (f.cabecera.tipoServicio ? ' · ' + f.cabecera.tipoServicio : '')"
-    >
+    <app-hero-header
+      [icono]="f.cabecera.tipo === 'OM' ? 'workspace_premium' : 'build'"
+      titulo="Ficha SSOMA"
+      [descripcion]="f.cabecera.razonSocial + (f.cabecera.tipoServicio ? ' · ' + f.cabecera.tipoServicio : '')"
+      [codigoFicha]="f.cabecera.numero"
+      [badgeTexto]="f.cabecera.estadoSsoma ? labelEstadoSsoma(f.cabecera.estadoSsoma) : 'Sin registro SSOMA'"
+      [badgeVariant]="badgeVariantEstado(f.cabecera.estadoSsoma)"
+      [mostrarBack]="false">
       <div class="header-acciones">
-        <button class="btn-accion-secundario" type="button" (click)="volver()">
-          <span class="material-symbols-outlined">arrow_back</span>
+        <app-button variant="ghost" icono="arrow_back" (clic)="volver()">
           Volver a la bandeja
-        </button>
-        <button class="btn-accion-secundario" type="button" (click)="abrirTimeline()">
-          <span class="material-symbols-outlined">timeline</span>
+        </app-button>
+        <app-button variant="ghost" icono="timeline" (clic)="abrirTimeline()">
           Historial
-        </button>
+        </app-button>
       </div>
-    </app-page-header>
+    </app-hero-header>
 
     <!-- Cabecera de estado -->
     <div class="estado-card estado-card--{{ f.cabecera.estadoSsoma }}">
@@ -74,7 +81,7 @@
         <span class="material-symbols-outlined">warning</span>
         <div>
           El cliente <strong>no tiene configurada la matriz</strong> para “{{ f.cabecera.tipoServicio }}”.
-          Pide a Comercial que configure la celda (HU-47).
+          Pide a Comercial que configure la celda en la Matriz SSOMA.
         </div>
       </div>
     }
@@ -136,10 +143,10 @@
           </div>
         </div>
         <div class="envio-card__acciones">
-          <app-button variant="success" icono="check_circle" (clic)="abrirRespuesta('aceptacion')">
+          <app-button variant="primary" icono="check_circle" (clic)="abrirRespuesta('aceptacion')">
             Registrar aceptación
           </app-button>
-          <app-button variant="warning" icono="feedback" (clic)="abrirRespuesta('observacion')">
+          <app-button variant="secondary" icono="feedback" (clic)="abrirRespuesta('observacion')">
             Registrar observación
           </app-button>
           <app-button variant="danger-ghost" icono="unpublished" (clic)="abrirCancelar()">
@@ -220,7 +227,7 @@
     <!-- Acciones principales -->
     <div class="acciones-principales">
       @if (puedeExcepcion()) {
-        <app-button variant="warning" icono="gavel" (clic)="abrirExcepcion()">
+        <app-button variant="primary" icono="gavel" (clic)="abrirExcepcion()">
           Autorizar excepción
         </app-button>
         <!-- HU-49 · Botón "Habilitar OS" informativo: la habilitación es automática

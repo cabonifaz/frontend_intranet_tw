@@ -1,6 +1,5 @@
 export const environment = {
   production: true,
-  apiUrl: '',  // Railway URL — configurar en deployment
-  // En producción NUNCA usar mocks.
+  apiUrl: 'API_URL_PLACEHOLDER',
   usarMocks: false,
 };

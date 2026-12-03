@@ -2,7 +2,7 @@
   titulo="Autorizar excepción SSOMA"
   ancho="lg"
   icono="gavel"
-  iconoColor="ambar"
+  iconoColor="azul"
   [subtitulo]="numeroOs()"
   (cerrar)="cerrar()"
 >
@@ -74,7 +74,7 @@
     <div class="modal-footer__acciones">
       <app-button variant="ghost" (clic)="cerrar()">Cancelar</app-button>
       <app-button
-        variant="warning"
+        variant="primary"
         icono="gavel"
         [disabled]="!puedeAutorizar()"
         [cargando]="guardando()"

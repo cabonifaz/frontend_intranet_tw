@@ -59,7 +59,7 @@ export class SidebarComponent {
         { etiqueta: 'Expedientes Digitales', ruta: '/crm/expedientes-digitales' },
         // M10 SSOMA — configuración a cargo de Comercial (HU-46 + HU-47)
         { etiqueta: 'Catálogo Requisitos SSOMA', ruta: '/crm/ssoma/catalogo-requisitos' },
-        { etiqueta: 'Matriz SSOMA (Cliente × Servicio)', ruta: '/crm/ssoma/matriz' },
+        { etiqueta: 'Matriz SSOMA', ruta: '/crm/ssoma/matriz' },
       ],
     },
     {

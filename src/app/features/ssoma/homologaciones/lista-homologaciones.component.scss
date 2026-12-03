@@ -1,40 +1,17 @@
-// `.maestro-page` y `.btn-nuevo` viven en styles.scss.
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+  background: #F8FAFC;
+  min-height: 100vh;
+}
 
 .modal-error {
   display: flex; align-items: center; gap: 8px;
   padding: 10px 14px; background: #FEF2F2; border: 1px solid #FECACA;
   border-radius: 8px; font-size: 12px; color: #DC2626;
   .material-symbols-outlined { font-size: 16px; }
-}
-
-// ── KPIs ────────────────────────────────────────────────────────────────
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin: 0 0 16px;
-  @media (max-width: 800px) { grid-template-columns: repeat(2, 1fr); }
-}
-
-.kpi {
-  display: flex; flex-direction: column; gap: 4px;
-  padding: 14px 16px; background: #F8FAFC;
-  border: 1px solid #E2E8F0; border-radius: 10px;
-
-  &__label {
-    font-size: 11px; color: #64748B; text-transform: uppercase;
-    letter-spacing: 0.4px; font-weight: 600;
-  }
-
-  &__valor {
-    font-size: 22px; color: #0F172A; font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  &--total      { background: #F1F5F9; }
-  &--vigentes   { background: #ECFDF5; border-color: #A7F3D0; .kpi__valor { color: #047857; } }
-  &--por-vencer { background: #FEF3C7; border-color: #FDE68A; .kpi__valor { color: #B45309; } }
-  &--vencidas   { background: #FEE2E2; border-color: #FECACA; .kpi__valor { color: #DC2626; } }
 }
 
 // ── Loading / vacío ────────────────────────────────────────────────────

@@ -9,9 +9,10 @@ import {
   TecnicoListaItem,
   labelEstadoGlobalTecnico,
 } from '../../../core/models/ssoma.model';
-import { BreadcrumbComponent } from '../../../shared/ui/breadcrumb/breadcrumb.component';
-import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
-import { FiltrosBarComponent } from '../../../shared/ui/filtros-bar/filtros-bar.component';
+import { HeaderBandejaComponent } from '../../../shared/ui/header-bandeja/header-bandeja.component';
+import { KpiGridComponent } from '../../../shared/ui/kpi-grid/kpi-grid.component';
+import { KpiCardComponent } from '../../../shared/ui/kpi-card/kpi-card.component';
+import { BarraFiltrosBandejaComponent } from '../../../shared/ui/barra-filtros-bandeja/barra-filtros-bandeja.component';
 import { TablaPaginadaComponent } from '../../../shared/ui/tabla-paginada/tabla-paginada.component';
 import { breadcrumbSsoma } from '../../../core/constants/breadcrumbs';
 import { SsomaTabsNavComponent } from '../shared/ssoma-tabs-nav/ssoma-tabs-nav.component';
@@ -29,9 +30,10 @@ const POR_PAGINA = 10;
   imports: [
     FormsModule,
     DatePipe,
-    BreadcrumbComponent,
-    PageHeaderComponent,
-    FiltrosBarComponent,
+    HeaderBandejaComponent,
+    KpiGridComponent,
+    KpiCardComponent,
+    BarraFiltrosBandejaComponent,
     TablaPaginadaComponent,
     SsomaTabsNavComponent,
   ],
@@ -41,6 +43,20 @@ const POR_PAGINA = 10;
 export class ListaExpedientesTecnicoComponent implements OnInit {
   private readonly ssomaSvc = inject(SsomaService);
   private readonly router   = inject(Router);
+
+  formatearArea(area: string | null | undefined): string {
+    if (!area) return '—';
+    const map: Record<string, string> = {
+      servicio_tecnico: 'Servicio Técnico',
+      metrologia:       'Metrología',
+      operaciones:      'Operaciones',
+      ssoma:            'SSOMA',
+      contabilidad:     'Contabilidad',
+      comercial:        'Comercial',
+      administracion:   'Administración',
+    };
+    return map[area] ?? area.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  }
 
   readonly breadcrumb = breadcrumbSsoma('Expedientes de Técnicos');
 
@@ -107,6 +123,12 @@ export class ListaExpedientesTecnicoComponent implements OnInit {
 
   onFiltroCambio(): void {
     this.pagina.set(1);
+  }
+
+  limpiarFiltros(): void {
+    this.estadoFiltro.set('');
+    this.busqueda.set('');
+    this.onFiltroCambio();
   }
 
   onPaginar(p: number): void {

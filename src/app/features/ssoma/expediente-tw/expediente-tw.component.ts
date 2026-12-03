@@ -3,8 +3,9 @@ import { DatePipe } from '@angular/common';
 import { SsomaService } from '../../../core/services/ssoma.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { DocExpediente, labelEstadoDoc } from '../../../core/models/ssoma.model';
-import { BreadcrumbComponent } from '../../../shared/ui/breadcrumb/breadcrumb.component';
-import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
+import { HeaderBandejaComponent } from '../../../shared/ui/header-bandeja/header-bandeja.component';
+import { KpiGridComponent } from '../../../shared/ui/kpi-grid/kpi-grid.component';
+import { KpiCardComponent } from '../../../shared/ui/kpi-card/kpi-card.component';
 import { breadcrumbSsoma } from '../../../core/constants/breadcrumbs';
 import { ModalSubirDocTwComponent } from './modal-subir-doc-tw/modal-subir-doc-tw.component';
 import { ModalHistorialDocTwComponent } from './modal-historial-doc-tw/modal-historial-doc-tw.component';
@@ -22,8 +23,9 @@ import { SsomaTabsNavComponent } from '../shared/ssoma-tabs-nav/ssoma-tabs-nav.c
   selector: 'app-expediente-tw',
   imports: [
     DatePipe,
-    BreadcrumbComponent,
-    PageHeaderComponent,
+    HeaderBandejaComponent,
+    KpiGridComponent,
+    KpiCardComponent,
     ModalSubirDocTwComponent,
     ModalHistorialDocTwComponent,
     ModalImpactoDocTwComponent,

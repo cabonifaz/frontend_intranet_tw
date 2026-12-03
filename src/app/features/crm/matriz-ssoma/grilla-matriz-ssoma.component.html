@@ -4,8 +4,8 @@
 
   <app-page-header
     icono="grid_view"
-    titulo="Matriz Cliente × Servicio (SSOMA)"
-    subtitulo="HU-47 · Qué requisitos exige cada cliente para cada tipo de servicio"
+    titulo="Matriz Cliente / Servicio"
+    subtitulo="Qué requisitos exige cada cliente para cada tipo de servicio"
   >
     <div class="header-acciones">
       <button class="btn-accion-secundario" type="button" (click)="abrirSinConfig()">
@@ -18,30 +18,6 @@
       </button>
     </div>
   </app-page-header>
-
-  <!-- KPIs -->
-  <div class="kpi-grid">
-    <div class="kpi kpi--clientes">
-      <span class="kpi__label">Clientes</span>
-      <span class="kpi__valor">{{ kpis().clientes }}</span>
-    </div>
-    <div class="kpi kpi--servicios">
-      <span class="kpi__label">Tipos de servicio</span>
-      <span class="kpi__valor">{{ kpis().tiposServicio }}</span>
-    </div>
-    <div class="kpi kpi--celdas">
-      <span class="kpi__label">Celdas configuradas</span>
-      <span class="kpi__valor">{{ kpis().celdasConfiguradas }} / {{ kpis().celdasPosibles }}</span>
-    </div>
-    <div class="kpi kpi--completos">
-      <span class="kpi__label">Clientes completos</span>
-      <span class="kpi__valor">{{ kpis().clientesCompletos }}</span>
-    </div>
-    <div class="kpi kpi--sin-nada">
-      <span class="kpi__label">Sin configurar</span>
-      <span class="kpi__valor">{{ kpis().clientesSinNada }}</span>
-    </div>
-  </div>
 
   <app-filtros-bar
     [busqueda]="busqueda()"

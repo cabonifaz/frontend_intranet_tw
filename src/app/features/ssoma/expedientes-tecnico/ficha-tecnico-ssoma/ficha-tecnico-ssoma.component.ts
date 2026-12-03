@@ -10,7 +10,7 @@ import {
   labelEstadoDoc,
 } from '../../../../core/models/ssoma.model';
 import { BreadcrumbComponent } from '../../../../shared/ui/breadcrumb/breadcrumb.component';
-import { PageHeaderComponent } from '../../../../shared/ui/page-header/page-header.component';
+import { HeroHeaderComponent } from '../../../../shared/ui/hero-header/hero-header.component';
 import { breadcrumbSsoma } from '../../../../core/constants/breadcrumbs';
 import { ModalSubirDocTecnicoComponent } from './modal-subir-doc-tecnico/modal-subir-doc-tecnico.component';
 import { ModalHistorialDocTecnicoComponent } from './modal-historial-doc-tecnico/modal-historial-doc-tecnico.component';
@@ -40,7 +40,7 @@ interface EventoHistorialTec {
   imports: [
     DatePipe,
     BreadcrumbComponent,
-    PageHeaderComponent,
+    HeroHeaderComponent,
     ModalSubirDocTecnicoComponent,
     ModalHistorialDocTecnicoComponent,
   ],
@@ -168,6 +168,21 @@ export class FichaTecnicoSsomaComponent implements OnInit {
     if (t === 'reemplazo') return 'azul';
     if (t === 'observacion') return 'rojo';
     return 'gris';
+  }
+
+  /** Convierte el valor snake_case del área en una etiqueta legible. */
+  formatearArea(area: string | null | undefined): string {
+    if (!area) return '—';
+    const map: Record<string, string> = {
+      servicio_tecnico: 'Servicio Técnico',
+      metrologia:       'Metrología',
+      operaciones:      'Operaciones',
+      ssoma:            'SSOMA',
+      contabilidad:     'Contabilidad',
+      comercial:        'Comercial',
+      administracion:   'Administración',
+    };
+    return map[area] ?? area.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
   }
 
   private iniciales(nombre: string | null | undefined): string {

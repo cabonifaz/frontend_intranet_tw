@@ -5,7 +5,7 @@
   <app-page-header
     icono="fact_check"
     titulo="Catálogo de Requisitos SSOMA"
-    subtitulo="HU-46 · Requisitos (Personal / Proyecto / Empresa) que pueden exigirse en un servicio"
+    subtitulo="Requisitos (Personal / Proyecto / Empresa) que pueden exigirse en un servicio"
   >
     <button class="btn-nuevo" type="button" (click)="nuevo()">
       <span class="material-symbols-outlined">add</span>
@@ -40,30 +40,6 @@
       <span class="material-symbols-outlined">request_quote</span>
       Área Contabilidad
     </button>
-  </div>
-
-  <!-- KPIs -->
-  <div class="kpi-grid">
-    <div class="kpi kpi--total">
-      <span class="kpi__label">Total</span>
-      <span class="kpi__valor">{{ kpis().total }}</span>
-    </div>
-    <div class="kpi kpi--personal">
-      <span class="kpi__label">Personal</span>
-      <span class="kpi__valor">{{ kpis().personal }}</span>
-    </div>
-    <div class="kpi kpi--proyecto">
-      <span class="kpi__label">Proyecto</span>
-      <span class="kpi__valor">{{ kpis().proyecto }}</span>
-    </div>
-    <div class="kpi kpi--empresa">
-      <span class="kpi__label">Empresa</span>
-      <span class="kpi__valor">{{ kpis().empresa }}</span>
-    </div>
-    <div class="kpi kpi--activos">
-      <span class="kpi__label">Activos</span>
-      <span class="kpi__valor">{{ kpis().activos }}</span>
-    </div>
   </div>
 
   <app-filtros-bar

@@ -1,39 +1,10 @@
-// `.maestro-page`, `.btn-nuevo`, `.btn-accion` viven en styles.scss.
-
-// ── KPIs ────────────────────────────────────────────────────────────────
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 12px;
-  margin: 0 0 16px;
-
-  @media (max-width: 1000px) { grid-template-columns: repeat(2, 1fr); }
-}
-
-.kpi {
+.pagina {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
+  gap: 24px;
+  padding: 24px;
   background: #F8FAFC;
-  border: 1px solid #E2E8F0;
-  border-radius: 10px;
-
-  &__label {
-    font-size: 11px; color: #64748B; text-transform: uppercase;
-    letter-spacing: 0.4px; font-weight: 600;
-  }
-
-  &__valor {
-    font-size: 22px; color: #0F172A; font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  &--total    { background: #F1F5F9; }
-  &--vencidos { background: #FEE2E2; border-color: #FECACA; .kpi__valor { color: #DC2626; } }
-  &--hoy      { background: #FEF3C7; border-color: #FDE68A; .kpi__valor { color: #B45309; } }
-  &--semana   { background: #FFFBEB; border-color: #FDE68A; .kpi__valor { color: #D97706; } }
-  &--mes      { background: #EFF6FF; border-color: #BFDBFE; .kpi__valor { color: #1D4ED8; } }
+  min-height: 100vh;
 }
 
 // ── Tabla ───────────────────────────────────────────────────────────────

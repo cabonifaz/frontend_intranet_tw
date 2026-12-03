@@ -1,47 +1,34 @@
-<div class="maestro-page">
+<div class="pagina">
 
-  <app-breadcrumb [items]="breadcrumb" />
-
-  <app-page-header
-    icono="badge"
-    titulo="Expedientes de Técnicos"
-    subtitulo="HU-50 · Gestión de documentos personales (SSOMA + Contabilidad) por técnico"
-  />
+  <app-header-bandeja
+    [breadcrumb]="breadcrumb"
+    titulo="SSOMA / Expedientes de Técnicos"
+    subtitulo="Gestión de documentos personales (SSOMA + Contabilidad) por técnico" />
 
   <app-ssoma-tabs-nav />
 
-  <!-- KPIs -->
-  <div class="kpi-grid">
-    <div class="kpi kpi--total">
-      <span class="kpi__label">Total técnicos</span>
-      <span class="kpi__valor">{{ kpis().total }}</span>
-    </div>
-    <div class="kpi kpi--completos">
-      <span class="kpi__label">Completos</span>
-      <span class="kpi__valor">{{ kpis().completos }}</span>
-    </div>
-    <div class="kpi kpi--por-vencer">
-      <span class="kpi__label">Por vencer</span>
-      <span class="kpi__valor">{{ kpis().porVencer }}</span>
-    </div>
-    <div class="kpi kpi--incompletos">
-      <span class="kpi__label">Incompletos</span>
-      <span class="kpi__valor">{{ kpis().incompletos }}</span>
-    </div>
-  </div>
+  <app-kpi-grid [columnas]="4">
+    <app-kpi-card icono="groups"       etiqueta="TOTAL TÉCNICOS" [valor]="kpis().total"       variante="azul"  />
+    <app-kpi-card icono="check_circle" etiqueta="COMPLETOS"      [valor]="kpis().completos"   variante="verde" />
+    <app-kpi-card icono="schedule"     etiqueta="POR VENCER"     [valor]="kpis().porVencer"   variante="ambar" />
+    <app-kpi-card icono="error"        etiqueta="INCOMPLETOS"    [valor]="kpis().incompletos" variante="rojo"  />
+  </app-kpi-grid>
 
-  <app-filtros-bar
-    [busqueda]="busqueda()"
-    (busquedaChange)="busqueda.set($event)"
-    placeholder="Buscar por nombre, DNI o cargo…"
-    (buscar)="onFiltroCambio()"
-  >
-    <select [ngModel]="estadoFiltro()" (ngModelChange)="estadoFiltro.set($event); onFiltroCambio()">
-      @for (opt of estadoOpciones; track opt.value) {
-        <option [value]="opt.value">{{ opt.label }}</option>
-      }
-    </select>
-  </app-filtros-bar>
+  <app-barra-filtros-bandeja
+    [cantidadActivos]="estadoFiltro() ? 1 : 0"
+    [(busqueda)]="busqueda"
+    placeholder="Buscar por nombre, DNI o cargo..."
+    (aplicar)="onFiltroCambio()"
+    (limpiar)="limpiarFiltros()">
+    <div class="col-full">
+      <label>ESTADO</label>
+      <select [ngModel]="estadoFiltro()" (ngModelChange)="estadoFiltro.set($event)">
+        @for (opt of estadoOpciones; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+  </app-barra-filtros-bandeja>
 
   <app-tabla-paginada
     [cargando]="cargando()"
@@ -74,7 +61,7 @@
             <div class="td-tecnico__nombre">{{ t.nombre }}</div>
             <div class="td-tecnico__meta">
               @if (t.numeroDocumento) { <span>DNI {{ t.numeroDocumento }}</span> }
-              @if (t.area) { <span class="sep">·</span><span>{{ t.area }}</span> }
+              @if (t.area) { <span class="sep">·</span><span>{{ formatearArea(t.area) }}</span> }
             </div>
           </td>
           <td class="td-cargo">{{ t.cargo || '—' }}</td>
