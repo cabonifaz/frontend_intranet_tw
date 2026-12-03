@@ -15,6 +15,7 @@ import { FiltrosBarComponent } from '../../../shared/ui/filtros-bar/filtros-bar.
 import { breadcrumbSsoma } from '../../../core/constants/breadcrumbs';
 import { ModalHomologacionComponent } from './modal-homologacion/modal-homologacion.component';
 import { ModalHistorialHomologacionComponent } from './modal-historial-homologacion/modal-historial-homologacion.component';
+import { SsomaTabsNavComponent } from '../shared/ssoma-tabs-nav/ssoma-tabs-nav.component';
 
 /**
  * HU-67 — Homologación de Proyecto (Usuario SSOMA).
@@ -33,6 +34,7 @@ import { ModalHistorialHomologacionComponent } from './modal-historial-homologac
     FiltrosBarComponent,
     ModalHomologacionComponent,
     ModalHistorialHomologacionComponent,
+    SsomaTabsNavComponent,
   ],
   templateUrl: './lista-homologaciones.component.html',
   styleUrl: './lista-homologaciones.component.scss',

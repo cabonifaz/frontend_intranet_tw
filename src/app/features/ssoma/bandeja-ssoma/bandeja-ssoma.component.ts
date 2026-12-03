@@ -1,7 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
-import { Router } from '@angular/router';
 import { SsomaService } from '../../../core/services/ssoma.service';
 import {
   ALERTA_BANDEJA_FILTRO,
@@ -17,6 +16,8 @@ import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.
 import { FiltrosBarComponent } from '../../../shared/ui/filtros-bar/filtros-bar.component';
 import { TablaPaginadaComponent } from '../../../shared/ui/tabla-paginada/tabla-paginada.component';
 import { breadcrumbSsoma } from '../../../core/constants/breadcrumbs';
+import { ModalDetalleOsSsomaComponent } from './modal-detalle-os-ssoma/modal-detalle-os-ssoma.component';
+import { SsomaTabsNavComponent } from '../shared/ssoma-tabs-nav/ssoma-tabs-nav.component';
 
 const KPI_VACIOS: KpisBandejaSsoma = {
   total: 0, pendienteSsoma: 0, habilitadaSsoma: 0, habilitadaConExcepcion: 0,
@@ -29,7 +30,8 @@ const KPI_VACIOS: KpisBandejaSsoma = {
  *
  * Centro de trabajo del usuario SSOMA: todas las OS/OM emitidas con su estado SSOMA,
  * las 3 secciones (Personal/Proyecto/Empresa), homologación, usuario asignado y días
- * en el estado actual. Click → ficha SSOMA (HU-49).
+ * en el estado actual. Click en fila → Modal Detalle (read-only, HU-48); de ahí el
+ * botón "Gestionar en Ficha SSOMA →" abre la ficha editable (HU-49).
  */
 @Component({
   selector: 'app-bandeja-ssoma',
@@ -40,13 +42,16 @@ const KPI_VACIOS: KpisBandejaSsoma = {
     PageHeaderComponent,
     FiltrosBarComponent,
     TablaPaginadaComponent,
+    ModalDetalleOsSsomaComponent,
+    SsomaTabsNavComponent,
   ],
   templateUrl: './bandeja-ssoma.component.html',
   styleUrl: './bandeja-ssoma.component.scss',
 })
 export class BandejaSsomaComponent implements OnInit {
   private readonly ssomaSvc = inject(SsomaService);
-  private readonly router   = inject(Router);
+
+  readonly modalIdOs = signal<number | null>(null);
 
   readonly breadcrumb = breadcrumbSsoma('Bandeja');
 
@@ -58,6 +63,15 @@ export class BandejaSsomaComponent implements OnInit {
   readonly kpis     = signal<KpisBandejaSsoma>(KPI_VACIOS);
   readonly filas    = signal<BandejaSsomaFila[]>([]);
   readonly total    = signal(0);
+
+  /** HU-48 · KPIs de vencimientos para la bandeja (llamada paralela a /vencimientos). */
+  readonly docsPorVencer = signal(0);
+  readonly docsVencidos  = signal(0);
+
+  /** En proceso = habilitadas + con excepción + enviadas (todo lo que no es pendiente ni aceptado). */
+  readonly enProceso = computed(() =>
+    this.kpis().habilitadaSsoma + this.kpis().habilitadaConExcepcion + this.kpis().enviadaCliente
+  );
 
   readonly busqueda     = signal('');
   readonly estadoFiltro = signal<'' | EstadoSsoma>('');
@@ -71,6 +85,18 @@ export class BandejaSsomaComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
+    this.cargarKpisVencimientos();
+  }
+
+  /** Llamada paralela para los KPIs "Docs por vencer" y "Docs vencidos". */
+  private async cargarKpisVencimientos(): Promise<void> {
+    try {
+      const r = await this.ssomaSvc.obtenerVencimientos();
+      this.docsPorVencer.set(r.resumen.proximosDias);
+      this.docsVencidos.set(r.resumen.vencidos);
+    } catch {
+      // Silencioso: si falla, los KPIs se quedan en 0 y no rompe la bandeja.
+    }
   }
 
   async cargar(resetPagina = false): Promise<void> {
@@ -101,7 +127,24 @@ export class BandejaSsomaComponent implements OnInit {
     this.cargar();
   }
 
-  irAFicha(fila: BandejaSsomaFila): void {
-    this.router.navigate(['/ssoma/ficha', fila.idOs]);
+  /** HU-48 — Click en fila abre el modal detalle (read-only). La ficha se abre
+   *  desde el botón "Gestionar en Ficha SSOMA →" del footer del modal. */
+  abrirDetalle(fila: BandejaSsomaFila): void {
+    this.modalIdOs.set(fila.idOs);
+  }
+
+  /** HU-48 — Bloques faltantes (aproximación hasta que el back mande el contador
+   *  de requisitos faltantes exactos). Máximo 3: Personal / Proyecto / Empresa. */
+  bloquesFaltantes(fila: BandejaSsomaFila): number {
+    if (fila.sinMatriz) return 0;
+    let n = 0;
+    if (!fila.personalOk) n++;
+    if (!fila.proyectoOk) n++;
+    if (!fila.empresaOk)  n++;
+    return n;
+  }
+
+  cerrarDetalle(): void {
+    this.modalIdOs.set(null);
   }
 }

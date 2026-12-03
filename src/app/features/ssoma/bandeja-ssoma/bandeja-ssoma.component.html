@@ -8,31 +8,33 @@
     subtitulo="HU-48 · OS/OM emitidas con su validación de requisitos cliente × servicio"
   />
 
-  <!-- KPIs -->
+  <app-ssoma-tabs-nav />
+
+  <!-- HU-48 · KPIs según prototipo -->
   <div class="kpi-grid">
-    <div class="kpi kpi--total">
-      <span class="kpi__label">Total</span>
-      <span class="kpi__valor">{{ kpis().total }}</span>
-    </div>
     <div class="kpi kpi--pendiente">
-      <span class="kpi__label">Pendiente SSOMA</span>
+      <span class="kpi__label">Pendientes de habilitar</span>
       <span class="kpi__valor">{{ kpis().pendienteSsoma }}</span>
     </div>
     <div class="kpi kpi--habilitada">
-      <span class="kpi__label">Habilitada SSOMA</span>
+      <span class="kpi__label">En proceso</span>
+      <span class="kpi__valor">{{ enProceso() }}</span>
+    </div>
+    <div class="kpi kpi--habilitadas-hoy">
+      <span class="kpi__label">Habilitadas</span>
       <span class="kpi__valor">{{ kpis().habilitadaSsoma }}</span>
     </div>
     <div class="kpi kpi--excepcion">
       <span class="kpi__label">Con excepción</span>
       <span class="kpi__valor">{{ kpis().habilitadaConExcepcion }}</span>
     </div>
-    <div class="kpi kpi--enviada">
-      <span class="kpi__label">Enviada</span>
-      <span class="kpi__valor">{{ kpis().enviadaCliente }}</span>
+    <div class="kpi kpi--por-vencer">
+      <span class="kpi__label">Docs por vencer</span>
+      <span class="kpi__valor">{{ docsPorVencer() }}</span>
     </div>
-    <div class="kpi kpi--aceptada">
-      <span class="kpi__label">Aceptada</span>
-      <span class="kpi__valor">{{ kpis().aceptadaCliente }}</span>
+    <div class="kpi kpi--vencidos">
+      <span class="kpi__label">Docs vencidos</span>
+      <span class="kpi__valor">{{ docsVencidos() }}</span>
     </div>
   </div>
 
@@ -96,6 +98,7 @@
         <th>CLIENTE</th>
         <th>SERVICIO</th>
         <th class="th-centro">P / Py / E</th>
+        <th class="th-centro">FALTANTES</th>
         <th class="th-centro">TÉCNICOS</th>
         <th>ASIGNADO</th>
         <th class="th-centro">DÍAS</th>
@@ -104,7 +107,7 @@
     </thead>
     <tbody>
       @for (fila of filas(); track fila.idOs) {
-        <tr class="tabla__fila" (click)="irAFicha(fila)">
+        <tr class="tabla__fila" (click)="abrirDetalle(fila)">
           <td class="td-numero">
             <span class="badge-tipo">{{ fila.tipo }}</span>
             {{ fila.numero }}
@@ -129,6 +132,18 @@
               @if (fila.conHomologacion) {
                 <span class="pill-homol" title="Cubierta por homologación">H</span>
               }
+            }
+          </td>
+          <!-- HU-48 · Contador de bloques faltantes. Aproximación hasta que el back
+               mande "requisitosFaltantes" (ver mensaje-back-ssoma-brechas.md). -->
+          <td class="td-centro">
+            @if (bloquesFaltantes(fila) === 0) {
+              <span class="pill-nova">—</span>
+            } @else {
+              <span class="pill-faltantes">
+                <span class="material-symbols-outlined">warning</span>
+                {{ bloquesFaltantes(fila) }}
+              </span>
             }
           </td>
           <td class="td-centro td-tecnicos">{{ fila.tecnicosHabilitados }}</td>
@@ -158,3 +173,7 @@
     </tbody>
   </app-tabla-paginada>
 </div>
+
+@if (modalIdOs(); as id) {
+  <app-modal-detalle-os-ssoma [idOs]="id" (cerrado)="cerrarDetalle()" />
+}
