@@ -380,6 +380,8 @@ export class FichaClienteComponent implements OnInit {
             distrito:        s.distrito,
             referencia:      s.referencia,
             direccionExacta: s.direccionExacta ?? '',
+            latitud:         s.latitud,
+            longitud:        s.longitud,
           }))
         );
       }
