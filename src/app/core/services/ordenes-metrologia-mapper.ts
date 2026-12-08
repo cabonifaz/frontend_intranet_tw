@@ -364,7 +364,7 @@ export function mapFichaApiToPreparacionNueva(dto: FichaOrdenMetrologiaApi): Pre
   return {
     numeroSugerido:          dto.numero,
     tipo,
-    tipoLabel:               tipo === 'OM' ? 'Orden de Metrología' : 'Orden de Metrología',
+    tipoLabel:               'Orden de Metrología',
     fechaEmision:            dto.fechaEmision,
     idCliente:               dto.idCliente,
     razonSocial:             dto.razonSocial,
@@ -639,7 +639,7 @@ export function mapDetalleBaseApi(dto: DetalleOrdenMetrologiaApi): DetalleOrdenM
     datosGenerales: {
       numero:               dto.numero,
       tipo,
-      tipoLabel:            tipo === 'OM' ? 'OM (Orden de Metrología)' : 'OM (Orden de Metrología)',
+      tipoLabel:            'OM (Orden de Metrología)',
       fechaEmision:         dto.fechaEmision,
       fechaProgramadaDesde: dto.fechaProgramadaDesde,
       fechaProgramadaHasta: dto.fechaProgramadaHasta,

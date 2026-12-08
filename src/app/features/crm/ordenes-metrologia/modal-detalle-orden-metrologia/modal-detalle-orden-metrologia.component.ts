@@ -64,9 +64,7 @@ export class ModalDetalleOrdenMetrologiaComponent {
   readonly cargandoTab = signal<TabInterno | null>(null);
 
   readonly tituloModal = computed(() => {
-    const d = this.detalle();
-    const nombreTipo = d?.tipo === 'OM' ? 'Orden de Metrología' : 'Orden de Metrología';
-    return d ? `Detalle de ${nombreTipo}` : 'Detalle de OM';
+    return this.detalle() ? 'Detalle de Orden de Metrología' : 'Detalle de OM';
   });
 
   /** Número del documento (OM-000001) pintado en azul al lado del título. */

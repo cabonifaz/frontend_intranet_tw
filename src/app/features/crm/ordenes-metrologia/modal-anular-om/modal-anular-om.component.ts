@@ -8,7 +8,7 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { ImpactoAnulacionOs, MotivoAnulacionOs } from '../../../../core/models/ordenes-metrologia.model';
 
 /**
- * HU-40 Fase C — Modal "Anular Orden de Metrología / Metrología".
+ * HU-40 Fase C — Modal "Anular Orden de Metrología".
  * Si la OM ya está PROGRAMADA, muestra el impacto (técnico, fecha, viáticos liberados).
  * El flujo real por rol/estado se maneja en la ficha; este modal recoge la justificación.
  */

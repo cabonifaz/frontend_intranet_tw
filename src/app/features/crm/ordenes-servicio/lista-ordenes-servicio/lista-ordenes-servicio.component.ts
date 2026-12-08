@@ -13,7 +13,6 @@ import {
   ItemBandejaOrdenServicio,
   OpcionFiltro,
   TarjetasOrdenesServicio,
-  TipoOrden,
 } from '../../../../core/models/ordenes-servicio.model';
 import { HeaderBandejaComponent } from '../../../../shared/ui/header-bandeja/header-bandeja.component';
 import { KpiCardComponent } from '../../../../shared/ui/kpi-card/kpi-card.component';
@@ -47,12 +46,6 @@ const ESTADOS: { codigo: EstadoGrupoOrdenServicio | ''; label: string }[] = [
   { codigo: 'en_ejecucion', label: 'En ejecución' },
   { codigo: 'finalizada',   label: 'Finalizadas' },
   { codigo: 'anulada',      label: 'Anuladas' },
-];
-
-const TIPOS: { codigo: TipoOrden | ''; label: string }[] = [
-  { codigo: '',   label: 'Todos' },
-  { codigo: 'OS', label: 'OS — Orden de Servicio' },
-  { codigo: 'OM', label: 'OM — Orden de Metrología' },
 ];
 
 const TARJETAS_VACIAS: TarjetasOrdenesServicio = {
@@ -89,7 +82,6 @@ export class ListaOrdenesServicioComponent implements OnInit, OnDestroy {
   readonly responsables = signal<OpcionFiltro[]>([]);
 
   readonly estadosTabs = ESTADOS;
-  readonly tiposTabs   = TIPOS;
 
   readonly pagina    = signal(1);
   readonly porPagina = signal(10);
@@ -97,7 +89,6 @@ export class ListaOrdenesServicioComponent implements OnInit, OnDestroy {
   // Filtros
   busqueda = '';
   estadoFiltro:        EstadoGrupoOrdenServicio | '' = '';
-  tipoFiltro:          TipoOrden | '' = '';
   idClienteFiltro:     number | '' = '';
   idResponsableFiltro: number | '' = '';
   fechaDesde: string = '';
@@ -108,7 +99,6 @@ export class ListaOrdenesServicioComponent implements OnInit, OnDestroy {
   readonly filtrosActivos = computed(() => {
     let n = 0;
     if (this.estadoFiltro)        n++;
-    if (this.tipoFiltro)          n++;
     if (this.idClienteFiltro)     n++;
     if (this.idResponsableFiltro) n++;
     if (this.fechaDesde)          n++;
@@ -148,7 +138,7 @@ export class ListaOrdenesServicioComponent implements OnInit, OnDestroy {
     return {
       busqueda:      this.busqueda || undefined,
       estado:        this.estadoFiltro || undefined,
-      tipo:          this.tipoFiltro   || undefined,
+      tipo:          'OS',
       idCliente:     this.idClienteFiltro     === '' ? null : Number(this.idClienteFiltro),
       idResponsable: this.idResponsableFiltro === '' ? null : Number(this.idResponsableFiltro),
       fechaDesde:    this.fechaDesde || null,
@@ -172,7 +162,6 @@ export class ListaOrdenesServicioComponent implements OnInit, OnDestroy {
   limpiarFiltros(): void {
     this.busqueda = '';
     this.estadoFiltro = '';
-    this.tipoFiltro = '';
     this.idClienteFiltro = '';
     this.idResponsableFiltro = '';
     this.fechaDesde = '';
