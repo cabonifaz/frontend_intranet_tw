@@ -190,6 +190,8 @@
               [variant]="idPrincipal() === t.idUsuario ? 'primary' : 'secondary'"
               tamano="md"
               [icono]="idPrincipal() === t.idUsuario ? 'check' : 'person_check'"
+              [disabled]="!esAsignableSsoma(t)"
+              [title]="esAsignableSsoma(t) ? '' : motivoBloqueoSsoma(t)"
               (clic)="seleccionarPrincipal(t.idUsuario)">
               Principal
             </app-button>
@@ -197,6 +199,8 @@
               [variant]="idsApoyo().includes(t.idUsuario) ? 'primary' : 'ghost'"
               tamano="md"
               [icono]="idsApoyo().includes(t.idUsuario) ? 'check' : 'group_add'"
+              [disabled]="!esAsignableSsoma(t) && !idsApoyo().includes(t.idUsuario)"
+              [title]="esAsignableSsoma(t) || idsApoyo().includes(t.idUsuario) ? '' : motivoBloqueoSsoma(t)"
               (clic)="toggleApoyo(t.idUsuario)">
               Apoyo
             </app-button>
