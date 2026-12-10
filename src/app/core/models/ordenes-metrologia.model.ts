@@ -605,6 +605,10 @@ export interface DetalleOrdenMetrologia {
   // Tab Certificado (solo OM)
   datosCertificado?: DatosCertificadoOm;
 
+  // #4484: tope de equipos para edición — mismo cálculo que en "nueva".
+  totalEquiposCotizados?: number;
+  equiposMaximos?:        number | null;
+
   // Footer
   ultimaActualizacion:    string;
   usuarioUltimaActualizacion: string;
