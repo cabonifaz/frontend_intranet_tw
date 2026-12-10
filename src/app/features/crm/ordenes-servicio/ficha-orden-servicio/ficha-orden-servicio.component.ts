@@ -94,7 +94,6 @@ export class FichaOrdenServicioComponent implements OnInit {
   );
 
   readonly esOs = computed(() => this.tipo() === 'OS');
-  readonly esOm = computed(() => this.tipo() === 'OM');
 
   readonly propuestaOrigen = computed<PropuestaOrigenOs | null>(() =>
     this.preparacion()?.propuestaOrigen ?? this.edicion()?.detalle.propuestaOrigen ?? null,
@@ -178,6 +177,19 @@ export class FichaOrdenServicioComponent implements OnInit {
   // Conceptos + equipos editables (HU-43)
   readonly conceptos = signal<ConceptoDetalleOs[]>([]);
   readonly equipos   = signal<EquipoDetalleOs[]>([]);
+
+  // #4484: tope de equipos — se puede reemplazar pero no superar lo cotizado.
+  readonly totalEquiposCotizados = computed<number | null>(() =>
+    this.preparacion()?.totalEquiposCotizados ?? null,
+  );
+  readonly equiposMaximos = computed<number | null>(() =>
+    this.preparacion()?.equiposMaximos ?? null,
+  );
+  readonly topeEquiposAlcanzado = computed(() => {
+    const max = this.equiposMaximos();
+    if (max == null) return false;
+    return this.equipos().length >= max;
+  });
 
   // Flags de modales
   readonly modalAgregarConceptoAbierto = signal(false);
@@ -333,7 +345,7 @@ export class FichaOrdenServicioComponent implements OnInit {
         observaciones:        this.observaciones().trim(),
         equipos,
         conceptos,
-        datosCertificado:     this.esOm() ? (this.datosCertificado() ?? undefined) : undefined,
+        datosCertificado:     this.datosCertificado() ?? undefined,
         emitir:               true,
       };
 

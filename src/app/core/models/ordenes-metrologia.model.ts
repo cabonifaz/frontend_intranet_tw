@@ -214,6 +214,10 @@ export interface PreparacionNuevaOs {
   osActivas?:            number;
   /** Regla A: equipos cotizados que todavía no están en una OM activa. */
   equiposPendientes?:    number;
+  /** #4484: total de equipos cotizados en la propuesta (0 = no cotizó equipos). */
+  totalEquiposCotizados?: number;
+  /** #4484: tope de equipos que admite esta orden (null = sin tope). */
+  equiposMaximos?:        number | null;
 }
 
 /**

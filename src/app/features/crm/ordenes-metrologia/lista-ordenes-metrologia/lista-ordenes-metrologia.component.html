@@ -45,15 +45,6 @@
     </div>
 
     <div class="col-full">
-      <label>TIPO</label>
-      <select [(ngModel)]="tipoFiltro">
-        @for (t of tiposTabs; track t.codigo) {
-          <option [value]="t.codigo">{{ t.label }}</option>
-        }
-      </select>
-    </div>
-
-    <div class="col-full">
       <label>CLIENTE</label>
       <select [(ngModel)]="idClienteFiltro">
         <option [ngValue]="''">Todos</option>

@@ -11,7 +11,6 @@ import {
   ItemBandejaOrdenMetrologia,
   OpcionFiltro,
   TarjetasOrdenesMetrologia,
-  TipoOrden,
 } from '../../../../core/models/ordenes-metrologia.model';
 import { HeaderBandejaComponent } from '../../../../shared/ui/header-bandeja/header-bandeja.component';
 import { KpiCardComponent } from '../../../../shared/ui/kpi-card/kpi-card.component';
@@ -47,12 +46,6 @@ const ESTADOS: { codigo: EstadoGrupoOrdenMetrologia | ''; label: string }[] = [
   { codigo: 'anulada',      label: 'Anuladas' },
 ];
 
-const TIPOS: { codigo: TipoOrden | ''; label: string }[] = [
-  { codigo: '',   label: 'Todos' },
-  { codigo: 'OM', label: 'OM — Orden de Metrología' },
-  { codigo: 'OM', label: 'OM — Orden de Metrología' },
-];
-
 const TARJETAS_VACIAS: TarjetasOrdenesMetrologia = {
   total: 0, borradores: 0, emitidas: 0, emitidasSemana: 0, programadas: 0,
   enEjecucion: 0, finalizadas: 0, finalizadasMes: 0, anuladas: 0,
@@ -84,7 +77,6 @@ export class ListaOrdenesMetrologiaComponent implements OnInit {
   readonly responsables = signal<OpcionFiltro[]>([]);
 
   readonly estadosTabs = ESTADOS;
-  readonly tiposTabs   = TIPOS;
 
   readonly pagina    = signal(1);
   readonly porPagina = signal(10);
@@ -92,7 +84,6 @@ export class ListaOrdenesMetrologiaComponent implements OnInit {
   // Filtros
   busqueda = '';
   estadoFiltro:        EstadoGrupoOrdenMetrologia | '' = '';
-  tipoFiltro:          TipoOrden | '' = '';
   idClienteFiltro:     number | '' = '';
   idResponsableFiltro: number | '' = '';
   fechaDesde: string = '';
@@ -103,7 +94,6 @@ export class ListaOrdenesMetrologiaComponent implements OnInit {
   readonly filtrosActivos = computed(() => {
     let n = 0;
     if (this.estadoFiltro)        n++;
-    if (this.tipoFiltro)          n++;
     if (this.idClienteFiltro)     n++;
     if (this.idResponsableFiltro) n++;
     if (this.fechaDesde)          n++;
@@ -136,7 +126,7 @@ export class ListaOrdenesMetrologiaComponent implements OnInit {
     return {
       busqueda:      this.busqueda || undefined,
       estado:        this.estadoFiltro || undefined,
-      tipo:          this.tipoFiltro   || undefined,
+      tipo:          'OM',
       idCliente:     this.idClienteFiltro     === '' ? null : Number(this.idClienteFiltro),
       idResponsable: this.idResponsableFiltro === '' ? null : Number(this.idResponsableFiltro),
       fechaDesde:    this.fechaDesde || null,
@@ -160,7 +150,6 @@ export class ListaOrdenesMetrologiaComponent implements OnInit {
   limpiarFiltros(): void {
     this.busqueda = '';
     this.estadoFiltro = '';
-    this.tipoFiltro = '';
     this.idClienteFiltro = '';
     this.idResponsableFiltro = '';
     this.fechaDesde = '';

@@ -251,6 +251,22 @@
                 </label>
               </div>
             </app-campo>
+
+            <!-- #4482 — Tipos de servicio base vinculados (multi). -->
+            <app-campo label="Tipos de Servicio base"
+                       hint="Seleccioná uno o más. Define qué tipos de OS usan este suministro.">
+              <div class="checks-row">
+                @for (t of tiposServicioBaseSignal(); track t.idTipoServicio) {
+                  <label class="check-op">
+                    <input type="checkbox"
+                           [checked]="estaMarcadoTipoServicio(t.idTipoServicio)"
+                           (change)="toggleTipoServicio(t.idTipoServicio)" />
+                    <span class="check-op__box"></span>
+                    <span class="check-op__texto">{{ t.nombre }}</span>
+                  </label>
+                }
+              </div>
+            </app-campo>
           }
 
         </app-seccion>

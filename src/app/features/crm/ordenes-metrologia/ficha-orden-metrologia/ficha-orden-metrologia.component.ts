@@ -179,6 +179,19 @@ export class FichaOrdenMetrologiaComponent implements OnInit {
   readonly conceptos = signal<ConceptoDetalleOs[]>([]);
   readonly equipos   = signal<EquipoDetalleOs[]>([]);
 
+  // #4484: tope de equipos — se puede reemplazar pero no superar lo cotizado.
+  readonly totalEquiposCotizados = computed<number | null>(() =>
+    this.preparacion()?.totalEquiposCotizados ?? null,
+  );
+  readonly equiposMaximos = computed<number | null>(() =>
+    this.preparacion()?.equiposMaximos ?? null,
+  );
+  readonly topeEquiposAlcanzado = computed(() => {
+    const max = this.equiposMaximos();
+    if (max == null) return false;
+    return this.equipos().length >= max;
+  });
+
   // Flags de modales
   readonly modalAgregarConceptoAbierto = signal(false);
   readonly modalAgregarEquipoAbierto   = signal(false);

@@ -48,7 +48,7 @@ export class ModalAsignarRecursoComponent implements OnInit {
   readonly tab               = signal<TabRecurso>('tecnico');
   readonly busqueda          = signal('');
   readonly soloDisponibles   = signal(false);
-  readonly soloSsomaConforme = signal(false);
+  readonly soloSsomaConforme = signal(true);
   readonly cargando          = signal(false);
 
   readonly recursos    = signal<TecnicoProgramacion[]>([]);
@@ -120,12 +120,26 @@ export class ModalAsignarRecursoComponent implements OnInit {
       this.idPrincipal.set(null);
       return;
     }
+    const t = this.recursos().find(r => r.idUsuario === idUsuario);
+    if (t && !this.esAsignableSsoma(t)) {
+      this.toast.error(this.motivoBloqueoSsoma(t));
+      return;
+    }
     this.idPrincipal.set(idUsuario);
     // Si estaba en apoyo, quitarlo (no puede estar en ambos roles a la vez).
     this.idsApoyo.set(this.idsApoyo().filter(id => id !== idUsuario));
   }
 
   toggleApoyo(idUsuario: number): void {
+    const yaEsApoyo = this.idsApoyo().includes(idUsuario);
+    // Permitir siempre QUITAR; solo bloquear el AGREGAR si no cumple SSOMA.
+    if (!yaEsApoyo && this.idPrincipal() !== idUsuario) {
+      const t = this.recursos().find(r => r.idUsuario === idUsuario);
+      if (t && !this.esAsignableSsoma(t)) {
+        this.toast.error(this.motivoBloqueoSsoma(t));
+        return;
+      }
+    }
     // Si era el principal, degradarlo a apoyo directamente (sin pasar por "deseleccionar primero").
     if (this.idPrincipal() === idUsuario) {
       this.idPrincipal.set(null);
@@ -136,6 +150,21 @@ export class ModalAsignarRecursoComponent implements OnInit {
     this.idsApoyo.set(
       list.includes(idUsuario) ? list.filter(id => id !== idUsuario) : [...list, idUsuario]
     );
+  }
+
+  /**
+   * Un técnico es asignable SSOMA si tiene estado 'conforme' o 'por_vencer'.
+   * Los estados 'incompleto', 'pendiente' y 'bloqueado' impiden el ingreso a planta,
+   * por eso el front no deja programarlo aunque el usuario quite el filtro visual.
+   */
+  esAsignableSsoma(t: TecnicoProgramacion): boolean {
+    return t.ssomaEstado === 'conforme' || t.ssomaEstado === 'por_vencer';
+  }
+
+  motivoBloqueoSsoma(t: TecnicoProgramacion): string {
+    const etiqueta = this.etiquetaSsoma(t.ssomaEstado);
+    const faltantes = t.ssomaFaltantes ? ` (${t.ssomaFaltantes})` : '';
+    return `${t.nombre} no se puede asignar: ${etiqueta}${faltantes}.`;
   }
 
   confirmar(): void {

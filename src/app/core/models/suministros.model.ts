@@ -52,6 +52,9 @@ export interface SuministroDetalle extends SuministroListaItem {
   idPrimerProcedimiento?:  string;
   idSegundoProcedimiento?: string;
 
+  // #4482 — Tipos de servicio base vinculados (sólo clase = 'servicio').
+  tiposServicio?: TipoServicioVinculado[];
+
   // Trazabilidad
   usuarioRegistro:    string;
   fechaRegistro:      string;
@@ -99,7 +102,24 @@ export interface GuardarSuministroRequest {
   idPrimerProcedimiento?:  string;
   idSegundoProcedimiento?: string;
 
+  /** #4482 — Ids de tipos de servicio base vinculados (sólo clase = 'servicio').
+   *  null/omitido = no tocar los vínculos existentes; [] = quitar todos. */
+  idsTiposServicio?: number[] | null;
+
   guardarComoBorrador: boolean;
+}
+
+/** #4482 — Catálogo de tipos de servicio base (comparado con OS y SSOMA). */
+export interface TipoServicioBase {
+  idTipoServicio: number;
+  nombre:         string;
+  codigo:         string;
+}
+
+/** #4482 — Tipos de servicio base vinculados al suministro. */
+export interface TipoServicioVinculado {
+  idTipoServicio: number;
+  nombre:         string;
 }
 
 export interface CambiarEstadoSuministroRequest {

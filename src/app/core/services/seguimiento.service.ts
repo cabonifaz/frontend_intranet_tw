@@ -19,6 +19,7 @@ import {
   ResultadoCierreSeguimiento,
   ResultadoRegistroSeguimiento,
   ResultadoReprogramacion,
+  DictamenAceptacionIa,
 } from '../models/seguimiento.model';
 
 /**
@@ -149,6 +150,46 @@ export class SeguimientoService {
       this.http.post<RespuestaApi<ResultadoCierreSeguimiento>>(`${this.base}/${idPropuesta}/aceptar`, dto)
     );
     if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje || 'No se pudo registrar la aceptación.');
+    return r.datos;
+  }
+
+  /** #4480 — Variante multipart: manda datos + archivos en una sola petición.
+   *  Si la IA rechaza la evidencia, el back responde 400 con el motivo y no registra nada. */
+  async aceptarMultipart(
+    idPropuesta: number,
+    dto: RegistrarAceptacionRequest,
+    archivos: File[],
+  ): Promise<ResultadoCierreSeguimiento> {
+    const fd = new FormData();
+    if (dto.idTipoAceptacion != null) fd.append('idTipoAceptacion', String(dto.idTipoAceptacion));
+    if (dto.idContacto       != null) fd.append('idContacto',       String(dto.idContacto));
+    if (dto.fecha)                    fd.append('fecha',            dto.fecha);
+    if (dto.comentario)               fd.append('comentario',       dto.comentario);
+    for (const a of archivos) fd.append('archivos', a, a.name);
+    const r = await firstValueFrom(
+      this.http.post<RespuestaApi<ResultadoCierreSeguimiento>>(`${this.base}/${idPropuesta}/aceptar`, fd),
+    );
+    if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje || 'No se pudo registrar la aceptación.');
+    return r.datos;
+  }
+
+  /** #4480 — Valida con IA la evidencia de aceptación sin registrar nada.
+   *  Respuesta cacheada 30 min en el back, por eso se puede llamar al adjuntar sin costo extra. */
+  async validarAceptacion(
+    idPropuesta: number,
+    archivos: File[],
+    idContacto?: number | null,
+  ): Promise<DictamenAceptacionIa> {
+    const fd = new FormData();
+    if (idContacto != null) fd.append('idContacto', String(idContacto));
+    for (const a of archivos) fd.append('archivos', a, a.name);
+    const r = await firstValueFrom(
+      this.http.post<RespuestaApi<DictamenAceptacionIa>>(
+        `${this.base}/${idPropuesta}/aceptacion/validar`,
+        fd,
+      ),
+    );
+    if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje || 'No se pudo validar la evidencia.');
     return r.datos;
   }
 

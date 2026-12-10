@@ -9,6 +9,7 @@ import { useAutosaveBorrador } from '../../../../shared/composables/use-autosave
 import {
   GuardarSuministroRequest,
   OpcionCatalogo,
+  TipoServicioBase,
   esServicio,
 } from '../../../../core/models/suministros.model';
 import { BreadcrumbComponent, BreadcrumbItem } from '../../../../shared/ui/breadcrumb/breadcrumb.component';
@@ -75,9 +76,13 @@ export class FichaSuministroComponent implements OnInit {
   // debe editar las etiquetas, consumir NIVEL_TARIFA_SUMINISTRO (tabla_maestra 86).
 
 
-  readonly marcasSignal         = signal<OpcionCatalogo[]>([]);
-  readonly modelosSignal        = signal<OpcionCatalogo[]>([]);
-  readonly procedimientosSignal = signal<OpcionCatalogo[]>([]);
+  readonly marcasSignal          = signal<OpcionCatalogo[]>([]);
+  readonly modelosSignal         = signal<OpcionCatalogo[]>([]);
+  readonly procedimientosSignal  = signal<OpcionCatalogo[]>([]);
+  /** #4482 — Catálogo de tipos de servicio base (sólo visible en clase = servicio). */
+  readonly tiposServicioBaseSignal = signal<TipoServicioBase[]>([]);
+  /** #4482 — Ids de tipos de servicio seleccionados (multi). */
+  readonly idsTiposServicio       = signal<number[]>([]);
 
   // Regla de negocio: si clase === 'servicio' → sin Marca/Modelo, con Procedimientos.
   // Si clase !== 'servicio' → con Marca/Modelo, sin Procedimientos.
@@ -190,18 +195,20 @@ export class FichaSuministroComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     // Carga paralela de los catálogos usados en el UI actual + procedimientos (HU-87).
     // Subtipo (texto libre), Procedencia (texto libre), Unidad (removida) ya no cargan catálogo.
-    const [clases, tipos, marcas, modelos, procedimientos] = await Promise.all([
+    const [clases, tipos, marcas, modelos, procedimientos, tiposServicioBase] = await Promise.all([
       this.suministrosSvc.obtenerClases(),
       this.suministrosSvc.obtenerTipos(),
       this.suministrosSvc.obtenerMarcas(),
       this.suministrosSvc.obtenerModelos(),
       this.suministrosSvc.obtenerProcedimientos().catch(() => []),
+      this.suministrosSvc.obtenerTiposServicioBase().catch(() => []),
     ]);
     this.clasesOpciones.set(clases);
     this.tiposOpciones.set(tipos);
     this.marcasSignal.set(marcas);
     this.modelosSignal.set(modelos);
     this.procedimientosSignal.set(procedimientos);
+    this.tiposServicioBaseSignal.set(tiposServicioBase);
 
     // Sincronizar claseActual con el FormControl para que el computed reaccione.
     // Al cambiar la clase, el filtro de Tipo puede dejar inválido el tipo elegido
@@ -261,6 +268,7 @@ export class FichaSuministroComponent implements OnInit {
         });
         this.claseActual.set(s.clase);
         this.actualizarValidadoresPorClase(s.clase);
+        this.idsTiposServicio.set((s.tiposServicio ?? []).map(t => t.idTipoServicio));
         this.totalEdiciones.set(s.totalEdiciones);
         this.usuarioRegistro.set(s.usuarioRegistro);
         this.fechaRegistro.set(s.fechaRegistro);
@@ -400,6 +408,18 @@ export class FichaSuministroComponent implements OnInit {
   onAdjuntarManual(): void { this.toastSvc.exito('Adjuntar PDF disponible cuando el back tenga endpoint.'); }
 
   // ─── Duplicar como Plantilla / Limpiar ────────────────────────────────
+  // #4482 — Helpers para el multi-select de Tipos de Servicio base.
+  toggleTipoServicio(id: number): void {
+    const actuales = this.idsTiposServicio();
+    this.idsTiposServicio.set(
+      actuales.includes(id) ? actuales.filter(x => x !== id) : [...actuales, id],
+    );
+    this.formulario.markAsDirty();
+  }
+  estaMarcadoTipoServicio(id: number): boolean {
+    return this.idsTiposServicio().includes(id);
+  }
+
   limpiarFormulario(): void {
     this.formulario.reset({
       esActivoEnCatalogo: true,
@@ -413,6 +433,7 @@ export class FichaSuministroComponent implements OnInit {
       aplicaMetrologia: false,
     });
     this.claseActual.set('');
+    this.idsTiposServicio.set([]);
     this.toastSvc.exito('Formulario limpiado.');
   }
 
@@ -465,6 +486,9 @@ export class FichaSuministroComponent implements OnInit {
         aplicaMetrologia: esServ ? !!v.aplicaMetrologia : false,
         idPrimerProcedimiento:  esServ ? (v.idPrimerProcedimiento  || undefined) : undefined,
         idSegundoProcedimiento: esServ ? (v.idSegundoProcedimiento || undefined) : undefined,
+        // #4482 — Vinculación con tipos de servicio base. Sólo en clase = servicio;
+        // [] para servicio sin ningún tipo (el back quita vínculos existentes).
+        idsTiposServicio: esServ ? this.idsTiposServicio() : null,
         guardarComoBorrador: false,
       };
       await this.suministrosSvc.guardarSuministro(dto);

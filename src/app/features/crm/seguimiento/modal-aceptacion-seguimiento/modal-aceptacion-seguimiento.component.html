@@ -74,6 +74,42 @@
             </li>
           }
         </ul>
+
+        <!-- #4480 — Dictamen IA de la evidencia -->
+        @if (validandoIa()) {
+          <div class="dictamen-ia dictamen-ia--neutral">
+            <span class="material-symbols-outlined">smart_toy</span>
+            <small>Analizando la evidencia con IA…</small>
+          </div>
+        } @else if (dictamenIa(); as d) {
+          @if (d.estado === 'aprobada') {
+            <div class="dictamen-ia dictamen-ia--ok">
+              <span class="material-symbols-outlined">check_circle</span>
+              <div>
+                <strong>Evidencia válida</strong>
+                @if (d.citaTextual) {
+                  <small>«{{ d.citaTextual }}»</small>
+                }
+              </div>
+            </div>
+          } @else if (d.estado === 'rechazada') {
+            <div class="dictamen-ia dictamen-ia--err">
+              <span class="material-symbols-outlined">block</span>
+              <div>
+                <strong>No se puede registrar</strong>
+                <small>{{ d.motivo || 'La IA no detectó una aceptación clara del cliente. Adjuntá otra evidencia.' }}</small>
+              </div>
+            </div>
+          } @else {
+            <div class="dictamen-ia dictamen-ia--warn">
+              <span class="material-symbols-outlined">info</span>
+              <small>No se pudo validar automáticamente. La aceptación quedará "sin validar".</small>
+            </div>
+          }
+          @if (d.archivosNoLeidos.length > 0) {
+            <small class="evidencia-aviso">La IA no pudo leer: {{ d.archivosNoLeidos.join(', ') }}.</small>
+          }
+        }
       }
     </div>
 

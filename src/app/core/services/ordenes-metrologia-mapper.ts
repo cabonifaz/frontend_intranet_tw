@@ -184,6 +184,10 @@ export interface FichaOrdenMetrologiaApi {
   osActivas?:             number;
   /** Regla A: equipos cotizados que aún no están en una OM/OM activa. */
   equiposPendientes?:     number;
+  /** #4484: total de equipos cotizados en la propuesta (0 = no cotizó equipos). */
+  totalEquiposCotizados?: number;
+  /** #4484: tope de equipos que admite esta orden (null = sin tope). */
+  equiposMaximos?:        number | null;
 }
 
 export interface EquipoGuardarOsApi {
@@ -364,7 +368,7 @@ export function mapFichaApiToPreparacionNueva(dto: FichaOrdenMetrologiaApi): Pre
   return {
     numeroSugerido:          dto.numero,
     tipo,
-    tipoLabel:               tipo === 'OM' ? 'Orden de Metrología' : 'Orden de Metrología',
+    tipoLabel:               'Orden de Metrología',
     fechaEmision:            dto.fechaEmision,
     idCliente:               dto.idCliente,
     razonSocial:             dto.razonSocial,
@@ -383,6 +387,8 @@ export function mapFichaApiToPreparacionNueva(dto: FichaOrdenMetrologiaApi): Pre
     equiposSugeridos:        dto.equipos.map(e => mapEquipo(e, idx)),
     osActivas:               dto.osActivas,
     equiposPendientes:       dto.equiposPendientes,
+    totalEquiposCotizados:   dto.totalEquiposCotizados,
+    equiposMaximos:          dto.equiposMaximos,
   };
 }
 
@@ -639,7 +645,7 @@ export function mapDetalleBaseApi(dto: DetalleOrdenMetrologiaApi): DetalleOrdenM
     datosGenerales: {
       numero:               dto.numero,
       tipo,
-      tipoLabel:            tipo === 'OM' ? 'OM (Orden de Metrología)' : 'OM (Orden de Metrología)',
+      tipoLabel:            'OM (Orden de Metrología)',
       fechaEmision:         dto.fechaEmision,
       fechaProgramadaDesde: dto.fechaProgramadaDesde,
       fechaProgramadaHasta: dto.fechaProgramadaHasta,

@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 import { OrdenesMetrologiaService } from '../../../../core/services/ordenes-metrologia.service';
 import { ToastService } from '../../../../core/services/toast.service';
-import { PropuestaDisponibleOs, TipoOrden } from '../../../../core/models/ordenes-metrologia.model';
+import { PropuestaDisponibleOs } from '../../../../core/models/ordenes-metrologia.model';
 
 /**
  * Modal pequeño "+ Registrar OM" — lista las propuestas aceptadas disponibles
@@ -31,19 +31,16 @@ export class ModalElegirPropuestaOmComponent implements OnInit {
   readonly propuestas  = signal<PropuestaDisponibleOs[]>([]);
 
   busqueda = '';
-  filtroTipo: TipoOrden | '' = '';
 
   readonly propuestasFiltradas = computed(() => {
     const q = this.busqueda.toLowerCase().trim();
-    const t = this.filtroTipo;
     return this.propuestas().filter(p =>
-      (!t || p.tipoOrden === t) &&
-      (!q || (
+      !q || (
         p.numero.toLowerCase().includes(q) ||
         p.razonSocial.toLowerCase().includes(q) ||
         p.ruc.includes(q) ||
         (p.numeroRequerimiento ?? '').toLowerCase().includes(q)
-      )),
+      ),
     );
   });
 
@@ -62,14 +59,13 @@ export class ModalElegirPropuestaOmComponent implements OnInit {
     this.elegida.emit(p.idPropuesta);
   }
 
-  claseChipTipo(t: TipoOrden): string {
-    return t === 'OM' ? 'chip-tipo chip-tipo--os' : 'chip-tipo chip-tipo--om';
+  claseChipTipo(): string {
+    return 'chip-tipo chip-tipo--om';
   }
 
   onCerrar(): void { this.cerrar.emit(); }
 
   limpiar(): void {
     this.busqueda = '';
-    this.filtroTipo = '';
   }
 }

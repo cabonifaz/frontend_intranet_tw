@@ -270,7 +270,15 @@
             <tr>
               <td class="celda-concepto">
                 <span class="dot {{ dotEstadoConcepto(c.estado) }}"></span>
-                <strong>{{ c.descripcion }}</strong>
+                <div class="celda-concepto__texto">
+                  <strong>{{ c.descripcion }}</strong>
+                  @if (c.descripcionPropuesta && c.descripcionPropuesta !== c.descripcion) {
+                    <small class="celda-concepto__meta">
+                      <span class="material-symbols-outlined">compare_arrows</span>
+                      emparejado con: {{ c.descripcionPropuesta }}
+                    </small>
+                  }
+                </div>
               </td>
               <td class="celda-valor tabla-comparacion__num">{{ formatearMonto(c.montoOc) }}</td>
               <td class="celda-valor tabla-comparacion__num">{{ formatearMonto(c.montoPropuesta) }}</td>
@@ -290,6 +298,12 @@
                   <span class="material-symbols-outlined">{{ iconoEstadoConcepto(c.estado) }}</span>
                   {{ labelEstadoConcepto(c.estado) }}
                 </span>
+                @if (c.matchTexto) {
+                  <span class="chip-match chip-match--{{ c.matchTexto }}"
+                        [title]="c.motivoMatch || labelMatchTexto(c.matchTexto)">
+                    {{ labelMatchTexto(c.matchTexto) }}
+                  </span>
+                }
               </td>
             </tr>
           }

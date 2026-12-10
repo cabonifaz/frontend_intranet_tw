@@ -25,11 +25,6 @@
         <input type="text" [(ngModel)]="busqueda"
                placeholder="Buscar por N° propuesta, cliente, RUC o N° RQ..." />
       </div>
-      <select [(ngModel)]="filtroTipo" class="mep-select-tipo">
-        <option value="">Todos los tipos</option>
-        <option value="OS">OS — Orden de Servicio</option>
-        <option value="OM">OM — Orden de Metrología</option>
-      </select>
     </div>
 
     <p class="mep-ayuda">Solo se listan la última versión aceptada de cada propuesta mientras le queden equipos pendientes de OS.</p>
@@ -45,7 +40,7 @@
         @for (p of propuestasFiltradas(); track p.idPropuesta) {
           <button class="mep-item" (click)="seleccionar(p)">
             <div class="mep-item__left">
-              <span [class]="claseChipTipo(p.tipoOrden)">{{ p.tipoOrden }}</span>
+              <span [class]="claseChipTipo()">{{ p.tipoOrden }}</span>
             </div>
             <div class="mep-item__info">
               <div class="mep-item__linea1">

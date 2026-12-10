@@ -12,7 +12,7 @@
   <app-kpi-grid [columnas]="6">
     <app-kpi-card icono="pending"         etiqueta="PENDIENTES DE HABILITAR" [valor]="kpis().pendienteSsoma"          variante="ambar"  />
     <app-kpi-card icono="sync"            etiqueta="EN PROCESO"              [valor]="enProceso()"                     variante="azul"   />
-    <app-kpi-card icono="check_circle"    etiqueta="HABILITADAS"             [valor]="kpis().habilitadaSsoma"          variante="verde"  />
+    <app-kpi-card icono="check_circle"    etiqueta="HABILITADAS HOY"         [valor]="kpis().habilitadasHoy"           variante="verde"  />
     <app-kpi-card icono="gavel"           etiqueta="CON EXCEPCIÓN"           [valor]="kpis().habilitadaConExcepcion"   variante="morado" />
     <app-kpi-card icono="schedule"        etiqueta="DOCS POR VENCER"         [valor]="docsPorVencer()"                 variante="rosa"   />
     <app-kpi-card icono="event_busy"      etiqueta="DOCS VENCIDOS"           [valor]="docsVencidos()"                  variante="rojo"   />
@@ -123,15 +123,15 @@
               }
             }
           </td>
-          <!-- HU-48 · Contador de bloques faltantes. Aproximación hasta que el back
-               mande "requisitosFaltantes" (ver mensaje-back-ssoma-brechas.md). -->
+          <!-- HU-48 · Conteo exacto de requisitos individuales sin cumplir (sumando los 3 bloques).
+               Sin matriz configurada = "—" aunque el back cuente requisitos de la celda. -->
           <td class="td-centro">
-            @if (bloquesFaltantes(fila) === 0) {
+            @if (fila.sinMatriz || fila.requisitosFaltantes === 0) {
               <span class="pill-nova">—</span>
             } @else {
               <span class="pill-faltantes">
                 <span class="material-symbols-outlined">warning</span>
-                {{ bloquesFaltantes(fila) }}
+                {{ fila.requisitosFaltantes }}
               </span>
             }
           </td>

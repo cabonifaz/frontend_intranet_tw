@@ -5,7 +5,7 @@ import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { ToastService } from '../../../../core/services/toast.service';
 import { SeguimientoService } from '../../../../core/services/seguimiento.service';
-import { PreparacionCierreSeguimiento } from '../../../../core/models/seguimiento.model';
+import { PreparacionCierreSeguimiento, DictamenAceptacionIa } from '../../../../core/models/seguimiento.model';
 
 @Component({
   selector: 'app-modal-aceptacion-seguimiento',
@@ -31,10 +31,17 @@ export class ModalAceptacionSeguimientoComponent {
   readonly comentario       = signal<string>('');
   readonly archivos         = signal<File[]>([]);
 
+  // #4480 — Validación IA de la evidencia (se dispara al adjuntar).
+  readonly validandoIa = signal(false);
+  readonly dictamenIa  = signal<DictamenAceptacionIa | null>(null);
+
   readonly puedeGuardar = computed(() => {
-    return this.idTipoAceptacion() !== null
+    const basico = this.idTipoAceptacion() !== null
         && !!this.fecha()
         && this.archivos().length > 0;
+    // Si la IA ya respondió y rechazó, bloqueamos hasta que adjunten otra evidencia.
+    if (this.dictamenIa()?.estado === 'rechazada') return false;
+    return basico;
   });
 
   readonly subtitulo = computed(() => {
@@ -72,9 +79,32 @@ export class ModalAceptacionSeguimientoComponent {
     const nuevos = Array.from(input.files);
     this.archivos.update(prev => [...prev, ...nuevos].slice(0, 5));
     input.value = '';
+    void this.revalidarIa();
   }
   quitarArchivo(i: number): void {
     this.archivos.update(prev => prev.filter((_, idx) => idx !== i));
+    if (this.archivos().length === 0) this.dictamenIa.set(null);
+    else void this.revalidarIa();
+  }
+
+  /** #4480 — Dispara /aceptacion/validar cada vez que cambia el set de archivos. */
+  private async revalidarIa(): Promise<void> {
+    if (this.archivos().length === 0) return;
+    this.validandoIa.set(true);
+    this.dictamenIa.set(null);
+    try {
+      const d = await this.svc.validarAceptacion(
+        this.idPropuesta(),
+        this.archivos(),
+        this.idContacto(),
+      );
+      this.dictamenIa.set(d);
+    } catch (e: unknown) {
+      // Si la IA no responde, dejamos registrar (modo 'omitida' en el back).
+      this.toast.error('No se pudo validar la evidencia con IA. Podés registrar igual.');
+    } finally {
+      this.validandoIa.set(false);
+    }
   }
 
   formatearMonto(monto: number, simbolo?: string | null): string {
@@ -87,19 +117,19 @@ export class ModalAceptacionSeguimientoComponent {
     if (!this.puedeGuardar() || this.enviando()) return;
     this.enviando.set(true);
     try {
-      const resultado = await this.svc.aceptar(this.idPropuesta(), {
-        idTipoAceptacion: this.idTipoAceptacion(),
-        idContacto:       this.idContacto(),
-        fecha:            this.fecha() || null,
-        comentario:       this.comentario() || null,
-      });
-      if (this.archivos().length > 0 && resultado.idSeguimiento) {
-        try { await this.svc.subirAdjuntos(resultado.idSeguimiento, this.archivos()); }
-        catch (e: unknown) {
-          this.toast.error('Aceptación registrada, pero fallaron adjuntos: ' +
-            (e instanceof Error ? e.message : ''));
-        }
-      }
+      // #4480 — Variante multipart: archivos y datos en una sola petición. El back
+      // bloquea con 400 si la IA rechaza (no debería pasar porque el botón ya
+      // está deshabilitado en ese caso, pero es doble cinturón).
+      await this.svc.aceptarMultipart(
+        this.idPropuesta(),
+        {
+          idTipoAceptacion: this.idTipoAceptacion(),
+          idContacto:       this.idContacto(),
+          fecha:            this.fecha() || null,
+          comentario:       this.comentario() || null,
+        },
+        this.archivos(),
+      );
       this.toast.exito('Aceptación registrada correctamente.');
       const d = this.datos();
       this.confirmado.emit({

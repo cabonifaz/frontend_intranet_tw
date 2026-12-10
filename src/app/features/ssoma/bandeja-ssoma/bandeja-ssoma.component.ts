@@ -21,7 +21,7 @@ import { ModalDetalleOsSsomaComponent } from './modal-detalle-os-ssoma/modal-det
 import { SsomaTabsNavComponent } from '../shared/ssoma-tabs-nav/ssoma-tabs-nav.component';
 
 const KPI_VACIOS: KpisBandejaSsoma = {
-  total: 0, pendienteSsoma: 0, habilitadaSsoma: 0, habilitadaConExcepcion: 0,
+  total: 0, pendienteSsoma: 0, habilitadaSsoma: 0, habilitadaConExcepcion: 0, habilitadasHoy: 0,
   enviadaCliente: 0, aceptadaCliente: 0, sinMatriz: 0, sinTipoServicio: 0,
   sinAsignar: 0, mias: 0,
 };
@@ -146,17 +146,6 @@ export class BandejaSsomaComponent implements OnInit {
    *  desde el botón "Gestionar en Ficha SSOMA →" del footer del modal. */
   abrirDetalle(fila: BandejaSsomaFila): void {
     this.modalIdOs.set(fila.idOs);
-  }
-
-  /** HU-48 — Bloques faltantes (aproximación hasta que el back mande el contador
-   *  de requisitos faltantes exactos). Máximo 3: Personal / Proyecto / Empresa. */
-  bloquesFaltantes(fila: BandejaSsomaFila): number {
-    if (fila.sinMatriz) return 0;
-    let n = 0;
-    if (!fila.personalOk) n++;
-    if (!fila.proyectoOk) n++;
-    if (!fila.empresaOk)  n++;
-    return n;
   }
 
   cerrarDetalle(): void {
