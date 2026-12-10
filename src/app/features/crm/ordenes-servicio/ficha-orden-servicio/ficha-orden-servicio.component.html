@@ -301,13 +301,20 @@
     <!-- overflowVisible: para que el popover "+ Vincular" no se corte por el overflow:hidden del card -->
     <app-seccion icono="precision_manufacturing"
                  titulo="3. Equipos / Instrumentos"
-                 subtitulo="Activos del cliente que serán intervenidos"
+                 [subtitulo]="equiposMaximos() !== null
+                   ? 'Activos del cliente que serán intervenidos — ' + equipos().length + ' de ' + equiposMaximos() + ' equipos'
+                   : 'Activos del cliente que serán intervenidos'"
                  [overflowVisible]="true">
       <div headerActions class="acciones-header">
         <app-button variant="ghost" tamano="sm" icono="upload_file" (clic)="abrirImportarExcel()">
           Importar Excel
         </app-button>
-        <app-button variant="primary" tamano="sm" icono="add" (clic)="abrirAgregarEquipo()">
+        <app-button variant="primary" tamano="sm" icono="add"
+                    [disabled]="topeEquiposAlcanzado()"
+                    [title]="topeEquiposAlcanzado()
+                      ? 'Alcanzaste el tope de equipos cotizados en la propuesta (' + equiposMaximos() + '). Para agregar otro, primero reemplazá o quitá uno.'
+                      : ''"
+                    (clic)="abrirAgregarEquipo()">
           Agregar equipo
         </app-button>
       </div>
