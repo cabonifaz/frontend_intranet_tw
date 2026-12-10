@@ -9,8 +9,10 @@ import {
   DocExpediente,
   ESTADO_GLOBAL_TECNICO_FILTRO,
   EstadoGlobalTecnico,
+  EventoHistorialTecnico,
   TecnicoDetalle,
   TecnicoListaItem,
+  TipoEventoHistorialTecnico,
   labelEstadoDoc,
   labelEstadoGlobalTecnico,
 } from '../../../core/models/ssoma.model';
@@ -22,6 +24,17 @@ import { ModalSubirDocTecnicoComponent } from './ficha-tecnico-ssoma/modal-subir
 import { ModalHistorialDocTecnicoComponent } from './ficha-tecnico-ssoma/modal-historial-doc-tecnico/modal-historial-doc-tecnico.component';
 
 type TabDetalle = AreaResponsableSsoma | 'historial';
+
+interface EventoHistorialVista {
+  key:       string;
+  fecha:     string;
+  tipo:      TipoEventoHistorialTecnico;
+  etiqueta:  string;
+  color:     'verde' | 'azul' | 'rojo' | 'ambar' | 'gris';
+  iniciales: string;
+  usuario:   string | null;
+  resumen:   string | null;
+}
 
 /**
  * HU-50 — Vista split-pane de Expedientes de Técnicos.
@@ -95,6 +108,11 @@ export class ListaExpedientesTecnicoComponent implements OnInit {
     this.tabActiva() === 'contabilidad' ? this.docsContabilidad() : [],
   );
 
+  // HU-50 · Historial consolidado del expediente del técnico (una sola llamada al back).
+  readonly cargandoHistorial    = signal(false);
+  readonly historialConsolidado = signal<EventoHistorialVista[]>([]);
+  readonly historialCargado     = signal(false);
+
   // Modales
   readonly modalSubir      = signal<DocExpediente | null>(null);
   readonly modalHistorial  = signal<DocExpediente | null>(null);
@@ -133,6 +151,9 @@ export class ListaExpedientesTecnicoComponent implements OnInit {
 
   async cargarDetalle(idTecnico: number): Promise<void> {
     this.cargandoDetalle.set(true);
+    // Reinicia historial — se recarga sólo cuando el usuario entra al tab Historial.
+    this.historialConsolidado.set([]);
+    this.historialCargado.set(false);
     try {
       this.detalle.set(await this.ssomaSvc.obtenerTecnico(idTecnico));
       this.tabActiva.set('ssoma');
@@ -148,7 +169,52 @@ export class ListaExpedientesTecnicoComponent implements OnInit {
     this.idSeleccionado.set(t.idTecnico);
   }
 
-  cambiarTab(t: TabDetalle): void { this.tabActiva.set(t); }
+  cambiarTab(t: TabDetalle): void {
+    this.tabActiva.set(t);
+    if (t === 'historial' && !this.historialCargado()) void this.cargarHistorialConsolidado();
+  }
+
+  /** HU-50 · Historial consolidado — una sola llamada al back. */
+  private async cargarHistorialConsolidado(): Promise<void> {
+    const id = this.idSeleccionado();
+    if (id == null) return;
+    this.cargandoHistorial.set(true);
+    try {
+      const eventosApi = await this.ssomaSvc.obtenerHistorialTecnico(id);
+      const eventos: EventoHistorialVista[] = eventosApi.map(e => ({
+        key:       String(e.idEvento),
+        fecha:     e.fecha,
+        tipo:      e.tipo,
+        etiqueta:  this.etiquetaEventoHist(e.tipo),
+        color:     this.colorEventoHist(e.tipo),
+        iniciales: this.iniciales(e.usuario),
+        usuario:   e.usuario,
+        resumen:   e.descripcion,
+      }));
+      eventos.sort((a, b) => b.fecha.localeCompare(a.fecha));
+      this.historialConsolidado.set(eventos);
+      this.historialCargado.set(true);
+    } finally {
+      this.cargandoHistorial.set(false);
+    }
+  }
+
+  private etiquetaEventoHist(t: TipoEventoHistorialTecnico): string {
+    return ({
+      doc_subido:             'Documento cargado',
+      doc_reemplazado:        'Reemplazo',
+      solicitud_contabilidad: 'Solicitud a Contabilidad',
+      doc_vencido:            'Documento vencido',
+    } as const)[t];
+  }
+
+  private colorEventoHist(t: TipoEventoHistorialTecnico): 'verde' | 'azul' | 'rojo' | 'ambar' | 'gris' {
+    if (t === 'doc_subido') return 'verde';
+    if (t === 'doc_reemplazado') return 'azul';
+    if (t === 'doc_vencido') return 'rojo';
+    if (t === 'solicitud_contabilidad') return 'ambar';
+    return 'gris';
+  }
 
   limpiarFiltros(): void {
     this.estadoFiltro.set('');

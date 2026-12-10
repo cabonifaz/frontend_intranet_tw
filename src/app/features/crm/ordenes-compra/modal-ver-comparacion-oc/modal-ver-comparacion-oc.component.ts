@@ -351,6 +351,12 @@ export class ModalVerComparacionOcComponent {
     } as Record<string, string>)[estado] ?? estado;
   }
 
+  /** #4481 — Etiqueta del nivel de match semántico del concepto. */
+  labelMatchTexto(nivel: 'exacto' | 'similar' | 'distinto' | null | undefined): string {
+    if (!nivel) return '';
+    return ({ exacto: 'Texto exacto', similar: 'Texto similar', distinto: 'Texto distinto' } as const)[nivel];
+  }
+
   diferenciaConcepto(montoOc: number | null | undefined, montoPropuesta: number | null | undefined): number | null {
     if (montoOc == null || montoPropuesta == null) return null;
     return montoOc - montoPropuesta;

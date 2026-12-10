@@ -87,6 +87,12 @@ export interface ConceptoEvaluadoDto {
   estado:          string;
   /** Otras propuestas vinculadas que tienen el mismo ítem (descripción normalizada), en multi-propuesta (ticket C). */
   compartidoConPropuestas?: number[];
+  /** #4481 — Nivel textual del match semántico IA: 'exacto' | 'similar' | 'distinto'. Null en falta_en_oc. */
+  matchTexto?:              'exacto' | 'similar' | 'distinto' | null;
+  /** #4481 — Motivo humano del nivel (tooltip). Ej: "Dice «Mantto.» en vez de «Mantenimiento»". */
+  motivoMatch?:             string | null;
+  /** #4481 — Ítem de la propuesta con el que se emparejó. */
+  descripcionPropuesta?:    string | null;
 }
 
 export interface InsightIaDto {

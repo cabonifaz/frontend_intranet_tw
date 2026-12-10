@@ -6,7 +6,9 @@ import { ToastService } from '../../../../core/services/toast.service';
 import {
   AreaResponsableSsoma,
   DocExpediente,
+  EventoHistorialTecnico,
   TecnicoDetalle,
+  TipoEventoHistorialTecnico,
   labelEstadoDoc,
 } from '../../../../core/models/ssoma.model';
 import { BreadcrumbComponent } from '../../../../shared/ui/breadcrumb/breadcrumb.component';
@@ -20,7 +22,7 @@ type TabArea = AreaResponsableSsoma | 'historial';
 interface EventoHistorialTec {
   key:       string;
   fecha:     string;
-  tipo:      'subida' | 'renovacion' | 'observacion' | 'reemplazo';
+  tipo:      TipoEventoHistorialTecnico;
   etiqueta:  string;
   color:     'verde' | 'azul' | 'rojo' | 'ambar' | 'gris';
   iniciales: string;
@@ -112,44 +114,22 @@ export class FichaTecnicoSsomaComponent implements OnInit {
     }
   }
 
-  /**
-   * Arma un historial unificado del expediente combinando las versiones de todos
-   * los documentos. Mientras Bryan no entregue un endpoint consolidado, hacemos
-   * N llamadas paralelas (el técnico suele tener 5-10 docs, es asumible).
-   */
+  /** HU-50 · Historial consolidado — una sola llamada al back. */
   private async cargarHistorialConsolidado(): Promise<void> {
-    const d = this.detalle();
-    if (!d) return;
     this.cargandoHistorial.set(true);
     try {
-      const docs = d.documentos.filter(x => x.idDoc != null);
       const idTec = Number(this.idTecnico());
-      const historialesPorDoc = await Promise.all(
-        docs.map(doc =>
-          this.ssomaSvc.obtenerHistorialDocTecnico(idTec, doc.idDoc!)
-            .then(vs => ({ doc, versiones: vs }))
-            .catch(() => ({ doc, versiones: [] })),
-        ),
-      );
-
-      const eventos: EventoHistorialTec[] = [];
-      for (const { doc, versiones } of historialesPorDoc) {
-        for (const v of versiones) {
-          const esPrimera = v.version === 1;
-          const tipo: EventoHistorialTec['tipo'] = esPrimera ? 'subida' : 'reemplazo';
-          const motivo = (v.motivo ?? '').trim();
-          eventos.push({
-            key:       `${doc.idRequisito}-${v.version}`,
-            fecha:     v.subidoEn,
-            tipo,
-            etiqueta:  this.etiquetaEvento(tipo),
-            color:     this.colorEvento(tipo),
-            iniciales: this.iniciales(v.usuario),
-            usuario:   v.usuario,
-            resumen:   `${doc.requisito} · ${v.nombreArchivo} · v${v.version}` + (motivo ? ` · ${motivo}` : ''),
-          });
-        }
-      }
+      const eventosApi = await this.ssomaSvc.obtenerHistorialTecnico(idTec);
+      const eventos: EventoHistorialTec[] = eventosApi.map(e => ({
+        key:       String(e.idEvento),
+        fecha:     e.fecha,
+        tipo:      e.tipo,
+        etiqueta:  this.etiquetaEvento(e.tipo),
+        color:     this.colorEvento(e.tipo),
+        iniciales: this.iniciales(e.usuario),
+        usuario:   e.usuario,
+        resumen:   e.descripcion,
+      }));
       eventos.sort((a, b) => b.fecha.localeCompare(a.fecha));
       this.historialConsolidado.set(eventos);
       this.historialCargado.set(true);
@@ -158,15 +138,21 @@ export class FichaTecnicoSsomaComponent implements OnInit {
     }
   }
 
-  private etiquetaEvento(t: EventoHistorialTec['tipo']): string {
-    const m = { subida: 'Documento cargado', renovacion: 'Renovación', observacion: 'Observación', reemplazo: 'Reemplazo' };
+  private etiquetaEvento(t: TipoEventoHistorialTecnico): string {
+    const m: Record<TipoEventoHistorialTecnico, string> = {
+      doc_subido:            'Documento cargado',
+      doc_reemplazado:       'Reemplazo',
+      solicitud_contabilidad:'Solicitud a Contabilidad',
+      doc_vencido:           'Documento vencido',
+    };
     return m[t];
   }
 
-  private colorEvento(t: EventoHistorialTec['tipo']): 'verde' | 'azul' | 'rojo' | 'ambar' | 'gris' {
-    if (t === 'subida') return 'verde';
-    if (t === 'reemplazo') return 'azul';
-    if (t === 'observacion') return 'rojo';
+  private colorEvento(t: TipoEventoHistorialTecnico): 'verde' | 'azul' | 'rojo' | 'ambar' | 'gris' {
+    if (t === 'doc_subido') return 'verde';
+    if (t === 'doc_reemplazado') return 'azul';
+    if (t === 'doc_vencido') return 'rojo';
+    if (t === 'solicitud_contabilidad') return 'ambar';
     return 'gris';
   }
 

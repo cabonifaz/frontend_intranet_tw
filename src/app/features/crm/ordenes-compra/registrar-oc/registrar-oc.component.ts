@@ -187,20 +187,40 @@ export class RegistrarOcComponent {
   /** Diferencia entre asignado y monto total (positivo = exceso, negativo = falta). */
   readonly diferenciaAsignacion = computed(() => this.totalAsignado() - (this.datos().montoTotal ?? 0));
 
+  /** #4481 — Peor nivel textual entre los conceptos evaluados por IA. */
+  readonly peorMatchTextoConceptos = computed<'exacto' | 'similar' | 'distinto' | null>(() => {
+    const evs = this.comparacion()?.evaluacionesIa ?? [];
+    let peor: 'exacto' | 'similar' | 'distinto' | null = null;
+    const rank = { exacto: 0, similar: 1, distinto: 2 } as const;
+    for (const ev of evs) {
+      for (const c of ev.conceptos) {
+        if (!c.matchTexto) continue;
+        if (peor === null || rank[c.matchTexto] > rank[peor]) peor = c.matchTexto;
+      }
+    }
+    return peor;
+  });
+
   /**
    * Única acción posible al pie, calculada según resultado IA + checkbox facturaIgualOc.
-   * - Críticas → siempre "correccion_cliente" (bloqueante, el cliente debe reemitir).
-   * - Estricta + advertencias → "correccion_cliente" (al facturar debe coincidir todo).
-   * - Flexible + advertencias → "observar" (datos clave OK, resto puede diferir).
-   * - Sin diferencias → "validar".
+   * #4481 — Además de críticas/advertencias, el nivel textual del match bloquea decisiones:
+   * - distinto                              → "correccion_cliente" (bloqueante)
+   * - similar + facturaIgualOc              → "correccion_cliente" (bloqueante)
+   * - similar sin facturaIgualOc            → "observar" (no deja "validar")
    */
   readonly accionPrincipal = computed<Decision | null>(() => {
     const r = this.resumenValidacion();
     if (!r) return null;
     const estricta = this.datos().facturaIgualOc;
-    if (r.criticas > 0)                     return 'correccion_cliente';
-    if (estricta && r.advertencias > 0)     return 'correccion_cliente';
-    if (!estricta && r.advertencias > 0)    return 'observar';
+    const peorMatch = this.peorMatchTextoConceptos();
+
+    // Precedencia: lo más bloqueante gana.
+    if (r.criticas > 0)                                      return 'correccion_cliente';
+    if (peorMatch === 'distinto')                            return 'correccion_cliente';
+    if (peorMatch === 'similar' && estricta)                 return 'correccion_cliente';
+    if (estricta && r.advertencias > 0)                      return 'correccion_cliente';
+    if (peorMatch === 'similar' && !estricta)                return 'observar';
+    if (!estricta && r.advertencias > 0)                     return 'observar';
     return 'validar';
   });
 
@@ -224,11 +244,22 @@ export class RegistrarOcComponent {
     const r = this.resumenValidacion();
     if (!r) return null;
     const estricta = this.datos().facturaIgualOc;
+    const peorMatch = this.peorMatchTextoConceptos();
+
     if (r.criticas > 0) {
       return 'Hay diferencias críticas: el cliente debe emitir una OC corregida antes de registrar.';
     }
+    if (peorMatch === 'distinto') {
+      return 'Hay conceptos cuya redacción es distinta a la de la propuesta. Pedí al cliente que use la misma descripción.';
+    }
+    if (peorMatch === 'similar' && estricta) {
+      return 'Marcaste que la factura debe coincidir al 100%, pero hay conceptos con redacción similar (no exacta). Pedí corrección.';
+    }
     if (estricta && r.advertencias > 0) {
       return 'Marcaste que la factura debe coincidir con la OC, pero hay diferencias. Pide al cliente que corrija.';
+    }
+    if (peorMatch === 'similar' && !estricta) {
+      return 'Los conceptos están bien pero con redacción similar (no exacta). Se registrará con observaciones.';
     }
     if (!estricta && r.advertencias > 0) {
       return 'Diferencias menores aceptables (modo flexible). Se registrará con observación.';

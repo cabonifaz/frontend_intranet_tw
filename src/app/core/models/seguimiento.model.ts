@@ -477,3 +477,18 @@ export interface ResultadoCierreSeguimiento {
   estadoSeguimiento: string;
   siguienteEtapa?:   string | null;
 }
+
+/** #4480 — Dictamen IA de la evidencia de aceptación (endpoint /aceptacion/validar). */
+export type EstadoDictamenAceptacionIa = 'aprobada' | 'rechazada' | 'omitida';
+export type NivelConfianzaIa = 'alta' | 'media' | 'baja';
+
+export interface DictamenAceptacionIa {
+  estado:              EstadoDictamenAceptacionIa;
+  aceptacionDetectada: boolean;
+  nivelConfianza:      NivelConfianzaIa | null;
+  motivo:              string | null;
+  fechaAceptacion:     string | null;
+  citaTextual:         string | null;
+  motor:               string | null;
+  archivosNoLeidos:    string[];
+}

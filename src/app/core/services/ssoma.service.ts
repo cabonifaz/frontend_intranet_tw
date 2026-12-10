@@ -49,6 +49,7 @@ import {
   TecnicoListaItem,
   VencimientosResultado,
   VersionDocExpediente,
+  EventoHistorialTecnico,
 } from '../models/ssoma.model';
 
 /**
@@ -216,6 +217,17 @@ export class SsomaService {
     const r = await firstValueFrom(
       this.http.get<RespuestaApi<VersionDocExpediente[]>>(
         `${this.base}/tecnicos/${idTecnico}/docs/${idDoc}/historial`,
+      ),
+    );
+    if (!r.datos) throw new Error(r.mensaje);
+    return r.datos;
+  }
+
+  /** HU-50 · Historial consolidado del expediente del técnico (una sola llamada). */
+  async obtenerHistorialTecnico(idTecnico: number): Promise<EventoHistorialTecnico[]> {
+    const r = await firstValueFrom(
+      this.http.get<RespuestaApi<EventoHistorialTecnico[]>>(
+        `${this.base}/tecnicos/${idTecnico}/historial`,
       ),
     );
     if (!r.datos) throw new Error(r.mensaje);

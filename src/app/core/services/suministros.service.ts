@@ -10,6 +10,7 @@ import {
   SuministroDetalle,
   SuministroListaItem,
   SuministrosPaginado,
+  TipoServicioBase,
   CLASES_SUMINISTRO,
   MARCAS_SUMINISTRO,
   MODELOS_SUMINISTRO,
@@ -143,6 +144,29 @@ export class SuministrosService {
   obtenerProcedimientos(): Promise<OpcionCatalogo[]> {
     // Vinculado a HU-87: delega al maestro real de Procedimientos (no es tabla_maestra).
     return this.procSvc.obtenerProcedimientosParaDropdown();
+  }
+
+  /** #4482 — Catálogo de tipos de servicio base (mismo que usan OS y matriz SSOMA). */
+  private cacheTiposServicioBase: TipoServicioBase[] | null = null;
+  async obtenerTiposServicioBase(): Promise<TipoServicioBase[]> {
+    if (this.cacheTiposServicioBase) return this.cacheTiposServicioBase;
+    if (USAR_MOCK) {
+      const mock: TipoServicioBase[] = [
+        { idTipoServicio: 1, nombre: 'Mantenimiento Preventivo',  codigo: 'MP' },
+        { idTipoServicio: 2, nombre: 'Mantenimiento Correctivo',  codigo: 'MC' },
+        { idTipoServicio: 3, nombre: 'Calibración',               codigo: 'CA' },
+        { idTipoServicio: 4, nombre: 'Verificación Metrológica',  codigo: 'VM' },
+        { idTipoServicio: 5, nombre: 'Reparación',                codigo: 'RP' },
+      ];
+      this.cacheTiposServicioBase = mock;
+      return mock;
+    }
+    const r = await firstValueFrom(
+      this.http.get<RespuestaApi<TipoServicioBase[]>>(`${this.base}/suministros/tipos-servicio-base`),
+    );
+    if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje);
+    this.cacheTiposServicioBase = r.datos;
+    return r.datos;
   }
 
   /**

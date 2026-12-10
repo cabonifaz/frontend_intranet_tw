@@ -328,6 +328,23 @@ export interface VersionDocExpediente {
   subidoEn:         string;
 }
 
+/** HU-50 — Evento del historial consolidado del expediente del técnico. */
+export type TipoEventoHistorialTecnico =
+  | 'doc_subido'
+  | 'doc_reemplazado'
+  | 'solicitud_contabilidad'
+  | 'doc_vencido';
+
+export interface EventoHistorialTecnico {
+  idEvento:     number;
+  tipo:         TipoEventoHistorialTecnico;
+  fecha:        string;
+  usuario:      string | null;  // null en doc_vencido
+  descripcion:  string;
+  idRequisito:  number | null;
+  idDoc:        number | null;
+}
+
 // ─── Utils UI ─────────────────────────────────────────────────────────────
 
 export const ESTADO_GLOBAL_TECNICO_FILTRO: { value: '' | EstadoGlobalTecnico; label: string }[] = [
@@ -539,6 +556,8 @@ export interface KpisBandejaSsoma {
   sinTipoServicio:         number;
   sinAsignar:              number;
   mias:                    number;
+  /** M10 brecha: OS que hoy pasaron a habilitada_ssoma o habilitada_con_excepcion. */
+  habilitadasHoy:          number;
 }
 
 export interface BandejaSsomaFila {
@@ -564,6 +583,8 @@ export interface BandejaSsomaFila {
   usuarioAsignado:        string | null;
   estadoDesde:            string | null;
   diasEnEstado:           number;
+  /** M10 brecha: conteo exacto de requisitos individuales sin cumplir (sumando los 3 bloques). 0 si sinMatriz. */
+  requisitosFaltantes:    number;
 }
 
 export interface BandejaSsomaResultado {
