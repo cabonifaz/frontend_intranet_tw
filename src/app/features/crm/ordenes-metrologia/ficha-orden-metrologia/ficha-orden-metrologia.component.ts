@@ -180,11 +180,12 @@ export class FichaOrdenMetrologiaComponent implements OnInit {
   readonly equipos   = signal<EquipoDetalleOs[]>([]);
 
   // #4484: tope de equipos — se puede reemplazar pero no superar lo cotizado.
+  // El back lo calcula igual en nueva y en edición (en edición excluye la OM actual del "usados").
   readonly totalEquiposCotizados = computed<number | null>(() =>
-    this.preparacion()?.totalEquiposCotizados ?? null,
+    this.preparacion()?.totalEquiposCotizados ?? this.edicion()?.detalle.totalEquiposCotizados ?? null,
   );
   readonly equiposMaximos = computed<number | null>(() =>
-    this.preparacion()?.equiposMaximos ?? null,
+    this.preparacion()?.equiposMaximos ?? this.edicion()?.detalle.equiposMaximos ?? null,
   );
   readonly topeEquiposAlcanzado = computed(() => {
     const max = this.equiposMaximos();

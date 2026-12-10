@@ -434,6 +434,8 @@ export function mapFichaApiToPreparacionEdicion(dto: FichaOrdenServicioApi): Pre
     observaciones:  dto.observaciones ?? '',
     programacion:   { tieneProgramacion: false } as any,
     datosCertificado: mapCertificado(dto.certificado),
+    totalEquiposCotizados: dto.totalEquiposCotizados,
+    equiposMaximos:        dto.equiposMaximos,
   } as any;
 
   return {
