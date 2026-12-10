@@ -426,68 +426,66 @@
       </app-campo>
     </app-seccion>
 
-    <!-- ─── 5. DATOS DEL CERTIFICADO (solo OM) ─────────────────────────── -->
-    @if (esOm()) {
-      <app-seccion icono="workspace_premium"
-                   titulo="5. Datos para Emisión del Certificado"
-                   subtitulo="Datos del cliente al que se emitirá el certificado de calibración">
-        @if (!esTercerizado()) {
-          <div class="aviso-info">
-            <span class="material-symbols-outlined">info</span>
-            <small>
-              Esta sección se precarga automáticamente de los Datos del Cliente del RQ.
-              Los campos son editables solo si el Requerimiento origen tiene activada la opción
-              <strong>"Servicio Tercerizado"</strong>.
-            </small>
-          </div>
-        } @else {
-          <div class="aviso-info aviso-info--ambar">
-            <span class="material-symbols-outlined">groups</span>
-            <small>
-              <strong>Servicio Tercerizado</strong> · completá los datos de la empresa a la que
-              se emitirá el certificado (puede ser distinta al cliente contratante).
-            </small>
-          </div>
-        }
+    <!-- ─── 5. DATOS DEL CERTIFICADO ───────────────────────────────────── -->
+    <app-seccion icono="workspace_premium"
+                 titulo="5. Datos para Emisión del Certificado"
+                 subtitulo="Datos del cliente al que se emitirá el certificado de calibración">
+      @if (!esTercerizado()) {
+        <div class="aviso-info">
+          <span class="material-symbols-outlined">info</span>
+          <small>
+            Esta sección se precarga automáticamente de los Datos del Cliente del RQ.
+            Los campos son editables solo si el Requerimiento origen tiene activada la opción
+            <strong>"Servicio Tercerizado"</strong>.
+          </small>
+        </div>
+      } @else {
+        <div class="aviso-info aviso-info--ambar">
+          <span class="material-symbols-outlined">groups</span>
+          <small>
+            <strong>Servicio Tercerizado</strong> · completá los datos de la empresa a la que
+            se emitirá el certificado (puede ser distinta al cliente contratante).
+          </small>
+        </div>
+      }
 
-        @if (datosCertificado(); as c) {
-          <div class="grid-cols-2">
-            <app-campo label="Razón social">
-              @if (esTercerizado()) {
-                <input class="input-sistema" [ngModel]="c.razonSocial"
-                       (ngModelChange)="datosCertificado.set({ ...c, razonSocial: $event })" />
-              } @else {
-                <div class="lectura">{{ c.razonSocial }}</div>
-              }
-            </app-campo>
-            <app-campo label="RUC">
-              @if (esTercerizado()) {
-                <input class="input-sistema" [ngModel]="c.ruc"
-                       (ngModelChange)="datosCertificado.set({ ...c, ruc: $event })" />
-              } @else {
-                <div class="lectura"><span class="mono">{{ c.ruc }}</span></div>
-              }
-            </app-campo>
-            <app-campo label="Dirección">
-              @if (esTercerizado()) {
-                <input class="input-sistema" [ngModel]="c.direccion"
-                       (ngModelChange)="datosCertificado.set({ ...c, direccion: $event })" />
-              } @else {
-                <div class="lectura">{{ c.direccion ?? '—' }}</div>
-              }
-            </app-campo>
-            <app-campo label="Contacto">
-              @if (esTercerizado()) {
-                <input class="input-sistema" [ngModel]="c.contacto"
-                       (ngModelChange)="datosCertificado.set({ ...c, contacto: $event })" />
-              } @else {
-                <div class="lectura">{{ c.contacto ?? '—' }}</div>
-              }
-            </app-campo>
-          </div>
-        }
-      </app-seccion>
-    }
+      @if (datosCertificado(); as c) {
+        <div class="grid-cols-2">
+          <app-campo label="Razón social">
+            @if (esTercerizado()) {
+              <input class="input-sistema" [ngModel]="c.razonSocial"
+                     (ngModelChange)="datosCertificado.set({ ...c, razonSocial: $event })" />
+            } @else {
+              <div class="lectura">{{ c.razonSocial }}</div>
+            }
+          </app-campo>
+          <app-campo label="RUC">
+            @if (esTercerizado()) {
+              <input class="input-sistema" [ngModel]="c.ruc"
+                     (ngModelChange)="datosCertificado.set({ ...c, ruc: $event })" />
+            } @else {
+              <div class="lectura"><span class="mono">{{ c.ruc }}</span></div>
+            }
+          </app-campo>
+          <app-campo label="Dirección">
+            @if (esTercerizado()) {
+              <input class="input-sistema" [ngModel]="c.direccion"
+                     (ngModelChange)="datosCertificado.set({ ...c, direccion: $event })" />
+            } @else {
+              <div class="lectura">{{ c.direccion ?? '—' }}</div>
+            }
+          </app-campo>
+          <app-campo label="Contacto">
+            @if (esTercerizado()) {
+              <input class="input-sistema" [ngModel]="c.contacto"
+                     (ngModelChange)="datosCertificado.set({ ...c, contacto: $event })" />
+            } @else {
+              <div class="lectura">{{ c.contacto ?? '—' }}</div>
+            }
+          </app-campo>
+        </div>
+      }
+    </app-seccion>
 
     <!-- ─── Footer sticky ──────────────────────────────────────────────── -->
     <!-- ═══ Modales ═══ -->
