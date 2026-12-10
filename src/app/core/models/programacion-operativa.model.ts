@@ -302,6 +302,10 @@ export interface TecnicoProgramacion {
   ssomaFaltantes?:     string | null;
   ssomaRequeridos:     number;
   ssomaCumplidos:      number;
+  /** Respuesta de Bryan 10-dic: false cuando la OS no tiene tipo de servicio.
+   *  En ese caso el motor devuelve estado 'pendiente' con motivo específico y hay
+   *  que mostrar un chip rojo/ámbar "No se puede evaluar SSOMA". */
+  ssomaEvaluable?:     boolean;
   serviciosCliente:    number;
   experienciaCliente:  'alta' | 'media' | 'sin_experiencia';
   scorecardPct?:       number | null;
