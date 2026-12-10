@@ -142,10 +142,18 @@
 
           <div class="detalle__sec">
             <div class="detalle__sec-titulo">HABILITACIÓN SSOMA</div>
-            <div class="ssoma-badge" [class]="claseSsoma(t.ssomaEstado)">
-              {{ etiquetaSsoma(t.ssomaEstado) }}
-              <small>· {{ t.ssomaCumplidos }}/{{ t.ssomaRequeridos }} requisitos</small>
-            </div>
+            @if (t.ssomaEvaluable === false) {
+              <!-- Bryan 10-dic: OS sin tipo de servicio → motor no puede evaluar. Chip rojo con el motivo. -->
+              <div class="ssoma-badge chip chip--rojo" [title]="t.ssomaMotivo ?? ''">
+                No se puede evaluar SSOMA
+                <small>· falta tipo de servicio</small>
+              </div>
+            } @else {
+              <div class="ssoma-badge" [class]="claseSsoma(t.ssomaEstado)">
+                {{ etiquetaSsoma(t.ssomaEstado) }}
+                <small>· {{ t.ssomaCumplidos }}/{{ t.ssomaRequeridos }} requisitos</small>
+              </div>
+            }
             @if (t.documentosSsoma && t.documentosSsoma.length > 0) {
               <ul class="docs-lista">
                 @for (d of t.documentosSsoma; track d.requisito) {

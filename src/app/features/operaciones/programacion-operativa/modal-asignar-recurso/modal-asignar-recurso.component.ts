@@ -156,12 +156,17 @@ export class ModalAsignarRecursoComponent implements OnInit {
    * Un técnico es asignable SSOMA si tiene estado 'conforme' o 'por_vencer'.
    * Los estados 'incompleto', 'pendiente' y 'bloqueado' impiden el ingreso a planta,
    * por eso el front no deja programarlo aunque el usuario quite el filtro visual.
+   * Caso especial (Bryan 10-dic): ssomaEvaluable === false significa que la OS no
+   * tiene tipo de servicio y el motor no puede evaluar → no asignable.
    */
   esAsignableSsoma(t: TecnicoProgramacion): boolean {
+    if (t.ssomaEvaluable === false) return false;
     return t.ssomaEstado === 'conforme' || t.ssomaEstado === 'por_vencer';
   }
 
   motivoBloqueoSsoma(t: TecnicoProgramacion): string {
+    // Si el back mandó un motivo específico (ej. "falta tipo de servicio"), lo usamos tal cual.
+    if (t.ssomaMotivo) return `${t.nombre}: ${t.ssomaMotivo}.`;
     const etiqueta = this.etiquetaSsoma(t.ssomaEstado);
     const faltantes = t.ssomaFaltantes ? ` (${t.ssomaFaltantes})` : '';
     return `${t.nombre} no se puede asignar: ${etiqueta}${faltantes}.`;
