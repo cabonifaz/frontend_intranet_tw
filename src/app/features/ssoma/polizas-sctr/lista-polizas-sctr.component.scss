@@ -1,0 +1,116 @@
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+  background: #F8FAFC;
+  min-height: 100vh;
+}
+
+.modal-error {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; background: #FEF2F2; border: 1px solid #FECACA;
+  border-radius: 8px; font-size: 12px; color: #DC2626;
+  .material-symbols-outlined { font-size: 16px; }
+}
+
+.sctr-loading {
+  display: flex; align-items: center; gap: 10px;
+  padding: 60px 0; color: #64748B; justify-content: center;
+  .spin { animation: spin 1s linear infinite; }
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.sctr-vacio {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 8px; padding: 60px 20px; color: #64748B; text-align: center;
+  background: #F8FAFC; border-radius: 12px; border: 1px dashed #CBD5E1;
+  margin-top: 16px;
+  .material-symbols-outlined { font-size: 56px; color: #94A3B8; }
+  p { margin: 0; font-size: 14px; }
+}
+
+.sctr-tabla-wrap {
+  background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px;
+  overflow: hidden;
+}
+
+.sctr-tabla {
+  width: 100%; border-collapse: collapse; font-size: 13px;
+
+  thead th {
+    text-align: left; padding: 10px 12px; background: #F8FAFC;
+    font-size: 10px; font-weight: 700; color: #64748B; letter-spacing: 0.5px;
+    border-bottom: 1px solid #E2E8F0;
+    &.th-centro { text-align: center; }
+  }
+  tbody td {
+    padding: 12px; color: #0F172A; border-bottom: 1px solid #F1F5F9; vertical-align: middle;
+    &.td-centro { text-align: center; }
+  }
+  tbody tr:last-child td { border-bottom: none; }
+}
+
+.sctr-row {
+  &--vencida    { background: #FEF2F2; }
+  &--por-vencer { background: #FFFBEB; }
+  &--anulada    { background: #F8FAFC; color: #94A3B8; }
+  &--anulada td { color: #94A3B8; }
+
+  &__prov { font-weight: 600; }
+
+  &__venc {
+    display: inline-flex; flex-direction: column; align-items: center;
+    &--vencida { color: #DC2626; font-weight: 600; }
+  }
+  &__dias {
+    font-size: 11px; color: #64748B;
+    &--vencida { color: #DC2626; font-weight: 600; }
+    &--hoy { color: #B45309; font-weight: 600; }
+  }
+
+  &__archivo {
+    display: flex; align-items: center; gap: 8px;
+    .material-symbols-outlined { color: #64748B; font-size: 16px; }
+  }
+  &__archivo-nombre { font-size: 12px; color: #0F172A; font-weight: 500; }
+  &__archivo-meta { font-size: 10px; color: #64748B; }
+  &__acciones { display: inline-flex; gap: 4px; }
+}
+
+.sctr-estado {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  font-size: 11px; font-weight: 600;
+
+  &--vigente    { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+  &--por_vencer { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+  &--vencida    { background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; }
+  &--anulada    { background: #F1F5F9; color: #64748B; border: 1px solid #CBD5E1; }
+}
+
+.btn-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; background: transparent;
+  border: 1px solid transparent; border-radius: 6px; cursor: pointer;
+  color: #64748B;
+  .material-symbols-outlined { font-size: 16px; }
+
+  &:hover { background: #F1F5F9; color: #0F172A; }
+  &--primary {
+    color: #1D4ED8;
+    &:hover { background: #EFF6FF; }
+  }
+  &--danger {
+    color: #DC2626;
+    &:hover { background: #FEF2F2; }
+  }
+}
+
+.pill-tecnicos {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;
+  font-size: 11px; font-weight: 600;
+}
+
+.pill-nova { color: #CBD5E1; font-size: 12px; font-style: italic; }

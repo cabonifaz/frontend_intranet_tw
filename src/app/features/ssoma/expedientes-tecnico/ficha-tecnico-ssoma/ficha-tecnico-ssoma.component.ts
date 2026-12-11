@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { SsomaService } from '../../../../core/services/ssoma.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
@@ -41,6 +41,7 @@ interface EventoHistorialTec {
   selector: 'app-ficha-tecnico-ssoma',
   imports: [
     DatePipe,
+    RouterLink,
     BreadcrumbComponent,
     HeroHeaderComponent,
     ModalSubirDocTecnicoComponent,

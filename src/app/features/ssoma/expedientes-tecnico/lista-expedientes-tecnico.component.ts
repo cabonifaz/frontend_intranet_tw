@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { SsomaService } from '../../../core/services/ssoma.service';
 import { ToastService } from '../../../core/services/toast.service';
 import {
@@ -48,6 +48,7 @@ interface EventoHistorialVista {
   imports: [
     FormsModule,
     DatePipe,
+    RouterLink,
     HeaderBandejaComponent,
     BarraFiltrosBandejaComponent,
     SsomaTabsNavComponent,

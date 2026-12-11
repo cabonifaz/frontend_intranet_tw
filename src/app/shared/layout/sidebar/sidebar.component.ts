@@ -85,6 +85,7 @@ export class SidebarComponent {
         { etiqueta: 'Expedientes Técnicos',  ruta: '/ssoma/expedientes-tecnico' },
         { etiqueta: 'Expediente TW',         ruta: '/ssoma/expediente-tw' },
         { etiqueta: 'Homologaciones',        ruta: '/ssoma/homologaciones' },
+        { etiqueta: 'Pólizas SCTR',          ruta: '/ssoma/polizas-sctr' },
         { etiqueta: 'Vencimientos',          ruta: '/ssoma/vencimientos' },
       ],
     },

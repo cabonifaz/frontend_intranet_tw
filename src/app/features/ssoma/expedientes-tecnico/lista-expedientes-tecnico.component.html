@@ -165,7 +165,17 @@
                       </span>
                     </div>
                     <div class="doc-row__acciones">
-                      @if (doc.idDoc != null) {
+                      @if (doc.esSctr) {
+                        <!-- #4487 — SCTR: no admite subida manual; se gestiona desde Pólizas SCTR -->
+                        @if (doc.idDoc != null) {
+                          <button type="button" class="btn-icon" (click)="verArchivo(doc)" title="Ver archivo">
+                            <span class="material-symbols-outlined">visibility</span>
+                          </button>
+                        }
+                        <a routerLink="/ssoma/polizas-sctr" class="btn-actualizar" title="Ir a Pólizas SCTR">
+                          <span class="material-symbols-outlined">health_and_safety</span> Vincular a póliza SCTR
+                        </a>
+                      } @else if (doc.idDoc != null) {
                         <button type="button" class="btn-icon" (click)="verArchivo(doc)" title="Ver archivo">
                           <span class="material-symbols-outlined">visibility</span>
                         </button>

@@ -24,6 +24,9 @@ export interface RequisitoCatalogoSsoma {
   nCeldas:           number;
   /** `true` cuando `nCeldas > 0`: bloquea eliminar y cambio de tipo/área. */
   enUso:             boolean;
+  /** #4487: requisito reservado para SCTR — se gestiona desde "Pólizas SCTR",
+   *  no admite subida manual ni cambio de tipo/vigencia, y no se puede eliminar. */
+  esSctr:            boolean;
   creadoPor:         string | null;
   creadoEn:          string | null;
   modificadoPor:     string | null;
@@ -274,6 +277,9 @@ export interface DocExpediente {
   diasParaVencer:    number | null;
   /** Solo expediente TW; null en técnico. */
   nClientes:         number | null;
+  /** #4487: cuando `true`, el documento se gestiona desde "Pólizas SCTR"
+   *  (no admite subir/renovar; mostrar CTA "Vincular a póliza SCTR"). */
+  esSctr:            boolean;
   actualizadoPor:    string | null;
   actualizadoEn:     string | null;
 }
@@ -848,5 +854,141 @@ export function labelEventoTimeline(t: TipoEventoTimelineSsoma): string {
     observacion_cliente:       'Observada por el cliente',
   };
   return map[t] ?? t;
+}
+
+// ─── Pólizas SCTR (#4487) ─────────────────────────────────────────────────
+
+export type EstadoSctr = 'vigente' | 'por_vencer' | 'vencida' | 'anulada';
+
+export interface PolizaSctrListaItem {
+  idSctr:             number;
+  proveedor:          string;
+  numeroPoliza:       string | null;
+  fechaInicio:        string;
+  fechaFin:           string;
+  estado:             EstadoSctr;
+  diasParaVencer:     number;
+  nTecnicos:          number;
+  nombreArchivo:      string | null;
+  tipoContenido:      string | null;
+  tamanoBytes:        number | null;
+  observaciones:      string | null;
+  motivoAnulacion:    string | null;
+  anuladoEn:          string | null;
+  creadoPor:          string | null;
+  creadoEn:           string | null;
+  modificadoPor:      string | null;
+  modificadoEn:       string | null;
+}
+
+export interface PolizasSctrResultado {
+  polizas:     PolizaSctrListaItem[];
+  total:       number;
+  proveedores: string[];
+}
+
+export interface FiltroPolizasSctr {
+  estado?:    EstadoSctr;
+  proveedor?: string;
+  idTecnico?: number;
+  q?:         string;
+  pagina?:    number;
+  tamano?:    number;
+}
+
+export interface TecnicoVinculadoSctr {
+  idVinculo:       number;
+  idTecnico:       number;
+  nombre:          string;
+  numeroDocumento: string | null;
+  area:            string | null;
+  cargo:           string | null;
+  estadoUsuario:   string;
+  vigente:         boolean;
+  vinculadoEn:     string;
+  vinculadoPor:    string | null;
+  desvinculadoEn:  string | null;
+  desvinculadoPor: string | null;
+}
+
+export interface PolizaSctrFicha {
+  poliza:     PolizaSctrListaItem;
+  anuladoPor: string | null;
+  tecnicos:   TecnicoVinculadoSctr[];
+}
+
+/** Payload para crear/editar SCTR (se envía como FormData). */
+export interface GuardarPolizaSctrRequest {
+  proveedor:      string;
+  numeroPoliza?:  string | null;
+  fechaInicio:    string;             // yyyy-MM-dd
+  fechaFin:       string;             // yyyy-MM-dd
+  idsTecnicos:    number[];
+  observaciones?: string | null;
+  /** Obligatorio al crear; opcional al editar (si no viene, mantiene el actual). */
+  archivo?:       File | null;
+}
+
+export interface GuardarPolizaSctrResultado {
+  idSctr:          number;
+  idRequisitoSctr: number;
+  nTecnicos:       number;
+  vinculados:      number;
+  desvinculados:   number;
+  estado:          EstadoSctr;
+}
+
+export interface AnularPolizaSctrRequest {
+  motivo: string;                       // 5-500 caracteres
+}
+
+export type EventoHistorialSctr =
+  | 'alta'
+  | 'edicion'
+  | 'documento'
+  | 'tecnico_vinculado'
+  | 'tecnico_desvinculado'
+  | 'anulacion';
+
+export interface HistorialSctrItem {
+  idHistorial:   number;
+  evento:        EventoHistorialSctr;
+  idTecnico:     number | null;
+  detalle:       string | null;
+  idUsuario:     number | null;
+  usuario:       string | null;
+  registradoEn:  string;
+}
+
+// ─── Utils UI SCTR ────────────────────────────────────────────────────────
+
+export const ESTADO_SCTR_FILTRO: { value: '' | EstadoSctr; label: string }[] = [
+  { value: '',           label: 'Todos los estados' },
+  { value: 'vigente',    label: 'Vigente' },
+  { value: 'por_vencer', label: 'Por vencer' },
+  { value: 'vencida',    label: 'Vencida' },
+  { value: 'anulada',    label: 'Anulada' },
+];
+
+export function labelEstadoSctr(e: EstadoSctr): string {
+  const map: Record<EstadoSctr, string> = {
+    vigente:    'Vigente',
+    por_vencer: 'Por vencer',
+    vencida:    'Vencida',
+    anulada:    'Anulada',
+  };
+  return map[e] ?? e;
+}
+
+export function labelEventoHistorialSctr(e: EventoHistorialSctr): string {
+  const map: Record<EventoHistorialSctr, string> = {
+    alta:                 'Póliza registrada',
+    edicion:              'Edición',
+    documento:            'Documento actualizado',
+    tecnico_vinculado:    'Técnico vinculado',
+    tecnico_desvinculado: 'Técnico desvinculado',
+    anulacion:            'Anulación',
+  };
+  return map[e] ?? e;
 }
 

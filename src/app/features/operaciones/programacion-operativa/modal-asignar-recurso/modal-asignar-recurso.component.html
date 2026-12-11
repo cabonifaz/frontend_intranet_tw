@@ -168,6 +168,13 @@
                     <div>
                       <strong>{{ d.requisito }}</strong>
                       @if (d.fechaVencimiento) { <small>Vence: {{ d.fechaVencimiento }}</small> }
+                      @if (d.esSctr && (d.situacion === 'sin_documento' || d.situacion === 'bloqueado')) {
+                        <!-- #4487 — el SCTR se gestiona desde Pólizas SCTR, no hay subida manual -->
+                        <a routerLink="/ssoma/polizas-sctr" class="doc__cta-sctr" title="Ir a Pólizas SCTR">
+                          <span class="material-symbols-outlined">health_and_safety</span>
+                          Vincular a póliza SCTR
+                        </a>
+                      }
                     </div>
                   </li>
                 }

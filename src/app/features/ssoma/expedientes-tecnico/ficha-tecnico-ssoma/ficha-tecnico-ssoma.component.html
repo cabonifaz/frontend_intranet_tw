@@ -198,7 +198,19 @@
             }
 
             <div class="doc-card__acciones">
-              @if (doc.idDoc != null) {
+              @if (doc.esSctr) {
+                <!-- #4487 — SCTR: no admite subida manual; el doc sale de Pólizas SCTR -->
+                @if (doc.idDoc != null) {
+                  <button type="button" class="link-accion" (click)="verArchivo(doc)">
+                    <span class="material-symbols-outlined">visibility</span>
+                    Ver archivo
+                  </button>
+                }
+                <a routerLink="/ssoma/polizas-sctr" class="link-accion link-accion--primary">
+                  <span class="material-symbols-outlined">health_and_safety</span>
+                  Vincular a póliza SCTR
+                </a>
+              } @else if (doc.idDoc != null) {
                 <button type="button" class="link-accion" (click)="verArchivo(doc)">
                   <span class="material-symbols-outlined">visibility</span>
                   Ver archivo

@@ -50,6 +50,13 @@ import {
   VencimientosResultado,
   VersionDocExpediente,
   EventoHistorialTecnico,
+  AnularPolizaSctrRequest,
+  FiltroPolizasSctr,
+  GuardarPolizaSctrRequest,
+  GuardarPolizaSctrResultado,
+  HistorialSctrItem,
+  PolizaSctrFicha,
+  PolizasSctrResultado,
 } from '../models/ssoma.model';
 
 /**
@@ -573,5 +580,79 @@ export class SsomaService {
 
   urlTimelinePdf(idOs: number): string {
     return `${this.base}/os/${idOs}/timeline/export-pdf`;
+  }
+
+  // ─── Pólizas SCTR (#4487) ──────────────────────────────────────────────
+
+  async listarPolizasSctr(filtro: FiltroPolizasSctr = {}): Promise<PolizasSctrResultado> {
+    let params = new HttpParams();
+    if (filtro.estado)    params = params.set('estado',    filtro.estado);
+    if (filtro.proveedor) params = params.set('proveedor', filtro.proveedor);
+    if (filtro.idTecnico) params = params.set('idTecnico', String(filtro.idTecnico));
+    if (filtro.q)         params = params.set('q',         filtro.q);
+    if (filtro.pagina)    params = params.set('pagina',    String(filtro.pagina));
+    if (filtro.tamano != null) params = params.set('tamano', String(filtro.tamano));
+
+    const r = await firstValueFrom(
+      this.http.get<RespuestaApi<PolizasSctrResultado>>(`${this.base}/sctr`, { params }),
+    );
+    if (!r.datos) throw new Error(r.mensaje);
+    return r.datos;
+  }
+
+  async obtenerPolizaSctr(idSctr: number): Promise<PolizaSctrFicha> {
+    const r = await firstValueFrom(
+      this.http.get<RespuestaApi<PolizaSctrFicha>>(`${this.base}/sctr/${idSctr}`),
+    );
+    if (!r.datos) throw new Error(r.mensaje);
+    return r.datos;
+  }
+
+  async crearPolizaSctr(dto: GuardarPolizaSctrRequest): Promise<GuardarPolizaSctrResultado> {
+    const r = await firstValueFrom(
+      this.http.post<RespuestaApi<GuardarPolizaSctrResultado>>(`${this.base}/sctr`, this.buildFormDataSctr(dto)),
+    );
+    if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje);
+    return r.datos;
+  }
+
+  async actualizarPolizaSctr(idSctr: number, dto: GuardarPolizaSctrRequest): Promise<GuardarPolizaSctrResultado> {
+    const r = await firstValueFrom(
+      this.http.put<RespuestaApi<GuardarPolizaSctrResultado>>(`${this.base}/sctr/${idSctr}`, this.buildFormDataSctr(dto)),
+    );
+    if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje);
+    return r.datos;
+  }
+
+  async anularPolizaSctr(idSctr: number, dto: AnularPolizaSctrRequest): Promise<void> {
+    const r = await firstValueFrom(
+      this.http.post<RespuestaApi<null>>(`${this.base}/sctr/${idSctr}/anular`, dto),
+    );
+    if (r.idTipoMensaje !== 2) throw new Error(r.mensaje);
+  }
+
+  async obtenerHistorialPolizaSctr(idSctr: number): Promise<HistorialSctrItem[]> {
+    const r = await firstValueFrom(
+      this.http.get<RespuestaApi<HistorialSctrItem[]>>(`${this.base}/sctr/${idSctr}/historial`),
+    );
+    if (!r.datos) throw new Error(r.mensaje);
+    return r.datos;
+  }
+
+  /** URL del archivo de sustento (inline). Para blob + JWT en el front. */
+  urlArchivoPolizaSctr(idSctr: number): string {
+    return `${this.base}/sctr/${idSctr}/archivo`;
+  }
+
+  private buildFormDataSctr(dto: GuardarPolizaSctrRequest): FormData {
+    const fd = new FormData();
+    fd.append('proveedor',   dto.proveedor);
+    fd.append('fechaInicio', dto.fechaInicio);
+    fd.append('fechaFin',    dto.fechaFin);
+    fd.append('idsTecnicos', JSON.stringify(dto.idsTecnicos ?? []));
+    if (dto.numeroPoliza)  fd.append('numeroPoliza',  dto.numeroPoliza);
+    if (dto.observaciones) fd.append('observaciones', dto.observaciones);
+    if (dto.archivo)       fd.append('archivo',       dto.archivo, dto.archivo.name);
+    return fd;
   }
 }
