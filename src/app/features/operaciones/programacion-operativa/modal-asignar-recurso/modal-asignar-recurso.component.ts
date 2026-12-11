@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ProgramacionOperativaService } from '../../../../core/services/programacion-operativa.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
@@ -20,7 +21,7 @@ type TabRecurso = 'tecnico' | 'metrologo' | 'externo';
  */
 @Component({
   selector: 'app-modal-asignar-recurso',
-  imports: [CommonModule, FormsModule, ModalComponent, ButtonComponent],
+  imports: [CommonModule, FormsModule, RouterLink, ModalComponent, ButtonComponent],
   templateUrl: './modal-asignar-recurso.component.html',
   styleUrl: './modal-asignar-recurso.component.scss',
 })

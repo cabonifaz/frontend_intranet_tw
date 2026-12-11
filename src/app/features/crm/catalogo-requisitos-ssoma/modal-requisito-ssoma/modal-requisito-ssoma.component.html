@@ -15,7 +15,12 @@
       </div>
     }
 
-    @if (bloquearTipoYArea) {
+    @if (esSctr) {
+      <div class="modal-aviso">
+        <span class="material-symbols-outlined">lock</span>
+        Este es el requisito <strong>SCTR</strong>, reservado del sistema. El tipo, la vigencia y la carga del documento se gestionan desde <strong>Pólizas SCTR</strong>; aquí solo puedes modificar nombre y descripción.
+      </div>
+    } @else if (bloquearTipoYArea) {
       <div class="modal-aviso">
         <span class="material-symbols-outlined">info</span>
         Este requisito ya está en uso en la matriz. No se puede cambiar su tipo ni su área responsable.

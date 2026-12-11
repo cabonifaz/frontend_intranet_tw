@@ -1,0 +1,157 @@
+<div class="pagina">
+
+  <app-header-bandeja
+    [breadcrumb]="breadcrumb"
+    titulo="SSOMA / Pólizas SCTR"
+    subtitulo="Pólizas de SCTR vinculadas al personal (cubren el requisito SCTR del expediente del técnico)"
+    textoBoton="+ Nueva póliza"
+    (clicBoton)="nueva()" />
+
+  <app-ssoma-tabs-nav />
+
+  <app-kpi-grid [columnas]="4">
+    <app-kpi-card icono="health_and_safety" etiqueta="TOTAL"      [valor]="kpis().total"     variante="azul"  />
+    <app-kpi-card icono="check_circle"      etiqueta="VIGENTES"   [valor]="kpis().vigentes"  variante="verde" />
+    <app-kpi-card icono="schedule"          etiqueta="POR VENCER" [valor]="kpis().porVencer" variante="ambar" />
+    <app-kpi-card icono="event_busy"        etiqueta="VENCIDAS"   [valor]="kpis().vencidas"  variante="rojo"  />
+  </app-kpi-grid>
+
+  <app-barra-filtros-bandeja
+    [cantidadActivos]="cantidadFiltrosActivos()"
+    [(busqueda)]="busqueda"
+    placeholder="Buscar por proveedor o nº de póliza..."
+    (aplicar)="cargar()"
+    (limpiar)="limpiarFiltros()">
+    <div class="col-mitad">
+      <label>ESTADO</label>
+      <select [ngModel]="estadoFiltro()" (ngModelChange)="estadoFiltro.set($event)">
+        @for (opt of estadoOpciones; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-mitad">
+      <label>PROVEEDOR</label>
+      <select [ngModel]="proveedorFiltro()" (ngModelChange)="proveedorFiltro.set($event)">
+        <option value="">Todos los proveedores</option>
+        @for (p of proveedores(); track p) {
+          <option [value]="p">{{ p }}</option>
+        }
+      </select>
+    </div>
+  </app-barra-filtros-bandeja>
+
+  @if (cargando()) {
+    <div class="sctr-loading">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      Cargando pólizas…
+    </div>
+  } @else if (error()) {
+    <div class="modal-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  } @else if (filtradas().length === 0) {
+    <div class="sctr-vacio">
+      <span class="material-symbols-outlined">health_and_safety</span>
+      <p>No hay pólizas SCTR con los filtros aplicados.</p>
+    </div>
+  } @else {
+    <div class="sctr-tabla-wrap">
+      <table class="sctr-tabla">
+        <thead>
+          <tr>
+            <th>PROVEEDOR</th>
+            <th>N° PÓLIZA</th>
+            <th class="th-centro">INICIO</th>
+            <th class="th-centro">FIN</th>
+            <th class="th-centro">TÉCNICOS</th>
+            <th>ESTADO</th>
+            <th>DOCUMENTO</th>
+            <th class="th-centro">ACCIONES</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of filtradas(); track p.idSctr) {
+            <tr class="sctr-row"
+                [class.sctr-row--vencida]="p.estado === 'vencida'"
+                [class.sctr-row--por-vencer]="p.estado === 'por_vencer'"
+                [class.sctr-row--anulada]="p.estado === 'anulada'">
+              <td class="sctr-row__prov">{{ p.proveedor }}</td>
+              <td>{{ p.numeroPoliza || '—' }}</td>
+              <td class="td-centro">{{ p.fechaInicio | date:'dd/MM/yyyy' }}</td>
+              <td class="td-centro">
+                <div class="sctr-row__venc" [class.sctr-row__venc--vencida]="p.estado === 'vencida'">
+                  {{ p.fechaFin | date:'dd/MM/yyyy' }}
+                  @if (p.estado !== 'anulada') {
+                    @if (p.diasParaVencer < 0) {
+                      <div class="sctr-row__dias sctr-row__dias--vencida">hace {{ -p.diasParaVencer }} d</div>
+                    } @else if (p.diasParaVencer === 0) {
+                      <div class="sctr-row__dias sctr-row__dias--hoy">vence hoy</div>
+                    } @else {
+                      <div class="sctr-row__dias">en {{ p.diasParaVencer }} d</div>
+                    }
+                  }
+                </div>
+              </td>
+              <td class="td-centro">
+                <span class="pill-tecnicos">{{ p.nTecnicos }}</span>
+              </td>
+              <td>
+                <span class="sctr-estado sctr-estado--{{ p.estado }}">{{ labelEstado(p.estado) }}</span>
+              </td>
+              <td>
+                @if (p.nombreArchivo) {
+                  <div class="sctr-row__archivo">
+                    <span class="material-symbols-outlined">description</span>
+                    <div>
+                      <div class="sctr-row__archivo-nombre">{{ p.nombreArchivo }}</div>
+                      <div class="sctr-row__archivo-meta">{{ tamanoLegible(p.tamanoBytes) }}</div>
+                    </div>
+                  </div>
+                } @else {
+                  <span class="pill-nova">sin archivo</span>
+                }
+              </td>
+              <td class="td-centro">
+                <div class="sctr-row__acciones">
+                  @if (p.nombreArchivo) {
+                    <button type="button" class="btn-icon" (click)="verArchivo(p)" title="Ver archivo">
+                      <span class="material-symbols-outlined">visibility</span>
+                    </button>
+                  }
+                  <button type="button" class="btn-icon" (click)="abrirHistorial(p)" title="Historial">
+                    <span class="material-symbols-outlined">history</span>
+                  </button>
+                  @if (p.estado !== 'anulada') {
+                    <button type="button" class="btn-icon btn-icon--primary" (click)="editar(p)" title="Editar">
+                      <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    <button type="button" class="btn-icon btn-icon--danger" (click)="abrirAnular(p)" title="Anular">
+                      <span class="material-symbols-outlined">block</span>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (modalAnular(); as p) {
+  <app-modal-anular-poliza-sctr
+    [poliza]="p"
+    (anulada)="onAnulada()"
+    (cerrado)="cerrarAnular()"
+  ></app-modal-anular-poliza-sctr>
+}
+
+@if (modalHistorial(); as p) {
+  <app-modal-historial-poliza-sctr
+    [poliza]="p"
+    (cerrado)="cerrarHistorial()"
+  ></app-modal-historial-poliza-sctr>
+}

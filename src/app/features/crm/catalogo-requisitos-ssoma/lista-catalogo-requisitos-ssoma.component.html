@@ -94,7 +94,15 @@
         <tr class="tabla__fila" (click)="editar(r)">
           <td class="td-id">{{ r.idRequisito }}</td>
           <td class="td-nombre">
-            <div class="td-nombre__principal">{{ r.nombre }}</div>
+            <div class="td-nombre__principal">
+              {{ r.nombre }}
+              @if (r.esSctr) {
+                <span class="pill-sistema" title="Requisito reservado del sistema: se gestiona desde Pólizas SCTR.">
+                  <span class="material-symbols-outlined">lock</span>
+                  SCTR
+                </span>
+              }
+            </div>
             @if (r.descripcion) {
               <div class="td-nombre__desc">{{ r.descripcion }}</div>
             }
@@ -157,8 +165,8 @@
             <button
               class="btn-accion btn-accion--eliminar"
               type="button"
-              [disabled]="r.enUso"
-              [title]="r.enUso ? 'Está en uso: solo puede inactivarse' : 'Eliminar'"
+              [disabled]="r.enUso || r.esSctr"
+              [title]="r.esSctr ? 'Requisito reservado del sistema: no se puede eliminar' : (r.enUso ? 'Está en uso: solo puede inactivarse' : 'Eliminar')"
               (click)="pedirEliminar(r, $event)"
             >
               <span class="material-symbols-outlined">delete</span>

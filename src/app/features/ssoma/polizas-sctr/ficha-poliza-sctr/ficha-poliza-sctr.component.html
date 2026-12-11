@@ -1,0 +1,213 @@
+<div class="pagina">
+
+  <app-header-bandeja
+    [breadcrumb]="breadcrumb()"
+    [titulo]="esNueva() ? 'Nueva póliza SCTR' : 'Editar póliza SCTR'"
+    subtitulo="Pólizas tipo 'charla': proveedor + vigencia + documento + técnicos cubiertos"
+    textoBoton=""
+  />
+
+  @if (cargando()) {
+    <div class="sctr-loading">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      Cargando póliza…
+    </div>
+  } @else {
+
+    @if (error()) {
+      <div class="modal-error">
+        <span class="material-symbols-outlined">error</span>
+        {{ error() }}
+      </div>
+    }
+
+    @if (!esNueva() && fichaOriginal(); as f) {
+      <div class="sctr-ficha-meta">
+        <span class="sctr-ficha-estado sctr-ficha-estado--{{ f.poliza.estado }}">
+          {{ labelEstado(f.poliza.estado) }}
+        </span>
+        <span class="sctr-ficha-meta__separador">·</span>
+        <span>{{ f.poliza.nTecnicos }} técnicos vinculados</span>
+        @if (f.poliza.creadoEn) {
+          <span class="sctr-ficha-meta__separador">·</span>
+          <span>Creada por {{ f.poliza.creadoPor }} el {{ f.poliza.creadoEn | date:'dd/MM/yyyy' }}</span>
+        }
+      </div>
+    }
+
+    <!-- Datos generales -->
+    <app-seccion titulo="Datos generales" icono="description">
+      <div class="grid-2">
+        <app-campo label="Proveedor *" hint="Aseguradora emisora de la póliza.">
+          <input
+            type="text"
+            [value]="proveedor()"
+            (input)="proveedor.set($any($event.target).value)"
+            placeholder="Ej. Rímac Seguros, Pacífico, La Positiva"
+            maxlength="200" />
+        </app-campo>
+
+        <app-campo label="N° de póliza" hint="Opcional.">
+          <input
+            type="text"
+            [value]="numeroPoliza()"
+            (input)="numeroPoliza.set($any($event.target).value)"
+            placeholder="Ej. SCTR-2026-001"
+            maxlength="60" />
+        </app-campo>
+
+        <app-campo label="Fecha de inicio *">
+          <input
+            type="date"
+            [value]="fechaInicio()"
+            (input)="fechaInicio.set($any($event.target).value)" />
+        </app-campo>
+
+        <app-campo label="Fecha de fin *" [error]="fechaInicio() && fechaFin() && fechaFin() < fechaInicio() ? 'Debe ser posterior al inicio.' : ''">
+          <input
+            type="date"
+            [value]="fechaFin()"
+            (input)="fechaFin.set($any($event.target).value)" />
+        </app-campo>
+      </div>
+
+      <app-campo label="Observaciones" hint="Opcional. Máximo 500 caracteres.">
+        <textarea
+          rows="2"
+          [value]="observaciones()"
+          (input)="observaciones.set($any($event.target).value)"
+          maxlength="500"
+          placeholder="Notas internas sobre la póliza."
+        ></textarea>
+      </app-campo>
+    </app-seccion>
+
+    <!-- Documento -->
+    <app-seccion titulo="Documento de sustento" icono="upload_file">
+      @if (archivoActual() && !archivo()) {
+        <div class="sctr-archivo-actual">
+          <span class="material-symbols-outlined">description</span>
+          <div class="sctr-archivo-actual__info">
+            <div class="sctr-archivo-actual__nombre">{{ archivoActual()!.nombre }}</div>
+            <div class="sctr-archivo-actual__meta">{{ tamanoLegible(archivoActual()!.tamano) }}</div>
+          </div>
+          <span class="sctr-archivo-actual__chip">archivo actual</span>
+        </div>
+        <p class="sctr-archivo-hint">Si subes uno nuevo, reemplaza al anterior. Si no, se mantiene el actual.</p>
+      }
+
+      @if (archivo(); as a) {
+        <div class="sctr-archivo-nuevo">
+          <span class="material-symbols-outlined">attach_file</span>
+          <div class="sctr-archivo-nuevo__info">
+            <div class="sctr-archivo-nuevo__nombre">{{ a.name }}</div>
+            <div class="sctr-archivo-nuevo__meta">{{ tamanoLegible(a.size) }}</div>
+          </div>
+          <button type="button" class="btn-quitar" (click)="quitarArchivoNuevo()" title="Quitar">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+      } @else {
+        <label class="sctr-archivo-drop">
+          <input type="file" [accept]="tiposAceptados" (change)="onArchivoSeleccionado($event)" hidden />
+          <span class="material-symbols-outlined">cloud_upload</span>
+          <span class="sctr-archivo-drop__titulo">{{ esNueva() ? 'Seleccionar archivo' : 'Reemplazar archivo' }}</span>
+          <span class="sctr-archivo-drop__hint">PDF, imagen u Office, hasta 20 MB</span>
+        </label>
+      }
+    </app-seccion>
+
+    <!-- Técnicos -->
+    <app-seccion titulo="Técnicos cubiertos" icono="group">
+      <p class="sctr-tec-ayuda">
+        Los técnicos vinculados a esta póliza tendrán su requisito SCTR cubierto mientras la póliza esté vigente.
+        Al menos <strong>1 técnico</strong> es requerido.
+      </p>
+
+      <!-- Buscador — busca automáticamente a medida que escribes (debounce 300ms) -->
+      <div class="sctr-tec-buscador">
+        <span class="material-symbols-outlined">search</span>
+        <input
+          type="text"
+          placeholder="Buscar técnico por nombre o documento (mín. 2 caracteres)…"
+          [value]="busquedaTecnico()"
+          (input)="busquedaTecnico.set($any($event.target).value)" />
+        @if (busquedaTecnico().length > 0) {
+          <button type="button" class="btn-icon-limpiar" (click)="busquedaTecnico.set('')" title="Limpiar">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        }
+      </div>
+
+      @if (cargandoTecnicos()) {
+        <div class="sctr-tec-loading">
+          <span class="material-symbols-outlined spin">progress_activity</span>
+          Buscando…
+        </div>
+      } @else if (tecnicosDisponibles().length > 0) {
+        <div class="sctr-tec-resultados">
+          @for (t of tecnicosDisponibles(); track t.idTecnico) {
+            <button type="button" class="sctr-tec-opcion" (click)="vincular(t)">
+              <div class="sctr-tec-opcion__avatar">{{ t.nombre.charAt(0).toUpperCase() }}</div>
+              <div class="sctr-tec-opcion__info">
+                <div class="sctr-tec-opcion__nombre">{{ t.nombre }}</div>
+                <div class="sctr-tec-opcion__meta">
+                  @if (t.numeroDocumento) { DNI {{ t.numeroDocumento }} · }
+                  {{ t.area ?? '—' }}
+                </div>
+              </div>
+              <span class="material-symbols-outlined sctr-tec-opcion__add">add</span>
+            </button>
+          }
+        </div>
+      } @else if (busquedaTecnico().trim().length >= 2) {
+        <p class="sctr-tec-sin">No se encontraron técnicos con ese criterio.</p>
+      }
+
+      <!-- Seleccionados -->
+      @if (tecnicosSeleccionados().length > 0) {
+        <div class="sctr-tec-seleccionados">
+          <div class="sctr-tec-seleccionados__header">
+            Vinculados <span class="sctr-tec-seleccionados__cont">{{ tecnicosSeleccionados().length }}</span>
+          </div>
+          <div class="sctr-tec-chips">
+            @for (t of tecnicosSeleccionados(); track t.idTecnico) {
+              <div class="sctr-chip">
+                <div class="sctr-chip__avatar">{{ t.nombre.charAt(0).toUpperCase() }}</div>
+                <div class="sctr-chip__info">
+                  <div class="sctr-chip__nombre">{{ t.nombre }}</div>
+                  <div class="sctr-chip__meta">
+                    @if (t.numeroDocumento) { DNI {{ t.numeroDocumento }} · }
+                    {{ t.area ?? '—' }}
+                  </div>
+                </div>
+                <button type="button" class="sctr-chip__quitar" (click)="desvincular(t.idTecnico)" title="Quitar">
+                  <span class="material-symbols-outlined">close</span>
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="sctr-tec-vacio">
+          <span class="material-symbols-outlined">group_off</span>
+          Sin técnicos vinculados.
+        </div>
+      }
+    </app-seccion>
+
+    <!-- Footer -->
+    <div class="sctr-footer">
+      <app-button variant="ghost" (clic)="volver()">Cancelar</app-button>
+      <app-button
+        variant="primary"
+        icono="save"
+        [disabled]="!puedeGuardar()"
+        [cargando]="guardando()"
+        (clic)="guardar()"
+      >
+        {{ guardando() ? 'Guardando…' : (esNueva() ? 'Registrar póliza' : 'Guardar cambios') }}
+      </app-button>
+    </div>
+  }
+</div>

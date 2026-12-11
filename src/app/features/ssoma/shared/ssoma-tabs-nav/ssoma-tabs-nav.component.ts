@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
-type TabSsoma = 'bandeja' | 'expedientes-tecnico' | 'expediente-tw' | 'homologaciones' | 'vencimientos';
+type TabSsoma = 'bandeja' | 'expedientes-tecnico' | 'expediente-tw' | 'homologaciones' | 'vencimientos' | 'polizas-sctr';
 
 /**
  * HU-48 — Nav con los 5 tabs superiores del M10 SSOMA.
@@ -32,6 +32,11 @@ type TabSsoma = 'bandeja' | 'expedientes-tecnico' | 'expediente-tw' | 'homologac
          class="ssoma-tabs__tab" role="tab">
         <span class="material-symbols-outlined">verified</span>
         Homologaciones
+      </a>
+      <a routerLink="/ssoma/polizas-sctr" routerLinkActive="ssoma-tabs__tab--activo"
+         class="ssoma-tabs__tab" role="tab">
+        <span class="material-symbols-outlined">health_and_safety</span>
+        Pólizas SCTR
       </a>
       <a routerLink="/ssoma/vencimientos" routerLinkActive="ssoma-tabs__tab--activo"
          class="ssoma-tabs__tab" role="tab">

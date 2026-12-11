@@ -63,7 +63,12 @@ export class ModalRequisitoSsomaComponent implements OnInit {
   }
 
   get bloquearTipoYArea(): boolean {
-    return !!this.requisitoEditar()?.enUso;
+    return !!this.requisitoEditar()?.enUso || !!this.requisitoEditar()?.esSctr;
+  }
+
+  /** #4487 — el requisito SCTR no admite cambio de tipo ni de vigencia (lo gestiona el sistema). */
+  get esSctr(): boolean {
+    return !!this.requisitoEditar()?.esSctr;
   }
 
   ngOnInit(): void {
@@ -80,6 +85,10 @@ export class ModalRequisitoSsomaComponent implements OnInit {
       if (this.bloquearTipoYArea) {
         this.formulario.get('tipo')?.disable();
         this.formulario.get('areaResponsable')?.disable();
+      }
+      if (this.esSctr) {
+        this.formulario.get('tieneVigencia')?.disable();
+        this.formulario.get('vigenciaMeses')?.disable();
       }
     }
 

@@ -278,6 +278,9 @@ export interface DocumentoSsomaTecnico {
   situacion:        'conforme' | 'por_vencer' | 'bloqueado' | 'sin_documento' | 'sin_verificar';
   requerido:        boolean;
   bloquea:          boolean;
+  /** #4487: cuando `true`, el CTA del chip apunta a "Vincular a póliza SCTR"
+   *  en vez de "Subir doc" (el SCTR se gestiona desde Pólizas SCTR). */
+  esSctr?:          boolean;
 }
 
 export interface TecnicoProgramacion {

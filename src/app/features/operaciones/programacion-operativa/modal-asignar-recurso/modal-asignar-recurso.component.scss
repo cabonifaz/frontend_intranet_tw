@@ -271,6 +271,17 @@
     &.doc--warn { background: #FFFBEB; border-color: #FDE68A; .material-symbols-outlined { color: #D97706; } }
     &.doc--err  { background: #FEF2F2; border-color: #FECACA; .material-symbols-outlined { color: #DC2626; } }
   }
+
+  // #4487 — CTA "Vincular a póliza SCTR" cuando el requisito es SCTR
+  .doc__cta-sctr {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-top: 4px; padding: 3px 8px;
+    background: #FFFFFF; color: #1D4ED8; text-decoration: none;
+    border: 1px solid #BFDBFE; border-radius: 999px;
+    font-size: 10.5px; font-weight: 600;
+    .material-symbols-outlined { font-size: 12px; color: #1D4ED8; margin: 0; }
+    &:hover { background: #EFF6FF; }
+  }
 }
 
 .scorecard {

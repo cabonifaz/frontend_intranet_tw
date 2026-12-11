@@ -492,6 +492,28 @@ export const routes: Routes = [
             m => m.VencimientosSsomaComponent
           ),
       },
+      // #4487 — Pólizas SCTR (M10)
+      {
+        path: 'ssoma/polizas-sctr',
+        loadComponent: () =>
+          import('./features/ssoma/polizas-sctr/lista-polizas-sctr.component').then(
+            m => m.ListaPolizasSctrComponent
+          ),
+      },
+      {
+        path: 'ssoma/polizas-sctr/nueva',
+        loadComponent: () =>
+          import('./features/ssoma/polizas-sctr/ficha-poliza-sctr/ficha-poliza-sctr.component').then(
+            m => m.FichaPolizaSctrComponent
+          ),
+      },
+      {
+        path: 'ssoma/polizas-sctr/:id',
+        loadComponent: () =>
+          import('./features/ssoma/polizas-sctr/ficha-poliza-sctr/ficha-poliza-sctr.component').then(
+            m => m.FichaPolizaSctrComponent
+          ),
+      },
       {
         path: '',
         redirectTo: 'dashboard',
