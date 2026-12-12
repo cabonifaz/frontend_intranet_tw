@@ -1,8 +1,10 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ProgramacionOperativaService } from '../../../../core/services/programacion-operativa.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
   FiltrosProgramacionOperativa,
@@ -58,10 +60,13 @@ const RANGOS: { codigo: NonNullable<FiltrosProgramacionOperativa['rango']>; labe
   templateUrl: './lista-programacion-operativa.component.html',
   styleUrl: './lista-programacion-operativa.component.scss',
 })
-export class ListaProgramacionOperativaComponent implements OnInit {
-  private readonly svc    = inject(ProgramacionOperativaService);
-  private readonly toast  = inject(ToastService);
-  private readonly router = inject(Router);
+export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
+  private readonly svc      = inject(ProgramacionOperativaService);
+  private readonly toast    = inject(ToastService);
+  private readonly router   = inject(Router);
+  private readonly realtime = inject(NotificacionesRealtimeService);
+
+  private refrescoSub?: Subscription;
 
   readonly breadcrumb = [
     { label: 'Inicio', ruta: '/dashboard' },
@@ -198,6 +203,21 @@ export class ListaProgramacionOperativaComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await Promise.all([this.cargarResumen(), this.cargarTab()]);
+    // Refresco automático ante cambios de programación o viáticos.
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      if (s.tipo === 'programacion.creada'
+       || s.tipo === 'programacion.actualizada'
+       || s.tipo === 'programacion.reprogramada'
+       || s.tipo === 'viatico.aprobado'
+       || s.tipo === 'viatico.rechazado') {
+        void this.cargarResumen();
+        void this.cargarTab();
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.refrescoSub?.unsubscribe();
   }
 
   // ─── Carga ───────────────────────────────────────────────────────────────

@@ -1,8 +1,10 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { RevisionInformesService } from '../../../../core/services/revision-informes.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
   BandejaInformesApi, EstadoInformeApi, FiltrosBandejaInformesQs, GrupoBandejaInformes,
@@ -35,10 +37,13 @@ import { ModalRegistrarRevisionComponent } from '../modal-registrar-revision/mod
   templateUrl: './lista-revision-informes.component.html',
   styleUrl: './lista-revision-informes.component.scss',
 })
-export class ListaRevisionInformesComponent implements OnInit {
-  private readonly svc    = inject(RevisionInformesService);
-  private readonly toast  = inject(ToastService);
-  private readonly router = inject(Router);
+export class ListaRevisionInformesComponent implements OnInit, OnDestroy {
+  private readonly svc      = inject(RevisionInformesService);
+  private readonly toast    = inject(ToastService);
+  private readonly router   = inject(Router);
+  private readonly realtime = inject(NotificacionesRealtimeService);
+
+  private refrescoSub?: Subscription;
 
   readonly cargando  = signal(true);
   readonly error     = signal<string | null>(null);
@@ -85,6 +90,20 @@ export class ListaRevisionInformesComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
+    // Refresco en tiempo real cuando llega un informe nuevo, se revisa, o cambia su complementario.
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      if (s.tipo === 'informe.recibido'
+       || s.tipo === 'informe.revisado'
+       || s.tipo === 'complementario.creado'
+       || s.tipo === 'complementario.guardado'
+       || s.tipo === 'complementario.descartado') {
+        void this.cargar();
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.refrescoSub?.unsubscribe();
   }
 
   async cargar(): Promise<void> {

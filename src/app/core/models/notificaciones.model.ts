@@ -169,3 +169,61 @@ export interface EventoRefrescoPrecotizacion {
   estado:          string;
   idInforme?:      number | null;
 }
+
+// Mód 12 Revisión Técnica ─────────────────────────────────────────────────────
+
+export interface EventoRefrescoInformeRecibido {
+  idInforme:      number;
+  idOs:           number;
+  numeroInforme:  string;
+  estado:         'pendiente_revision';
+}
+
+export interface EventoRefrescoInformeRevisado {
+  idInforme:  number;
+  idOs:       number;
+  resultado:  'sin_complementario' | 'con_complementario';
+}
+
+export interface EventoRefrescoComplementario {
+  idInforme:              number;
+  idInformeComplementario: number;
+}
+
+// Mód 8 Programación Operativa ────────────────────────────────────────────────
+
+/** `cambio` en `programacion.actualizada`. */
+export type CambioProgramacion =
+  | 'viaticos'
+  | 'respuesta_cliente'
+  | 'solicitud_reprogramacion'
+  | 'solicitud_rechazada'
+  | 'cancelada';
+
+export interface EventoRefrescoProgramacionCreada {
+  idProgramacion: number;
+  idOs:           number;
+  estado:         string;
+}
+
+export interface EventoRefrescoProgramacionActualizada {
+  idProgramacion: number;
+  idOs?:          number | null;
+  cambio:         CambioProgramacion;
+  estado?:        string;
+}
+
+export interface EventoRefrescoProgramacionReprogramada {
+  idProgramacion: number;
+  idOs?:          number | null;
+  motivo?:        string | null;
+  estado:         string;
+}
+
+export interface EventoRefrescoViatico {
+  idProgramacion: number;
+  idOs:           number;
+  idGasto:        number;
+  monto:          number;
+  motivo:         string | null;
+}

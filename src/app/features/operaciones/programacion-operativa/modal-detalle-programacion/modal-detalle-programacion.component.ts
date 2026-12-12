@@ -1,7 +1,9 @@
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ProgramacionOperativaService } from '../../../../core/services/programacion-operativa.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { DetalleProgramacion } from '../../../../core/models/programacion-operativa.model';
 import { ViaticosProgramacion } from '../../../../core/models/programacion-viaticos.model';
@@ -27,10 +29,14 @@ type Tab = 'datos' | 'checklist' | 'historial' | 'viaticos';
   templateUrl: './modal-detalle-programacion.component.html',
   styleUrl: './modal-detalle-programacion.component.scss',
 })
-export class ModalDetalleProgramacionComponent implements OnInit {
-  private readonly svc    = inject(ProgramacionOperativaService);
-  private readonly toast  = inject(ToastService);
-  private readonly router = inject(Router);
+export class ModalDetalleProgramacionComponent implements OnInit, OnDestroy {
+  private readonly svc      = inject(ProgramacionOperativaService);
+  private readonly toast    = inject(ToastService);
+  private readonly router   = inject(Router);
+  private readonly realtime = inject(NotificacionesRealtimeService);
+
+  private refrescoSub?: Subscription;
+  private idSuscrito: number | null = null;
 
   readonly idProgramacion = input.required<number>();
 
@@ -84,6 +90,41 @@ export class ModalDetalleProgramacionComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
+    void this.suscribirRealtime(this.idProgramacion());
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      const id = this.idProgramacion();
+      if ((s.tipo === 'programacion.actualizada'
+        || s.tipo === 'programacion.reprogramada'
+        || s.tipo === 'viatico.aprobado'
+        || s.tipo === 'viatico.rechazado')
+        && s.datos.idProgramacion === id) {
+        void this.cargar();
+        // Refrescar viáticos si el tab está abierto o ya se habían cargado.
+        if ((s.tipo === 'viatico.aprobado' || s.tipo === 'viatico.rechazado') && this.viaticos()) {
+          void this.cargarViaticos();
+        }
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.refrescoSub?.unsubscribe();
+    void this.desuscribirRealtime();
+  }
+
+  private async suscribirRealtime(id: number): Promise<void> {
+    if (this.idSuscrito === id) return;
+    await this.desuscribirRealtime();
+    const ok = await this.realtime.suscribirEntidad('programacion', id);
+    if (ok) this.idSuscrito = id;
+  }
+
+  private async desuscribirRealtime(): Promise<void> {
+    if (this.idSuscrito !== null) {
+      const id = this.idSuscrito;
+      this.idSuscrito = null;
+      await this.realtime.desuscribirEntidad('programacion', id);
+    }
   }
 
   private async cargar(): Promise<void> {

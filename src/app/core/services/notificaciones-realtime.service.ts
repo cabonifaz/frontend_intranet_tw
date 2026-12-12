@@ -9,7 +9,10 @@ import { AutenticacionService } from './autenticacion.service';
 import { NotificacionesService } from './notificaciones.service';
 import {
   EnvolventeEventoNotif, EventoNotifActualizada, EventoNotifCreada,
-  EventoRefrescoOc, EventoRefrescoOs, EventoRefrescoPrecotizacion, EventoRefrescoVb,
+  EventoRefrescoComplementario, EventoRefrescoInformeRecibido, EventoRefrescoInformeRevisado,
+  EventoRefrescoOc, EventoRefrescoOs, EventoRefrescoPrecotizacion,
+  EventoRefrescoProgramacionActualizada, EventoRefrescoProgramacionCreada,
+  EventoRefrescoProgramacionReprogramada, EventoRefrescoVb, EventoRefrescoViatico,
 } from '../models/notificaciones.model';
 
 /**
@@ -86,7 +89,7 @@ export class NotificacionesRealtimeService {
   }
 
   /** Abre el detalle de una ficha → se suscribe a eventos de esa entidad concreta. */
-  async suscribirEntidad(tipo: 'oc' | 'os' | 'propuesta', id: number): Promise<boolean> {
+  async suscribirEntidad(tipo: TipoEntidadRealtime, id: number): Promise<boolean> {
     if (!this.hub || this.hub.state !== HubConnectionState.Connected) return false;
     try {
       return await this.hub.invoke<boolean>('SuscribirEntidad', tipo, id);
@@ -95,7 +98,7 @@ export class NotificacionesRealtimeService {
     }
   }
 
-  async desuscribirEntidad(tipo: 'oc' | 'os' | 'propuesta', id: number): Promise<void> {
+  async desuscribirEntidad(tipo: TipoEntidadRealtime, id: number): Promise<void> {
     if (!this.hub || this.hub.state !== HubConnectionState.Connected) return;
     try { await this.hub.invoke('DesuscribirEntidad', tipo, id); } catch { /* ignore */ }
   }
@@ -140,11 +143,47 @@ export class NotificacionesRealtimeService {
 
     hub.on('precotizacion.recibida', (e: EnvolventeEventoNotif<EventoRefrescoPrecotizacion>) =>
       this.refrescoSubject.next({ tipo: 'precotizacion.recibida', datos: e.datos }));
+
+    // Mód 12 Revisión Técnica ───────────────────────────────────────────
+    hub.on('informe.recibido', (e: EnvolventeEventoNotif<EventoRefrescoInformeRecibido>) =>
+      this.refrescoSubject.next({ tipo: 'informe.recibido', datos: e.datos }));
+    hub.on('informe.revisado', (e: EnvolventeEventoNotif<EventoRefrescoInformeRevisado>) =>
+      this.refrescoSubject.next({ tipo: 'informe.revisado', datos: e.datos }));
+    hub.on('complementario.creado', (e: EnvolventeEventoNotif<EventoRefrescoComplementario>) =>
+      this.refrescoSubject.next({ tipo: 'complementario.creado', datos: e.datos }));
+    hub.on('complementario.guardado', (e: EnvolventeEventoNotif<EventoRefrescoComplementario>) =>
+      this.refrescoSubject.next({ tipo: 'complementario.guardado', datos: e.datos }));
+    hub.on('complementario.descartado', (e: EnvolventeEventoNotif<EventoRefrescoComplementario>) =>
+      this.refrescoSubject.next({ tipo: 'complementario.descartado', datos: e.datos }));
+
+    // Mód 8 Programación Operativa ──────────────────────────────────────
+    hub.on('programacion.creada', (e: EnvolventeEventoNotif<EventoRefrescoProgramacionCreada>) =>
+      this.refrescoSubject.next({ tipo: 'programacion.creada', datos: e.datos }));
+    hub.on('programacion.actualizada', (e: EnvolventeEventoNotif<EventoRefrescoProgramacionActualizada>) =>
+      this.refrescoSubject.next({ tipo: 'programacion.actualizada', datos: e.datos }));
+    hub.on('programacion.reprogramada', (e: EnvolventeEventoNotif<EventoRefrescoProgramacionReprogramada>) =>
+      this.refrescoSubject.next({ tipo: 'programacion.reprogramada', datos: e.datos }));
+    hub.on('viatico.aprobado', (e: EnvolventeEventoNotif<EventoRefrescoViatico>) =>
+      this.refrescoSubject.next({ tipo: 'viatico.aprobado', datos: e.datos }));
+    hub.on('viatico.rechazado', (e: EnvolventeEventoNotif<EventoRefrescoViatico>) =>
+      this.refrescoSubject.next({ tipo: 'viatico.rechazado', datos: e.datos }));
   }
 }
+
+/** Tipos de entidad soportados por `SuscribirEntidad` / `DesuscribirEntidad` en el hub. */
+export type TipoEntidadRealtime = 'oc' | 'os' | 'propuesta' | 'informe' | 'programacion';
 
 export type SenalRefresco =
   | { tipo: 'oc.registrada' | 'oc.anulada';              datos: EventoRefrescoOc }
   | { tipo: 'vb.asignado' | 'vb.resuelto';               datos: EventoRefrescoVb }
   | { tipo: 'os.emitida' | 'os.estado_cambiado';         datos: EventoRefrescoOs }
-  | { tipo: 'precotizacion.recibida';                    datos: EventoRefrescoPrecotizacion };
+  | { tipo: 'precotizacion.recibida';                    datos: EventoRefrescoPrecotizacion }
+  | { tipo: 'informe.recibido';                          datos: EventoRefrescoInformeRecibido }
+  | { tipo: 'informe.revisado';                          datos: EventoRefrescoInformeRevisado }
+  | { tipo: 'complementario.creado'
+         | 'complementario.guardado'
+         | 'complementario.descartado';                  datos: EventoRefrescoComplementario }
+  | { tipo: 'programacion.creada';                       datos: EventoRefrescoProgramacionCreada }
+  | { tipo: 'programacion.actualizada';                  datos: EventoRefrescoProgramacionActualizada }
+  | { tipo: 'programacion.reprogramada';                 datos: EventoRefrescoProgramacionReprogramada }
+  | { tipo: 'viatico.aprobado' | 'viatico.rechazado';    datos: EventoRefrescoViatico };
