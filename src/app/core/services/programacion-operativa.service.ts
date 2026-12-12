@@ -17,6 +17,8 @@ import {
   ListaProgramacion,
   ProgramacionCreada,
   ProgramacionPreparada,
+  ProgramarMasivoRequest,
+  ResultadoProgramacionMasiva,
   RegistrarRespuestaClienteRequest,
   ReprogramacionResultado,
   ReprogramarRequest,
@@ -129,6 +131,16 @@ export class ProgramacionOperativaService {
       this.http.post<RespuestaApi<ProgramacionCreada>>(this.base, dto),
     );
     if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje || 'No se pudo crear la programación.');
+    return r.datos;
+  }
+
+  /** #4489 — Programación masiva: entre 2 y 20 OS del mismo cliente+sede.
+   *  El back responde 200 aunque alguna OS falle; devuelve exitosas y fallidas por separado. */
+  async programarMasivo(dto: ProgramarMasivoRequest): Promise<ResultadoProgramacionMasiva> {
+    const r = await firstValueFrom(
+      this.http.post<RespuestaApi<ResultadoProgramacionMasiva>>(`${this.base}/masiva`, dto),
+    );
+    if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje || 'No se pudo procesar la programación masiva.');
     return r.datos;
   }
 

@@ -4,7 +4,13 @@
   <app-header-bandeja
     [breadcrumb]="breadcrumb"
     titulo="Operaciones / Programación Operativa"
-    subtitulo="Planifica las atenciones, confirma con el cliente y gestiona la carga del equipo técnico" />
+    subtitulo="Planifica las atenciones, confirma con el cliente y gestiona la carga del equipo técnico">
+    @if (tab() === 'pendientes' && !modoSeleccionMasiva() && itemsSeleccionables().length >= 2) {
+      <app-button variant="secondary" icono="checklist" (clic)="entrarModoSeleccion()">
+        Programación masiva
+      </app-button>
+    }
+  </app-header-bandeja>
 
   <!-- ── KPI Cards ───────────────────────────────────────────────────────── -->
   <app-kpi-grid [columnas]="5">
@@ -27,7 +33,12 @@
     <button class="tab" [class.tab--activa]="tab() === 'pendientes'" (click)="cambiarTab('pendientes')">
       <span class="material-symbols-outlined">pending_actions</span>
       Pendientes
-      @if (tarjetas(); as t) { <span class="tab__badge">{{ t.totalPendientes }}</span> }
+      @if (tarjetas(); as t) { <span class="tab__badge">{{ t.pendientesProgramar }}</span> }
+    </button>
+    <button class="tab" [class.tab--activa]="tab() === 'por_confirmar'" (click)="cambiarTab('por_confirmar')">
+      <span class="material-symbols-outlined">mark_email_read</span>
+      Por confirmar cliente
+      @if (tarjetas(); as t) { <span class="tab__badge">{{ t.pendientesConfCliente }}</span> }
     </button>
     <button class="tab" [class.tab--activa]="tab() === 'programados'" (click)="cambiarTab('programados')">
       <span class="material-symbols-outlined">event_available</span>
@@ -226,6 +237,33 @@
       </div>
     }
 
+    <!-- #4489 — Barra de modo selección masiva (solo tab pendientes, al activar el modo) -->
+    @if (tab() === 'pendientes' && modoSeleccionMasiva()) {
+      <div class="masiva-bar">
+        <div class="masiva-bar__info">
+          <span class="material-symbols-outlined">done_all</span>
+          @if (itemsSeleccionadosData().length === 0) {
+            <strong>Modo selección masiva activo</strong>
+            <span class="masiva-bar__aviso">Click en las filas pendientes para seleccionarlas (mínimo 2, mismo cliente y sede).</span>
+          } @else {
+            <strong>{{ itemsSeleccionadosData().length }} OS seleccionada{{ itemsSeleccionadosData().length === 1 ? '' : 's' }}</strong>
+            @if (motivoDeshabilitadoMasivo()) {
+              <span class="masiva-bar__aviso">{{ motivoDeshabilitadoMasivo() }}</span>
+            }
+          }
+        </div>
+        <div class="masiva-bar__acciones">
+          <app-button variant="ghost" tamano="sm" (clic)="salirModoSeleccion()">Cancelar</app-button>
+          <app-button variant="primary" tamano="sm" icono="event_available"
+                      [disabled]="!puedeMasivo()"
+                      [title]="motivoDeshabilitadoMasivo() ?? 'Programar las OS seleccionadas'"
+                      (clic)="irAProgramarMasivamente()">
+            Programar {{ itemsSeleccionadosData().length > 0 ? itemsSeleccionadosData().length + ' OS' : '' }}
+          </app-button>
+        </div>
+      </div>
+    }
+
     <!-- Tabla -->
     <app-tabla-paginada
       [cargando]="cargando()"
@@ -250,7 +288,10 @@
       </thead>
       <tbody>
         @for (p of items(); track p.idOs) {
-          <tr (click)="verDetalle(p)" class="fila-clic">
+          <tr (click)="onFilaClick(p)"
+              class="fila-clic"
+              [class.fila-seleccionada]="modoSeleccionMasiva() && esSeleccionada(p.idOs)"
+              [class.fila-no-seleccionable]="modoSeleccionMasiva() && !p.puedeProgramar">
             <td>
               <strong>{{ p.numero }}</strong>
               @if (p.numeroPropuesta) {

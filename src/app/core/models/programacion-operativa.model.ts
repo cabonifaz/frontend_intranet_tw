@@ -352,6 +352,57 @@ export interface ProgramacionCreada {
   advertencias:   string[];
 }
 
+// ─── #4489 Programación masiva ────────────────────────────────────────────
+
+/** Un ítem dentro del lote: una OS con su propio horario y sus equipos. */
+export interface ProgramarMasivoItem {
+  idOs:        number;
+  horaInicio:  string;              // HH:mm
+  horaFin:     string;              // HH:mm
+  /** null o lista vacía → confirma TODOS los equipos de la OS. */
+  idsEquipos?: number[] | null;
+}
+
+export interface ProgramarMasivoRequest {
+  fechaEjecucion:     string;       // yyyy-MM-dd
+  idTecnicoPrincipal: number;
+  idsTecnicosApoyo?:  number[];
+  observaciones?:     string | null;
+  items:              ProgramarMasivoItem[];     // 2..20
+}
+
+export interface ProgramacionMasivaExitosa {
+  idOs:           number;
+  numeroOs:       string;
+  idProgramacion: number;
+  codigo:         string;
+  horaInicio:     string;
+  horaFin:        string;
+  advertencias:   string[];
+}
+
+export interface ProgramacionMasivaFallida {
+  idOs:     number;
+  numeroOs: string;
+  motivo:   string;
+}
+
+export interface ResumenMasivo {
+  total:     number;
+  exitosas:  number;
+  fallidas:  number;
+}
+
+export interface ResultadoProgramacionMasiva {
+  idCliente:   number;
+  razonSocial: string;
+  idSede:      number | null;
+  sede:        string | null;
+  exitosas:    ProgramacionMasivaExitosa[];
+  fallidas:    ProgramacionMasivaFallida[];
+  resumen:     ResumenMasivo;
+}
+
 export interface DerivarSsomaRequest {
   fecha?:      string | null;
   idsTecnicos: number[];

@@ -1,0 +1,392 @@
+<div class="pagina">
+
+  <app-hero-header
+    titulo="Programación masiva"
+    subtitulo="Programa varias OS/OM del mismo cliente y sede en un solo lote"
+    icono="event_available" />
+  <app-breadcrumb [items]="breadcrumb" />
+
+  @if (cargando()) {
+    <div class="pm-loading">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      Cargando lote…
+    </div>
+  } @else if (errorCarga()) {
+    <div class="pm-error">
+      <span class="material-symbols-outlined">error</span>
+      <div>
+        <strong>{{ errorCarga() }}</strong>
+        <p>Vuelve a la bandeja y selecciona el lote correctamente.</p>
+      </div>
+      <app-button variant="primary" (clic)="volverABandeja()">Volver a la bandeja</app-button>
+    </div>
+  } @else if (resultado(); as r) {
+    <!-- ── Vista de resultados ───────────────────────────────────────────── -->
+    <app-seccion titulo="Resultados" icono="done_all">
+      <div class="pm-resultado">
+        <div class="pm-resumen">
+          <div class="pm-resumen__card pm-resumen__card--ok">
+            <div class="pm-resumen__num">{{ r.resumen.exitosas }}</div>
+            <div class="pm-resumen__lbl">Exitosas</div>
+          </div>
+          <div class="pm-resumen__card pm-resumen__card--err">
+            <div class="pm-resumen__num">{{ r.resumen.fallidas }}</div>
+            <div class="pm-resumen__lbl">Fallidas</div>
+          </div>
+          <div class="pm-resumen__card pm-resumen__card--total">
+            <div class="pm-resumen__num">{{ r.resumen.total }}</div>
+            <div class="pm-resumen__lbl">Total</div>
+          </div>
+        </div>
+
+        @if (r.exitosas.length > 0) {
+          <h4 class="pm-grupo-titulo pm-grupo-titulo--ok">
+            <span class="material-symbols-outlined">check_circle</span>
+            Programadas ({{ r.exitosas.length }})
+          </h4>
+          <ul class="pm-lista">
+            @for (e of r.exitosas; track e.idOs) {
+              <li class="pm-item pm-item--ok">
+                <div class="pm-item__col1">
+                  <strong>{{ e.numeroOs }}</strong>
+                  <small>{{ e.codigo }}</small>
+                </div>
+                <div class="pm-item__col2">
+                  <span>{{ e.horaInicio }} – {{ e.horaFin }}</span>
+                  @if (e.advertencias.length > 0) {
+                    <small class="pm-item__adv">⚠ {{ e.advertencias.join(' · ') }}</small>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (r.fallidas.length > 0) {
+          <h4 class="pm-grupo-titulo pm-grupo-titulo--err">
+            <span class="material-symbols-outlined">cancel</span>
+            No programadas ({{ r.fallidas.length }})
+          </h4>
+          <ul class="pm-lista">
+            @for (f of r.fallidas; track f.idOs) {
+              <li class="pm-item pm-item--err">
+                <div class="pm-item__col1">
+                  <strong>{{ f.numeroOs }}</strong>
+                </div>
+                <div class="pm-item__col2">
+                  <span class="pm-item__motivo">{{ f.motivo }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </app-seccion>
+
+    <div class="pm-footer">
+      <app-button variant="ghost" (clic)="volverABandeja()">Volver a la bandeja</app-button>
+      @if (puedeReintentar()) {
+        <app-button variant="primary" icono="replay" (clic)="reintentarFallidas()">
+          Reintentar las {{ r.fallidas.length }} fallidas
+        </app-button>
+      } @else if (tienesFallidas()) {
+        <span class="pm-footer__hint">
+          Queda 1 OS fallida — prográmala individualmente desde la bandeja.
+        </span>
+      }
+    </div>
+  } @else {
+    <!-- ── Formulario del lote ───────────────────────────────────────────── -->
+
+    <div class="pm-layout">
+    <div class="pm-main">
+
+    <!-- Cabecera común: Cliente + Sede -->
+    @if (cabecera(); as c) {
+      <app-seccion titulo="Cliente y sede del lote" icono="business">
+        <div class="pm-cabecera">
+          <div class="pm-cabecera__col">
+            <label>CLIENTE</label>
+            <strong>{{ c.razonSocial }}</strong>
+            @if (c.ruc) { <small>{{ c.ruc }}</small> }
+          </div>
+          <div class="pm-cabecera__col">
+            <label>SEDE</label>
+            <strong>{{ c.sede }}</strong>
+            @if (c.ubicacion) { <small>{{ c.ubicacion }}</small> }
+          </div>
+          <div class="pm-cabecera__col">
+            <label>OS EN EL LOTE</label>
+            <strong class="pm-cabecera__count">{{ itemsLote().length }}</strong>
+          </div>
+        </div>
+      </app-seccion>
+    }
+
+    <!-- Fecha + hora común + técnicos -->
+    <app-seccion titulo="Cronograma y técnicos (comunes a todo el lote)" icono="groups"
+                 subtitulo="Fecha y rango horario que se aplican a todas las OS del lote">
+      <div class="form-grid">
+        <div class="campo">
+          <label>Fecha de ejecución <span class="req">*</span></label>
+          <input type="date"
+                 [value]="fechaEjecucion()"
+                 (input)="fechaEjecucion.set($any($event.target).value)" />
+        </div>
+        <div class="campo">
+          <label>Hora de inicio <span class="req">*</span></label>
+          <input type="time"
+                 [value]="horaInicioLote()"
+                 (input)="horaInicioLote.set($any($event.target).value)" />
+        </div>
+        <div class="campo">
+          <label>Hora fin estimada <span class="req">*</span></label>
+          <input type="time"
+                 [value]="horaFinLote()"
+                 (input)="horaFinLote.set($any($event.target).value)" />
+        </div>
+      </div>
+      @if (horaInicioLote() && horaFinLote() && horaInicioLote() >= horaFinLote()) {
+        <div class="pm-hint-error">
+          <span class="material-symbols-outlined">error</span>
+          La hora de fin debe ser posterior a la hora de inicio.
+        </div>
+      }
+      <div class="campo" style="margin-top: 14px;">
+        <label>Observaciones (opcional)</label>
+        <input type="text"
+               placeholder="Notas para las programaciones del lote"
+               [value]="observaciones()"
+               (input)="observaciones.set($any($event.target).value)" />
+      </div>
+
+      <div class="pm-tecnicos">
+        <div class="pm-tecnicos__header">
+          <div>
+            <strong>Técnicos asignados</strong>
+            <small>Se aplican a todas las OS del lote.</small>
+          </div>
+          <app-button variant="primary" tamano="sm" icono="group_add" (clic)="abrirModalAsignar()">
+            {{ idTecnicoPrincipal() == null ? 'Asignar recurso' : 'Modificar asignación' }}
+          </app-button>
+        </div>
+
+        @if (idTecnicoPrincipal() == null) {
+          <div class="pm-tecnicos__vacio">
+            <span class="material-symbols-outlined">person_search</span>
+            Sin técnicos asignados. Abre "Asignar recurso" para seleccionar.
+          </div>
+        } @else {
+          <ul class="pm-tecnicos__lista">
+            @if (tecnicoPrincipalResumen(); as p) {
+              <li class="pm-tecnico">
+                <span class="pm-tecnico__avatar">{{ p.nombre.charAt(0).toUpperCase() }}</span>
+                <div class="pm-tecnico__info">
+                  <strong>{{ p.nombre }}</strong>
+                  <small>Principal · {{ p.cargo ?? '—' }}</small>
+                </div>
+                <button type="button" class="pm-tecnico__quitar" (click)="quitarTecnico(p.idUsuario)" title="Quitar">
+                  <span class="material-symbols-outlined">close</span>
+                </button>
+              </li>
+            } @else {
+              <li class="pm-tecnico">
+                <span class="pm-tecnico__avatar">?</span>
+                <div class="pm-tecnico__info">
+                  <strong>Técnico #{{ idTecnicoPrincipal() }}</strong>
+                  <small>Principal</small>
+                </div>
+              </li>
+            }
+            @for (a of apoyosResumen(); track a.idUsuario) {
+              <li class="pm-tecnico">
+                <span class="pm-tecnico__avatar">{{ a.nombre.charAt(0).toUpperCase() }}</span>
+                <div class="pm-tecnico__info">
+                  <strong>{{ a.nombre }}</strong>
+                  <small>Apoyo · {{ a.cargo ?? '—' }}</small>
+                </div>
+                <button type="button" class="pm-tecnico__quitar" (click)="quitarTecnico(a.idUsuario)" title="Quitar">
+                  <span class="material-symbols-outlined">close</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </app-seccion>
+
+    <!-- Items (una card por OS) -->
+    <app-seccion titulo="OS del lote (equipos a intervenir por OS)" icono="list_alt"
+                 subtitulo="Selecciona qué equipos de cada OS se intervendrán. Si dejas fuera equipos, la OS queda parcialmente programada y el resto sigue pendiente.">
+      <div class="pm-items">
+        @for (it of itemsLote(); track it.idOs) {
+          <div class="pm-card-os">
+            <div class="pm-card-os__head">
+              <div class="pm-card-os__titulo">
+                <strong>{{ it.numero }}</strong>
+                @if (it.ficha.orden.numeroPropuesta) {
+                  <small>{{ it.ficha.orden.numeroPropuesta }} {{ it.ficha.orden.versionPropuesta ? 'v' + it.ficha.orden.versionPropuesta : '' }}</small>
+                }
+              </div>
+              <div class="pm-card-os__chips">
+                <span class="chip chip--azul">{{ it.ficha.orden.tipoServicio ?? '—' }}</span>
+                @if (it.ficha.orden.area) {
+                  <span class="chip chip--gris">{{ it.ficha.orden.area }}</span>
+                }
+              </div>
+            </div>
+
+            @if (it.ficha.equipos.length > 0) {
+              <div class="pm-card-os__equipos">
+                <div class="pm-card-os__eqheader">
+                  <label>Equipos a intervenir
+                    <small>{{ it.modoEquipos === 'todos'
+                      ? (it.ficha.equipos.length + ' de ' + it.ficha.equipos.length)
+                      : (it.idsEquipos.size + ' de ' + it.ficha.equipos.length) }}</small>
+                  </label>
+                  <div class="pm-card-os__modo">
+                    <label>
+                      <input type="radio" [checked]="it.modoEquipos === 'todos'"
+                             (change)="setModoEquipos(it.idOs, 'todos')" />
+                      Todos
+                    </label>
+                    <label>
+                      <input type="radio" [checked]="it.modoEquipos === 'seleccion'"
+                             (change)="setModoEquipos(it.idOs, 'seleccion')" />
+                      Elegir
+                    </label>
+                  </div>
+                </div>
+                @if (it.modoEquipos === 'seleccion') {
+                  <ul class="lista-rows">
+                    @for (e of it.ficha.equipos; track e.idOsEquipo) {
+                      <li class="row" [class.row--selec]="esEquipoSel(it.idOs, e.idOsEquipo)"
+                          (click)="toggleEquipo(it.idOs, e.idOsEquipo)">
+                        <input type="checkbox"
+                               [checked]="esEquipoSel(it.idOs, e.idOsEquipo)"
+                               (click)="$event.stopPropagation()"
+                               (change)="toggleEquipo(it.idOs, e.idOsEquipo)" />
+                        <div class="row__main">
+                          <strong class="row__titulo">{{ e.marca ?? '—' }} {{ e.modelo ?? '' }}</strong>
+                          <div class="row__meta">
+                            <span>N° {{ e.numeroSerie ?? '—' }}</span>
+                            <span class="row__sep">·</span>
+                            <span>{{ e.codigoTw ?? '—' }}</span>
+                          </div>
+                        </div>
+                      </li>
+                    }
+                  </ul>
+                  @if (it.idsEquipos.size === 0) {
+                    <div class="pm-card-os__equipos-hint">
+                      <span class="material-symbols-outlined">info</span>
+                      Sin equipos seleccionados: no se programará ningún equipo de esta OS.
+                    </div>
+                  } @else if (it.idsEquipos.size < it.ficha.equipos.length) {
+                    <div class="pm-card-os__equipos-hint pm-card-os__equipos-hint--warn">
+                      <span class="material-symbols-outlined">info</span>
+                      Programación parcial: {{ it.ficha.equipos.length - it.idsEquipos.size }} equipo(s) quedarán pendientes por programar en la OS.
+                    </div>
+                  }
+                }
+              </div>
+            } @else {
+              <div class="vacio">Esta OS no tiene equipos asociados.</div>
+            }
+          </div>
+        }
+      </div>
+    </app-seccion>
+
+    </div>  <!-- /pm-main -->
+
+    <!-- Sidebar: Checklist + Resumen + Nota ─────────────────────────────── -->
+    <aside class="pm-sidebar">
+      <div class="pm-panel">
+        <div class="pm-panel__head">
+          <span class="material-symbols-outlined">fact_check</span>
+          <h4>Checklist de Validación</h4>
+        </div>
+        <ul class="pm-checklist">
+          <li [class.ok]="checkFecha() && checkHorarios()" [class.err]="!(checkFecha() && checkHorarios())">
+            <span class="material-symbols-outlined">{{ (checkFecha() && checkHorarios()) ? 'check_circle' : 'radio_button_unchecked' }}</span>
+            <div>
+              <strong>Cronograma común</strong>
+              @if (checkFecha() && checkHorarios()) {
+                <small>{{ fechaEjecucion() }} · {{ horaInicioLote() }}–{{ horaFinLote() }}</small>
+              } @else {
+                <small>Define fecha + rango horario común al lote</small>
+              }
+            </div>
+          </li>
+          <li [class.ok]="checkTecnico()" [class.err]="!checkTecnico()">
+            <span class="material-symbols-outlined">{{ checkTecnico() ? 'check_circle' : 'radio_button_unchecked' }}</span>
+            <div>
+              <strong>Técnico principal</strong>
+              <small>{{ checkTecnico() ? (tecnicoPrincipalResumen()?.nombre ?? 'Asignado') : 'Asigna al menos el técnico principal' }}</small>
+            </div>
+          </li>
+          <li class="ok">
+            <span class="material-symbols-outlined">info</span>
+            <div>
+              <strong>Equipos por OS</strong>
+              <small>Los equipos no elegidos quedan pendientes por programar en su OS.</small>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="pm-panel">
+        <div class="pm-panel__head">
+          <span class="material-symbols-outlined">event_note</span>
+          <h4>Resumen del lote</h4>
+        </div>
+        <table class="pm-resumen-tabla">
+          <tbody>
+            <tr><th>OS EN EL LOTE</th><td>{{ itemsLote().length }}</td></tr>
+            <tr><th>TÉCNICOS</th><td>{{ totalTecnicosLote() }} ({{ idTecnicoPrincipal() ? '1 principal' : '0 principal' }}{{ idsTecnicosApoyo().length > 0 ? ' + ' + idsTecnicosApoyo().length + ' apoyo' : '' }})</td></tr>
+            <tr><th>EQUIPOS</th><td>{{ totalEquiposLote() }} reservado(s)</td></tr>
+            <tr><th>DURACIÓN ACUMULADA</th><td>{{ duracionLote() }}</td></tr>
+            <tr><th>ESTADO INICIAL</th><td><span class="pm-chip pm-chip--ambar">PENDIENTE CONFIRMACIÓN CLIENTE</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pm-nota-flujo">
+        <span class="material-symbols-outlined">lightbulb</span>
+        <p>
+          Al guardar, cada OS exitosa queda en <strong>PENDIENTE CONFIRMACIÓN CLIENTE</strong>.
+          Si alguna falla (SSOMA, choque de agenda, etc.), se procesan las demás y verás el detalle.
+        </p>
+      </div>
+    </aside>
+
+    </div>  <!-- /pm-layout -->
+
+    <!-- Footer con guardar -->
+    <div class="pm-footer">
+      <app-button variant="ghost" (clic)="cancelar()">Cancelar</app-button>
+      <app-button variant="primary"
+                  icono="event_available"
+                  [disabled]="!puedeGuardar()"
+                  [cargando]="guardando()"
+                  (clic)="guardar()">
+        {{ guardando() ? 'Procesando…' : ('Programar ' + itemsLote().length + ' OS') }}
+      </app-button>
+    </div>
+  }
+</div>
+
+<!-- Modal Asignar Recurso (reutilizado de la ficha individual) -->
+@if (modalAsignarAbierto() && idOsReferencia(); as idOs) {
+  <app-modal-asignar-recurso
+    [idOs]="idOs"
+    [fecha]="fechaEjecucion() || null"
+    [razonSocial]="cabecera()?.razonSocial ?? null"
+    [sede]="cabecera()?.sede ?? null"
+    [idPrincipalInicial]="idTecnicoPrincipal()"
+    [idsApoyoInicial]="idsTecnicosApoyo()"
+    (cerrar)="cerrarModalAsignar()"
+    (confirmado)="onConfirmarAsignacion($event)"
+  />
+}
