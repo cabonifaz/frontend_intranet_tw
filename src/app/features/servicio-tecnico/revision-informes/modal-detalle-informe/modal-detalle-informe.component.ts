@@ -2,7 +2,9 @@ import { Component, OnDestroy, OnInit, computed, inject, input, output, signal }
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
+import { Subscription } from 'rxjs';
 import { RevisionInformesService } from '../../../../core/services/revision-informes.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
   CabeceraInformeApi, CategoriaHistorial, DetalleInformeApi, EnsayoInformeApi, EventoHistorialApi,
@@ -49,6 +51,10 @@ export class ModalDetalleInformeComponent implements OnInit, OnDestroy {
   private readonly svc       = inject(RevisionInformesService);
   private readonly toast     = inject(ToastService);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly realtime  = inject(NotificacionesRealtimeService);
+
+  private refrescoSub?: Subscription;
+  private idSuscrito: number | null = null;
 
   readonly idInforme = input.required<number>();
 
@@ -150,9 +156,23 @@ export class ModalDetalleInformeComponent implements OnInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
+    void this.suscribirRealtime(this.idInforme());
+    // Refresco automático cuando alguien revisa este informe o cambia su complementario.
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      const id = this.idInforme();
+      if ((s.tipo === 'informe.revisado'
+        || s.tipo === 'complementario.creado'
+        || s.tipo === 'complementario.guardado'
+        || s.tipo === 'complementario.descartado')
+        && s.datos.idInforme === id) {
+        void this.cargar();
+      }
+    });
   }
 
   ngOnDestroy(): void {
+    this.refrescoSub?.unsubscribe();
+    void this.desuscribirRealtime();
     // Liberamos TODAS las URLs blob creadas para no fugar memoria.
     // Esto cubre: cierre del modal, cambio de informe y destrucción normal del componente.
     for (const e of Object.values(this.estadoFotos())) {
@@ -164,6 +184,21 @@ export class ModalDetalleInformeComponent implements OnInit, OnDestroy {
     this.estadoFotos.set({});
     this.estadoVideos.set({});
     this.cola = [];
+  }
+
+  private async suscribirRealtime(id: number): Promise<void> {
+    if (this.idSuscrito === id) return;
+    await this.desuscribirRealtime();
+    const ok = await this.realtime.suscribirEntidad('informe', id);
+    if (ok) this.idSuscrito = id;
+  }
+
+  private async desuscribirRealtime(): Promise<void> {
+    if (this.idSuscrito !== null) {
+      const id = this.idSuscrito;
+      this.idSuscrito = null;
+      await this.realtime.desuscribirEntidad('informe', id);
+    }
   }
 
   async cargar(): Promise<void> {
