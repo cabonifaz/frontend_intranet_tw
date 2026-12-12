@@ -25,7 +25,7 @@ import { ModalCancelarProgramacionComponent } from '../modal-cancelar-programaci
 import { ModalGestionarViaticosComponent } from '../modal-gestionar-viaticos/modal-gestionar-viaticos.component';
 import { ModalResolverSolicitudComponent } from '../modal-resolver-solicitud/modal-resolver-solicitud.component';
 
-type Tab = 'vista_principal' | 'pendientes' | 'programados';
+type Tab = 'vista_principal' | 'pendientes' | 'por_confirmar' | 'programados';
 
 const SUB_ESTADOS: { codigo: SubEstadoProgramacion | 'todos'; label: string }[] = [
   { codigo: 'todos',                    label: 'Todos' },
@@ -87,7 +87,7 @@ export class ListaProgramacionOperativaComponent implements OnInit {
 
   // Filtros
   readonly filtros = signal<FiltrosProgramacionOperativa>({
-    subEstado: 'todos',
+    subEstado: 'pendiente_programar',
     rango:     'esta_semana',
     tipo:      'todos',
     pagina:    1,
@@ -97,9 +97,104 @@ export class ListaProgramacionOperativaComponent implements OnInit {
   readonly busqueda = signal<string>('');
 
   // Derived
-  readonly items     = computed<ItemProgramacion[]>(() => this.lista()?.items ?? []);
-  readonly total     = computed(() => this.lista()?.total ?? 0);
+  /** Items crudos de la respuesta del back (sin filtrar). */
+  private readonly itemsCrudos = computed<ItemProgramacion[]>(() => this.lista()?.items ?? []);
+
+  /** Items visibles en la tabla — tal cual los devuelve el back; el filtro de sub_estado
+   *  se aplica en el server (el tab fija el sub_estado por defecto al entrar). */
+  readonly items = computed<ItemProgramacion[]>(() => this.itemsCrudos());
+
+  /** Total mostrado al pie — refleja lo visible, no lo crudo del back. */
+  readonly total     = computed(() => this.items().length);
   readonly tarjetas  = computed(() => this.resumen()?.tarjetas);
+
+  // #4489 — Selección múltiple para programación masiva (solo en tab pendientes).
+  /** Modo "seleccionar varias OS" activo. Por defecto false: click en fila = programar o ver detalle.
+   *  Al activar, el click en fila hace toggle de selección y resalta con color. */
+  readonly modoSeleccionMasiva = signal(false);
+  readonly seleccionados       = signal<Set<number>>(new Set());
+
+  /** Pólizas seleccionables en el tab actual (están pendientes de programar). */
+  readonly itemsSeleccionables = computed<ItemProgramacion[]>(
+    () => this.tab() === 'pendientes' ? this.items().filter(x => x.puedeProgramar) : [],
+  );
+
+  readonly itemsSeleccionadosData = computed<ItemProgramacion[]>(
+    () => this.itemsSeleccionables().filter(x => this.seleccionados().has(x.idOs)),
+  );
+
+  /** `true` cuando se puede disparar la programación masiva: 2..20 OS mismo cliente+sede. */
+  readonly puedeMasivo = computed(() => {
+    const sel = this.itemsSeleccionadosData();
+    if (sel.length < 2 || sel.length > 20) return false;
+    const idCliente = sel[0].idCliente;
+    const idSede    = sel[0].idSede;
+    return sel.every(x => x.idCliente === idCliente && x.idSede === idSede);
+  });
+
+  /** Motivo por el que el botón masivo está deshabilitado (para el tooltip). */
+  readonly motivoDeshabilitadoMasivo = computed<string | null>(() => {
+    const sel = this.itemsSeleccionadosData();
+    if (sel.length === 0) return 'Selecciona 2 o más OS pendientes del mismo cliente y sede.';
+    if (sel.length < 2)   return 'Selecciona al menos 2 OS pendientes.';
+    if (sel.length > 20)  return 'Máximo 20 OS por lote.';
+    const idCliente = sel[0].idCliente;
+    const idSede    = sel[0].idSede;
+    if (!sel.every(x => x.idCliente === idCliente && x.idSede === idSede)) {
+      return 'Todas las OS del lote deben ser del mismo cliente y sede.';
+    }
+    return null;
+  });
+
+  readonly todosSeleccionados = computed(() => {
+    const sels = this.itemsSeleccionables();
+    return sels.length > 0 && sels.every(x => this.seleccionados().has(x.idOs));
+  });
+
+  esSeleccionada(idOs: number): boolean { return this.seleccionados().has(idOs); }
+
+  toggleSeleccion(idOs: number): void {
+    const next = new Set(this.seleccionados());
+    if (next.has(idOs)) next.delete(idOs); else next.add(idOs);
+    this.seleccionados.set(next);
+  }
+
+  toggleSeleccionarTodos(): void {
+    if (this.todosSeleccionados()) {
+      this.seleccionados.set(new Set());
+    } else {
+      this.seleccionados.set(new Set(this.itemsSeleccionables().map(x => x.idOs)));
+    }
+  }
+
+  limpiarSeleccion(): void { this.seleccionados.set(new Set()); }
+
+  entrarModoSeleccion(): void {
+    this.modoSeleccionMasiva.set(true);
+    this.limpiarSeleccion();
+  }
+
+  salirModoSeleccion(): void {
+    this.modoSeleccionMasiva.set(false);
+    this.limpiarSeleccion();
+  }
+
+  /** Click sobre una fila: en modo normal programa o ve detalle; en modo selección, toggle. */
+  onFilaClick(item: ItemProgramacion): void {
+    if (this.modoSeleccionMasiva()) {
+      if (item.puedeProgramar) this.toggleSeleccion(item.idOs);
+      return;
+    }
+    // Modo normal: si se puede programar, va directo a la ficha de programar; si no, muestra el detalle.
+    if (item.puedeProgramar) this.programarOs(item);
+    else                     this.verDetalle(item);
+  }
+
+  irAProgramarMasivamente(): void {
+    if (!this.puedeMasivo()) return;
+    const ids = this.itemsSeleccionadosData().map(x => x.idOs).join(',');
+    this.router.navigate(['/operaciones/programacion/masiva'], { queryParams: { ids } });
+  }
 
   async ngOnInit(): Promise<void> {
     await Promise.all([this.cargarResumen(), this.cargarTab()]);
@@ -145,9 +240,11 @@ export class ListaProgramacionOperativaComponent implements OnInit {
     this.cargando.set(true);
     try {
       const f = { ...this.filtros(), busqueda: this.busqueda() || null };
-      const r = this.tab() === 'pendientes'
-        ? await this.svc.obtenerPendientes(f)
-        : await this.svc.obtenerProgramados(f);
+      // "Pendientes" y "Por confirmar" comparten endpoint (/pendientes) porque el back agrupa
+      // todos los sub_estados pre-ejecución ahí. Se separan por el filtro subEstado del tab.
+      const r = this.tab() === 'programados'
+        ? await this.svc.obtenerProgramados(f)
+        : await this.svc.obtenerPendientes(f);
       this.lista.set(r);
     } catch (e: unknown) {
       this.toast.error(e instanceof Error ? e.message : 'No se pudo cargar la lista.');
@@ -160,7 +257,15 @@ export class ListaProgramacionOperativaComponent implements OnInit {
 
   cambiarTab(t: Tab): void {
     this.tab.set(t);
-    this.filtros.update(f => ({ ...f, pagina: 1 }));
+    // Cada tab arranca con su sub_estado por defecto para separarlos limpio.
+    this.filtros.update(f => ({
+      ...f,
+      pagina: 1,
+      subEstado: t === 'pendientes'    ? 'pendiente_programar'
+               : t === 'por_confirmar' ? 'pendiente_conf_cliente'
+               : 'todos',
+    }));
+    this.salirModoSeleccion();
     void this.cargarTab();
   }
 

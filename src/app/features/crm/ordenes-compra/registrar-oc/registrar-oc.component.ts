@@ -91,7 +91,12 @@ export class RegistrarOcComponent {
   readonly extraccionIaDisponible = signal<boolean>(false);
 
   readonly datos = signal<DatosOrdenCompraDto>({
-    numeroOc: null, fechaEmision: null, fechaRecepcion: new Date().toISOString().slice(0, 10),
+    numeroOc: null, fechaEmision: null, fechaRecepcion: (() => {
+      // Fecha local (no UTC) para evitar que después de las 7 PM en Lima aparezca el día siguiente.
+      const d = new Date();
+      const y = d.getFullYear(); const m = String(d.getMonth() + 1).padStart(2, '0'); const dd = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${dd}`;
+    })(),
     idMoneda: null, montoTotal: null, idCondicionPago: null, formaPago: null,
     igvIncluido: null, igvPct: null, descuento: null, tipoCambio: null,
     ruc: null, razonSocial: null, numeroPropuesta: null, vigenciaHasta: null,
@@ -417,6 +422,11 @@ export class RegistrarOcComponent {
 
   actualizarCampo<K extends keyof DatosOrdenCompraDto>(campo: K, valor: DatosOrdenCompraDto[K]): void {
     this.datos.update(d => ({ ...d, [campo]: valor }));
+    // Si ya se extrajo el PDF y cambia un campo que afecta la validación,
+    // re-corremos la comparación con la IA para limpiar errores previos.
+    if ((campo === 'fechaRecepcion' || campo === 'facturaIgualOc') && this.extraccionExitosa()) {
+      void this.validarAhora();
+    }
   }
 
   // ─── Multi-propuesta ───────────────────────────────────────────────────

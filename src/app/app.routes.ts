@@ -296,6 +296,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'operaciones/programacion/masiva',
+        loadComponent: () =>
+          import('./features/operaciones/programacion-operativa/ficha-programar-masivo/ficha-programar-masivo.component').then(
+            m => m.FichaProgramarMasivoComponent,
+          ),
+      },
+      {
         path: 'operaciones/programacion/ordenes/:idOs/programar',
         loadComponent: () =>
           import('./features/operaciones/programacion-operativa/ficha-programar-os/ficha-programar-os.component').then(
