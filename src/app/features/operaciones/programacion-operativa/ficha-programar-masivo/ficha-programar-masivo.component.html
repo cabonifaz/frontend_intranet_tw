@@ -240,55 +240,23 @@
               <div class="pm-card-os__equipos">
                 <div class="pm-card-os__eqheader">
                   <label>Equipos a intervenir
-                    <small>{{ it.modoEquipos === 'todos'
-                      ? (it.ficha.equipos.length + ' de ' + it.ficha.equipos.length)
-                      : (it.idsEquipos.size + ' de ' + it.ficha.equipos.length) }}</small>
+                    <small>{{ it.ficha.equipos.length }} equipo(s)</small>
                   </label>
-                  <div class="pm-card-os__modo">
-                    <label>
-                      <input type="radio" [checked]="it.modoEquipos === 'todos'"
-                             (change)="setModoEquipos(it.idOs, 'todos')" />
-                      Todos
-                    </label>
-                    <label>
-                      <input type="radio" [checked]="it.modoEquipos === 'seleccion'"
-                             (change)="setModoEquipos(it.idOs, 'seleccion')" />
-                      Elegir
-                    </label>
-                  </div>
                 </div>
-                @if (it.modoEquipos === 'seleccion') {
-                  <ul class="lista-rows">
-                    @for (e of it.ficha.equipos; track e.idOsEquipo) {
-                      <li class="row" [class.row--selec]="esEquipoSel(it.idOs, e.idOsEquipo)"
-                          (click)="toggleEquipo(it.idOs, e.idOsEquipo)">
-                        <input type="checkbox"
-                               [checked]="esEquipoSel(it.idOs, e.idOsEquipo)"
-                               (click)="$event.stopPropagation()"
-                               (change)="toggleEquipo(it.idOs, e.idOsEquipo)" />
-                        <div class="row__main">
-                          <strong class="row__titulo">{{ e.marca ?? '—' }} {{ e.modelo ?? '' }}</strong>
-                          <div class="row__meta">
-                            <span>N° {{ e.numeroSerie ?? '—' }}</span>
-                            <span class="row__sep">·</span>
-                            <span>{{ e.codigoTw ?? '—' }}</span>
-                          </div>
+                <ul class="lista-rows">
+                  @for (e of it.ficha.equipos; track e.idOsEquipo) {
+                    <li class="row">
+                      <div class="row__main">
+                        <strong class="row__titulo">{{ e.marca ?? '—' }} {{ e.modelo ?? '' }}</strong>
+                        <div class="row__meta">
+                          <span>N° {{ e.numeroSerie ?? '—' }}</span>
+                          <span class="row__sep">·</span>
+                          <span>{{ e.codigoTw ?? '—' }}</span>
                         </div>
-                      </li>
-                    }
-                  </ul>
-                  @if (it.idsEquipos.size === 0) {
-                    <div class="pm-card-os__equipos-hint">
-                      <span class="material-symbols-outlined">info</span>
-                      Sin equipos seleccionados: no se programará ningún equipo de esta OS.
-                    </div>
-                  } @else if (it.idsEquipos.size < it.ficha.equipos.length) {
-                    <div class="pm-card-os__equipos-hint pm-card-os__equipos-hint--warn">
-                      <span class="material-symbols-outlined">info</span>
-                      Programación parcial: {{ it.ficha.equipos.length - it.idsEquipos.size }} equipo(s) quedarán pendientes por programar en la OS.
-                    </div>
+                      </div>
+                    </li>
                   }
-                }
+                </ul>
               </div>
             } @else {
               <div class="vacio">Esta OS no tiene equipos asociados.</div>
