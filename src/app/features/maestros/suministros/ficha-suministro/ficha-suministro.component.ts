@@ -21,7 +21,10 @@ import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { CampoComponent }  from '../../../../shared/ui/campo/campo.component';
 import { ToggleComponent } from '../../../../shared/ui/toggle/toggle.component';
 import { ModalBorradorComponent } from '../../../../shared/ui/modal-borrador/modal-borrador.component';
-import { ModalNuevoItemCatalogoComponent } from '../../../../shared/ui/modal-nuevo-item-catalogo/modal-nuevo-item-catalogo.component';
+import {
+  GuardarItemCatalogoPayload,
+  ModalNuevoItemCatalogoComponent,
+} from '../../../../shared/ui/modal-nuevo-item-catalogo/modal-nuevo-item-catalogo.component';
 import { ToastService } from '../../../../core/services/toast.service';
 import { breadcrumbMaestros } from '../../../../core/constants/breadcrumbs';
 
@@ -79,10 +82,13 @@ export class FichaSuministroComponent implements OnInit {
   readonly marcasSignal          = signal<OpcionCatalogo[]>([]);
   readonly modelosSignal         = signal<OpcionCatalogo[]>([]);
   readonly procedimientosSignal  = signal<OpcionCatalogo[]>([]);
-  /** #4482 — Catálogo de tipos de servicio base (sólo visible en clase = servicio). */
+  /** #4482 — Catálogo de tipos de servicio base (los 8 fijos). Se pasa al modal
+   *  "+ Nuevo Tipo" para crear el Tipo de Suministro vinculado. */
   readonly tiposServicioBaseSignal = signal<TipoServicioBase[]>([]);
-  /** #4482 — Ids de tipos de servicio seleccionados (multi). */
-  readonly idsTiposServicio       = signal<number[]>([]);
+  /** #4482 — Tipos de servicio heredados del Tipo de Suministro del suministro
+   *  actual. Se muestran en la ficha como chips de solo lectura. El back los
+   *  resuelve desde la relación tipo_suministro_tipo_servicio. */
+  readonly tiposServicioHeredados = signal<TipoServicioBase[]>([]);
 
   // Regla de negocio: si clase === 'servicio' → sin Marca/Modelo, con Procedimientos.
   // Si clase !== 'servicio' → con Marca/Modelo, sin Procedimientos.
@@ -268,7 +274,15 @@ export class FichaSuministroComponent implements OnInit {
         });
         this.claseActual.set(s.clase);
         this.actualizarValidadoresPorClase(s.clase);
-        this.idsTiposServicio.set((s.tiposServicio ?? []).map(t => t.idTipoServicio));
+        // #4482 — Los tipos de servicio ahora se heredan del Tipo de Suministro
+        // (el back los resuelve y los manda en s.tiposServicio).
+        this.tiposServicioHeredados.set(
+          (s.tiposServicio ?? []).map(t => ({
+            idTipoServicio: t.idTipoServicio,
+            nombre: t.nombre,
+            codigo: '',
+          })),
+        );
         this.totalEdiciones.set(s.totalEdiciones);
         this.usuarioRegistro.set(s.usuarioRegistro);
         this.fechaRegistro.set(s.fechaRegistro);
@@ -379,17 +393,25 @@ export class FichaSuministroComponent implements OnInit {
     setTimeout(() => this.tipoDropdownAbierto.set(false), 150);
   }
 
-  async crearItemCatalogo(label: string): Promise<void> {
+  async crearItemCatalogo(payload: GuardarItemCatalogoPayload): Promise<void> {
     const m = this.modalCatalogo();
     if (!m || this.guardandoCatalogo()) return;
     this.guardandoCatalogo.set(true);
     try {
-      const nueva = await this.suministrosSvc.agregarItemCatalogo(m.descripcion, label);
-      // Refrescar el signal correspondiente desde el cache del service
-      switch (m.campoFormulario) {
-        case 'tipo':    this.tiposOpciones.set(await this.suministrosSvc.obtenerTipos()); break;
-        case 'marca':   this.marcasSignal.set(await this.suministrosSvc.obtenerMarcas()); break;
-        case 'modelo':  this.modelosSignal.set(await this.suministrosSvc.obtenerModelos()); break;
+      let nueva;
+      if (m.campoFormulario === 'tipo') {
+        // #4482 — Tipo de Suministro usa el endpoint dedicado con clase + tipos de servicio.
+        const idsTiposServicio = payload.idsTiposServicio ?? [];
+        nueva = await this.suministrosSvc.crearTipoSuministro(
+          payload.nombre, this.claseActual(), idsTiposServicio,
+        );
+        this.tiposOpciones.set(await this.suministrosSvc.obtenerTipos());
+      } else {
+        nueva = await this.suministrosSvc.agregarItemCatalogo(m.descripcion, payload.nombre);
+        switch (m.campoFormulario) {
+          case 'marca':   this.marcasSignal.set(await this.suministrosSvc.obtenerMarcas()); break;
+          case 'modelo':  this.modelosSignal.set(await this.suministrosSvc.obtenerModelos()); break;
+        }
       }
       this.formulario.patchValue({ [m.campoFormulario]: nueva.value });
       this.toastSvc.exito(`"${nueva.label}" agregado al catálogo.`);
@@ -408,17 +430,6 @@ export class FichaSuministroComponent implements OnInit {
   onAdjuntarManual(): void { this.toastSvc.exito('Adjuntar PDF disponible cuando el back tenga endpoint.'); }
 
   // ─── Duplicar como Plantilla / Limpiar ────────────────────────────────
-  // #4482 — Helpers para el multi-select de Tipos de Servicio base.
-  toggleTipoServicio(id: number): void {
-    const actuales = this.idsTiposServicio();
-    this.idsTiposServicio.set(
-      actuales.includes(id) ? actuales.filter(x => x !== id) : [...actuales, id],
-    );
-    this.formulario.markAsDirty();
-  }
-  estaMarcadoTipoServicio(id: number): boolean {
-    return this.idsTiposServicio().includes(id);
-  }
 
   limpiarFormulario(): void {
     this.formulario.reset({
@@ -433,7 +444,7 @@ export class FichaSuministroComponent implements OnInit {
       aplicaMetrologia: false,
     });
     this.claseActual.set('');
-    this.idsTiposServicio.set([]);
+    this.tiposServicioHeredados.set([]);
     this.toastSvc.exito('Formulario limpiado.');
   }
 
@@ -486,9 +497,9 @@ export class FichaSuministroComponent implements OnInit {
         aplicaMetrologia: esServ ? !!v.aplicaMetrologia : false,
         idPrimerProcedimiento:  esServ ? (v.idPrimerProcedimiento  || undefined) : undefined,
         idSegundoProcedimiento: esServ ? (v.idSegundoProcedimiento || undefined) : undefined,
-        // #4482 — Vinculación con tipos de servicio base. Sólo en clase = servicio;
-        // [] para servicio sin ningún tipo (el back quita vínculos existentes).
-        idsTiposServicio: esServ ? this.idsTiposServicio() : null,
+        // #4482 — Los tipos de servicio ahora viven en el Tipo de Suministro,
+        // no en cada suministro. El back ignora este campo si se envía.
+        idsTiposServicio: null,
         guardarComoBorrador: false,
       };
       await this.suministrosSvc.guardarSuministro(dto);

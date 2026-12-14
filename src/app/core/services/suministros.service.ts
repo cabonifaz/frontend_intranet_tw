@@ -134,7 +134,31 @@ export class SuministrosService {
   }
 
   obtenerClases(): Promise<OpcionCatalogo[]>        { return this.cargarCatalogo('CLASE_SUMINISTRO',       CLASES_SUMINISTRO); }
-  obtenerTipos(): Promise<OpcionCatalogo[]>         { return this.cargarCatalogo('TIPO_SUMINISTRO',        TIPOS_SUMINISTRO); }
+  async obtenerTipos(): Promise<OpcionCatalogo[]> {
+    // #4482 — El nuevo endpoint /tipos-suministro es la fuente de verdad
+    // (incluye tanto los existentes como los creados vía /tipo-suministro).
+    if (this.cacheCatalogos.has('TIPO_SUMINISTRO')) {
+      return this.cacheCatalogos.get('TIPO_SUMINISTRO')!;
+    }
+    if (USAR_MOCK) {
+      const copia = [...TIPOS_SUMINISTRO];
+      this.cacheCatalogos.set('TIPO_SUMINISTRO', copia);
+      return copia;
+    }
+    const r = await firstValueFrom(
+      this.http.get<RespuestaApi<Array<{ id: number; codigo: string; nombre: string; clase: string }>>>(
+        `${this.base}/tipos-suministro`,
+      ),
+    );
+    if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje);
+    const items: OpcionCatalogo[] = r.datos.map(i => ({
+      value: i.codigo ?? i.nombre,
+      label: i.nombre,
+      parentCode: i.clase,
+    }));
+    this.cacheCatalogos.set('TIPO_SUMINISTRO', items);
+    return items;
+  }
   obtenerSubtipos(): Promise<OpcionCatalogo[]>      { return this.cargarCatalogo('SUBTIPO_SUMINISTRO',     SUBTIPOS_SUMINISTRO); }
   obtenerMarcas(): Promise<OpcionCatalogo[]>        { return this.cargarCatalogo('MARCA_SUMINISTRO',       MARCAS_SUMINISTRO); }
   obtenerModelos(): Promise<OpcionCatalogo[]>       { return this.cargarCatalogo('MODELO_SUMINISTRO',      MODELOS_SUMINISTRO); }
@@ -214,6 +238,51 @@ export class SuministrosService {
 
   crearModelo(nombre: string): Promise<OpcionCatalogo> {
     return this.agregarItemCatalogo('MODELO_SUMINISTRO', nombre);
+  }
+
+  /** #4482 — Crea un Tipo de Suministro en el nuevo endpoint dedicado.
+   *  Para clase servicio, idsTiposServicio obligatorio (al menos 1).
+   *  Para otras clases, mandar [].
+   *  Agrega el item al cache de TIPO_SUMINISTRO. */
+  async crearTipoSuministro(
+    label: string,
+    clase: string,
+    idsTiposServicio: number[],
+    codigo?: string,
+  ): Promise<OpcionCatalogo> {
+    if (USAR_MOCK) {
+      await this.mockDelay(200);
+      const nueva: OpcionCatalogo = {
+        value: (codigo ?? label).toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, ''),
+        label,
+        parentCode: clase,
+      };
+      const cache = this.cacheCatalogos.get('TIPO_SUMINISTRO') ?? [];
+      cache.push(nueva);
+      this.cacheCatalogos.set('TIPO_SUMINISTRO', cache);
+      // invalida el cache de tipos de servicio vinculados del tipo recién creado si estuviera consultado luego.
+      return nueva;
+    }
+
+    const body: Record<string, unknown> = { label, clase, idsTiposServicio };
+    if (codigo) body['codigo'] = codigo;
+
+    const r = await firstValueFrom(
+      this.http.post<RespuestaApi<{ id: number; codigo: string; nombre: string; clase: string }>>(
+        `${this.base}/tipo-suministro`,
+        body,
+      ),
+    );
+    if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje);
+    const nueva: OpcionCatalogo = {
+      value: r.datos.codigo ?? r.datos.nombre,
+      label: r.datos.nombre,
+      parentCode: r.datos.clase,
+    };
+    // Invalida el cache para que la próxima llamada a obtenerTipos() recargue
+    // desde el nuevo endpoint y traiga el item recién creado.
+    this.cacheCatalogos.delete('TIPO_SUMINISTRO');
+    return nueva;
   }
 
   async generarDescripcionAuto(clase: string, tipo: string, subtipo: string, marca: string, modelo: string): Promise<string> {

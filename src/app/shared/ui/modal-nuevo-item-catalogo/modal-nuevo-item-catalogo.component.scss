@@ -42,3 +42,47 @@
 
   &__usos { font-size: 11px; opacity: 0.7; margin-left: 4px; }
 }
+
+// #4482 — Multi-select de Tipos de Servicio base.
+.mnic-tiposerv {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  background: #F8FAFC;
+
+  &__label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  &__hint {
+    font-size: 11px;
+    color: #64748B;
+    margin-bottom: 4px;
+  }
+  &__lista {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px 14px;
+  }
+  &__opt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #1E293B;
+    cursor: pointer;
+
+    input[type=checkbox] { accent-color: #2563EB; }
+  }
+  &__error {
+    font-size: 11px;
+    color: #B91C1C;
+    margin-top: 4px;
+  }
+}
