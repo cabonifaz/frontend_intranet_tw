@@ -1,7 +1,9 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal, computed } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { CrmService } from '../../../../core/services/crm.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import { KpisRequerimientos, RequerimientoListaItem, CatalogoItem } from '../../../../core/models/crm.model';
 import { BreadcrumbItem } from '../../../../shared/ui/breadcrumb/breadcrumb.component';
 import { KpiCardComponent } from '../../../../shared/ui/kpi-card/kpi-card.component';
@@ -21,9 +23,12 @@ import { SiPermisoDirective } from '../../../../core/directives/si-permiso.direc
   templateUrl: './lista-requerimientos.component.html',
   styleUrl: './lista-requerimientos.component.scss',
 })
-export class ListaRequerimientosComponent implements OnInit {
-  private readonly crmSvc = inject(CrmService);
-  private readonly router  = inject(Router);
+export class ListaRequerimientosComponent implements OnInit, OnDestroy {
+  private readonly crmSvc   = inject(CrmService);
+  private readonly router    = inject(Router);
+  private readonly realtime = inject(NotificacionesRealtimeService);
+
+  private refrescoSub?: Subscription;
 
   readonly cargando = signal(true);
   readonly error    = signal('');
@@ -70,6 +75,16 @@ export class ListaRequerimientosComponent implements OnInit {
       this.estadosRq.set(cat.estadosRq);
       this.motivos.set(cat.motivos);
     } catch { /* silencioso */ }
+    // Refresco en tiempo real ante cambios de RQ.
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      if (s.tipo === 'rq.creado' || s.tipo === 'rq.actualizado' || s.tipo === 'rq.cerrado') {
+        void this.cargar();
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.refrescoSub?.unsubscribe();
   }
 
   async cargar(): Promise<void> {
