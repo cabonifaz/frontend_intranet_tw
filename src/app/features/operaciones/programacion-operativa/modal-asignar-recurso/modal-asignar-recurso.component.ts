@@ -170,7 +170,7 @@ export class ModalAsignarRecursoComponent implements OnInit {
     if (t.ssomaMotivo) return `${t.nombre}: ${t.ssomaMotivo}.`;
     const etiqueta = this.etiquetaSsoma(t.ssomaEstado);
     const faltantes = t.ssomaFaltantes ? ` (${t.ssomaFaltantes})` : '';
-    return `${t.nombre} no se puede asignar: ${etiqueta}${faltantes}.`;
+    return `${t.nombre} no se puede asignar: SSOMA ${etiqueta.toLowerCase()}${faltantes}.`;
   }
 
   confirmar(): void {
@@ -208,11 +208,11 @@ export class ModalAsignarRecursoComponent implements OnInit {
   }
   etiquetaSsoma(e: string): string {
     switch (e) {
-      case 'conforme':   return 'SSOMA OK';
-      case 'por_vencer': return 'SSOMA por vencer';
-      case 'incompleto': return 'SSOMA incompleto';
-      case 'pendiente':  return 'SSOMA pendiente';
-      case 'bloqueado':  return 'SSOMA bloqueado';
+      case 'conforme':   return 'OK';
+      case 'por_vencer': return 'Por vencer';
+      case 'incompleto': return 'Incompleto';
+      case 'pendiente':  return 'Pendiente';
+      case 'bloqueado':  return 'Bloqueado';
       default:            return e;
     }
   }

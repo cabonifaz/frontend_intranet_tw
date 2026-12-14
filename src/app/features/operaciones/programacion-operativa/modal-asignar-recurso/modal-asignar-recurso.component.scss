@@ -129,6 +129,14 @@
     &.fila-focus { background: #EFF6FF; }
     &.fila-sel   { background: #DBEAFE; }
     &.fila-apoyo:not(.fila-sel) { background: #F1F5F9; }
+
+    // No se puede programar por SSOMA incumplido. Visualmente atenuado,
+    // pero la fila sigue siendo clicable para abrir el panel de detalle
+    // (con motivo + link al expediente del técnico).
+    &.fila-no-asignable {
+      opacity: 0.6;
+      strong, td { color: #64748B; }
+    }
   }
   .centro { text-align: center; }
 }

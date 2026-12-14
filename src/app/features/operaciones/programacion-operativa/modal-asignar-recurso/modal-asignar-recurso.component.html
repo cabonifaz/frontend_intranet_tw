@@ -71,7 +71,8 @@
               <th>RECURSO</th>
               <th>CARGO</th>
               <th>SEDE</th>
-              <th class="centro">DISPONIB.</th>
+              <th class="centro">AGENDA</th>
+              <th class="centro">SSOMA</th>
               <th>CARGA</th>
             </tr>
           </thead>
@@ -80,7 +81,9 @@
               <tr (click)="idFocus.set(t.idUsuario)"
                   [class.fila-focus]="idFocus() === t.idUsuario"
                   [class.fila-sel]="idPrincipal() === t.idUsuario"
-                  [class.fila-apoyo]="idsApoyo().includes(t.idUsuario)">
+                  [class.fila-apoyo]="idsApoyo().includes(t.idUsuario)"
+                  [class.fila-no-asignable]="!esAsignableSsoma(t)"
+                  [title]="!esAsignableSsoma(t) ? motivoBloqueoSsoma(t) : ''">
                 <td>
                   <div class="recurso-cell">
                     <span class="avatar">{{ iniciales(t.nombre) }}</span>
@@ -95,6 +98,13 @@
                 <td>{{ t.cargo ?? '—' }}</td>
                 <td>{{ t.sedeOperativaNombre ?? '—' }}</td>
                 <td class="centro"><span [class]="claseDisponibilidad(t.disponibilidad)">{{ etiquetaDisponibilidad(t.disponibilidad) }}</span></td>
+                <td class="centro">
+                  @if (t.ssomaEvaluable === false) {
+                    <span class="chip chip--rojo">No evaluable</span>
+                  } @else {
+                    <span [class]="claseSsoma(t.ssomaEstado)">{{ etiquetaSsoma(t.ssomaEstado) }}</span>
+                  }
+                </td>
                 <td>
                   <div class="carga-cell">
                     <span class="carga-num">{{ t.serviciosDia }}/{{ t.serviciosMaxDia }}</span>
