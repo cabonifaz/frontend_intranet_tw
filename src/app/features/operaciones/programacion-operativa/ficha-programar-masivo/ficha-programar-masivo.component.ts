@@ -20,9 +20,6 @@ interface ItemLote {
   idOs:        number;
   numero:      string;
   ficha:       FichaProgramacion;
-  /** 'todos' confirma todos los equipos de la OS (back recibe null); 'seleccion' envía la lista. */
-  modoEquipos: 'todos' | 'seleccion';
-  idsEquipos:  Set<number>;
 }
 
 /**
@@ -121,11 +118,11 @@ export class FichaProgramarMasivoComponent implements OnInit {
     return !!hi && !!hf && hi < hf;
   });
 
-  /** Total de equipos del lote (contando "todos" como todos los de la OS). */
+  /** Total de equipos del lote. Cada OS se programa entera con todos sus equipos.
+   *  Si el Comercial quiere "fraccionar", emite varias OS desde la propuesta
+   *  (P20 pendiente de confirmar con cliente — ver preguntas-pendientes-cliente-04-dic.md). */
   readonly totalEquiposLote = computed(() =>
-    this.itemsLote().reduce((acc, it) =>
-      acc + (it.modoEquipos === 'todos' ? it.ficha.equipos.length : it.idsEquipos.size), 0,
-    ),
+    this.itemsLote().reduce((acc, it) => acc + it.ficha.equipos.length, 0),
   );
 
   /** Total de técnicos (principal + apoyos). */
@@ -198,8 +195,6 @@ export class FichaProgramarMasivoComponent implements OnInit {
         idOs:        f.orden.idOs,
         numero:      f.orden.numero,
         ficha:       f,
-        modoEquipos: 'todos',
-        idsEquipos:  new Set(),
       }));
       this.itemsLote.set(items);
     } catch (e: unknown) {
@@ -207,26 +202,6 @@ export class FichaProgramarMasivoComponent implements OnInit {
     } finally {
       this.cargando.set(false);
     }
-  }
-
-  // ─── Edición por OS ─────────────────────────────────────────────────────
-  setModoEquipos(idOs: number, modo: 'todos' | 'seleccion'): void {
-    this.itemsLote.update(arr => arr.map(it => it.idOs === idOs
-      ? { ...it, modoEquipos: modo, idsEquipos: modo === 'todos' ? new Set() : it.idsEquipos }
-      : it,
-    ));
-  }
-  toggleEquipo(idOs: number, idOsEquipo: number): void {
-    this.itemsLote.update(arr => arr.map(it => {
-      if (it.idOs !== idOs) return it;
-      const next = new Set(it.idsEquipos);
-      if (next.has(idOsEquipo)) next.delete(idOsEquipo); else next.add(idOsEquipo);
-      return { ...it, idsEquipos: next };
-    }));
-  }
-  esEquipoSel(idOs: number, idOsEquipo: number): boolean {
-    const it = this.itemsLote().find(x => x.idOs === idOs);
-    return !!it && it.idsEquipos.has(idOsEquipo);
   }
 
   // ─── Técnicos (modal reutilizado) ───────────────────────────────────────
@@ -281,7 +256,8 @@ export class FichaProgramarMasivoComponent implements OnInit {
         idOs:       it.idOs,
         horaInicio: hi,
         horaFin:    hf,
-        idsEquipos: it.modoEquipos === 'todos' ? null : Array.from(it.idsEquipos),
+        // La OS se programa entera con todos sus equipos (decisión P20).
+        idsEquipos: null,
       }));
       const r = await this.svc.programarMasivo({
         fechaEjecucion:     this.fechaEjecucion(),
