@@ -1,5 +1,7 @@
-import { Component, Input, Output, EventEmitter, OnInit, inject, signal } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { CrmService } from '../../../../core/services/crm.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import { RequerimientoFicha } from '../../../../core/models/crm.model';
 import { ESTADO_RQ } from '../../../../core/constants/estados';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
@@ -12,7 +14,7 @@ import { TabsComponent, Tab as TabDef } from '../../../../shared/ui/tabs/tabs.co
   templateUrl: './detalle-requerimiento.component.html',
   styleUrl:    './detalle-requerimiento.component.scss',
 })
-export class DetalleRequerimientoComponent implements OnInit {
+export class DetalleRequerimientoComponent implements OnInit, OnDestroy {
   @Input() id!: number;
   /** Si true, el modal se abre en modo "lectura embebida" (desde Propuestas):
    *  - El header muestra un botón "Volver" en lugar de la X
@@ -23,7 +25,11 @@ export class DetalleRequerimientoComponent implements OnInit {
   @Output() anular          = new EventEmitter<number>();
   @Output() crearPropuesta  = new EventEmitter<number>();
 
-  private readonly crmSvc = inject(CrmService);
+  private readonly crmSvc   = inject(CrmService);
+  private readonly realtime = inject(NotificacionesRealtimeService);
+
+  private refrescoSub?: Subscription;
+  private idSuscrito: number | null = null;
 
   readonly cargando  = signal(true);
   readonly error     = signal('');
@@ -66,6 +72,23 @@ export class DetalleRequerimientoComponent implements OnInit {
   };
 
   async ngOnInit(): Promise<void> {
+    await this.cargar();
+    void this.suscribirRealtime(this.id);
+    // Recargar al llegar un evento que toca este RQ específico.
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      if ((s.tipo === 'rq.actualizado' || s.tipo === 'rq.cerrado') && s.datos.idRq === this.id) {
+        void this.cargar();
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.refrescoSub?.unsubscribe();
+    void this.desuscribirRealtime();
+  }
+
+  private async cargar(): Promise<void> {
+    this.cargando.set(true);
     try {
       const data = await this.crmSvc.obtenerRequerimientoPorId(this.id);
       this.ficha.set(data);
@@ -73,6 +96,21 @@ export class DetalleRequerimientoComponent implements OnInit {
       this.error.set(e instanceof Error ? e.message : 'Error al cargar el requerimiento.');
     } finally {
       this.cargando.set(false);
+    }
+  }
+
+  private async suscribirRealtime(id: number): Promise<void> {
+    if (this.idSuscrito === id) return;
+    await this.desuscribirRealtime();
+    const ok = await this.realtime.suscribirEntidad('rq', id);
+    if (ok) this.idSuscrito = id;
+  }
+
+  private async desuscribirRealtime(): Promise<void> {
+    if (this.idSuscrito !== null) {
+      const id = this.idSuscrito;
+      this.idSuscrito = null;
+      await this.realtime.desuscribirEntidad('rq', id);
     }
   }
 

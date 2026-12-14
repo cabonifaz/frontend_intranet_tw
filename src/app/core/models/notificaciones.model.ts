@@ -227,3 +227,28 @@ export interface EventoRefrescoViatico {
   monto:          number;
   motivo:         string | null;
 }
+
+// Mód 4 Requerimientos ────────────────────────────────────────────────────────
+
+/** `cambio` en `rq.actualizado`. Mapea el sub-tipo de modificación. */
+export type CambioRq = 'datos' | 'adjuntos' | 'propuesta';
+
+export interface EventoRefrescoRq {
+  idRq:       number;
+  idCliente:  number | null;
+  estado:     string | null;
+  cambio:     CambioRq | null;
+}
+
+// Mód 7 Expedientes Digitales ─────────────────────────────────────────────────
+
+/** De qué entidad origen vino el documento al expediente. */
+export type OrigenDocumentoExpediente = 'requerimiento' | 'orden_compra';
+
+export interface EventoRefrescoDocumentoExpediente {
+  idExpediente: number;
+  idDocumento:  number | null;
+  clave:        string | null;
+  origen:       OrigenDocumentoExpediente;
+  idEntidad:    number;
+}

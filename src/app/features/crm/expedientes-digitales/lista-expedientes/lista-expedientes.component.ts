@@ -1,13 +1,15 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { HeaderBandejaComponent } from '../../../../shared/ui/header-bandeja/header-bandeja.component';
 import { KpiCardComponent } from '../../../../shared/ui/kpi-card/kpi-card.component';
 import { KpiGridComponent } from '../../../../shared/ui/kpi-grid/kpi-grid.component';
 import { BarraFiltrosBandejaComponent } from '../../../../shared/ui/barra-filtros-bandeja/barra-filtros-bandeja.component';
 import { TablaPaginadaComponent } from '../../../../shared/ui/tabla-paginada/tabla-paginada.component';
 import { ExpedientesDigitalesService } from '../../../../core/services/expedientes-digitales.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { breadcrumbCrm } from '../../../../core/constants/breadcrumbs';
 import {
@@ -33,10 +35,13 @@ const BANDEJA_VACIA: TarjetasExpedientesDto = {
   templateUrl: './lista-expedientes.component.html',
   styleUrl: './lista-expedientes.component.scss',
 })
-export class ListaExpedientesComponent implements OnInit {
-  private readonly svc    = inject(ExpedientesDigitalesService);
-  private readonly router = inject(Router);
-  private readonly toast  = inject(ToastService);
+export class ListaExpedientesComponent implements OnInit, OnDestroy {
+  private readonly svc      = inject(ExpedientesDigitalesService);
+  private readonly router   = inject(Router);
+  private readonly toast    = inject(ToastService);
+  private readonly realtime = inject(NotificacionesRealtimeService);
+
+  private refrescoSub?: Subscription;
 
   readonly breadcrumb = breadcrumbCrm('Expedientes Digitales');
   readonly cargando   = signal(true);
@@ -87,7 +92,19 @@ export class ListaExpedientesComponent implements OnInit {
     return n;
   }
 
-  async ngOnInit(): Promise<void> { await this.cargar(); }
+  async ngOnInit(): Promise<void> {
+    await this.cargar();
+    // Refresco automático cuando llega un documento a cualquier expediente (sube/baja contador).
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      if (s.tipo === 'expediente.documento_agregado' || s.tipo === 'expediente.documento_eliminado') {
+        void this.cargar();
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.refrescoSub?.unsubscribe();
+  }
 
   private armarFiltros(): FiltrosBandejaExpedientesDto {
     return {

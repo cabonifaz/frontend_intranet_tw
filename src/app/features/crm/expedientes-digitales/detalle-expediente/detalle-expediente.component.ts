@@ -1,6 +1,8 @@
-import { Component, OnInit, ViewEncapsulation, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { SeccionComponent } from '../../../../shared/ui/seccion/seccion.component';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header/page-header.component';
@@ -93,12 +95,16 @@ export type DrillTabDto =
   styleUrl: './detalle-expediente.component.scss',
   encapsulation: ViewEncapsulation.None,
 })
-export class DetalleExpedienteComponent implements OnInit {
-  private readonly svc     = inject(ExpedientesDigitalesService);
-  private readonly route   = inject(ActivatedRoute);
-  private readonly router  = inject(Router);
-  private readonly toast   = inject(ToastService);
+export class DetalleExpedienteComponent implements OnInit, OnDestroy {
+  private readonly svc      = inject(ExpedientesDigitalesService);
+  private readonly route    = inject(ActivatedRoute);
+  private readonly router   = inject(Router);
+  private readonly toast    = inject(ToastService);
+  private readonly realtime = inject(NotificacionesRealtimeService);
   protected readonly helpers = inject(ExpedienteHelpersService);
+
+  private refrescoSub?: Subscription;
+  private idSuscrito: number | null = null;
 
   readonly breadcrumb    = breadcrumbCrm('Expedientes Digitales', 'Detalle');
   readonly idExpediente  = signal<number>(0);
@@ -217,6 +223,34 @@ export class DetalleExpedienteComponent implements OnInit {
     const id = Number(this.route.snapshot.params['idExpediente']);
     this.idExpediente.set(id);
     await this.cargar();
+    void this.suscribirRealtime(id);
+    // Al llegar un documento agregado/eliminado a este expediente, recargar.
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      if ((s.tipo === 'expediente.documento_agregado' || s.tipo === 'expediente.documento_eliminado')
+        && s.datos.idExpediente === this.idExpediente()) {
+        void this.cargar();
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.refrescoSub?.unsubscribe();
+    void this.desuscribirRealtime();
+  }
+
+  private async suscribirRealtime(id: number): Promise<void> {
+    if (this.idSuscrito === id) return;
+    await this.desuscribirRealtime();
+    const ok = await this.realtime.suscribirEntidad('expediente', id);
+    if (ok) this.idSuscrito = id;
+  }
+
+  private async desuscribirRealtime(): Promise<void> {
+    if (this.idSuscrito !== null) {
+      const id = this.idSuscrito;
+      this.idSuscrito = null;
+      await this.realtime.desuscribirEntidad('expediente', id);
+    }
   }
 
   async cargar(): Promise<void> {
