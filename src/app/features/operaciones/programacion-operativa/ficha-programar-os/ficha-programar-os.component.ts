@@ -152,15 +152,6 @@ export class FichaProgramarOsComponent implements OnInit {
 
   // ─── Handlers UI ─────────────────────────────────────────────────────────
 
-  toggleEquipo(idEquipo: number): void {
-    const list = this.idsEquipos();
-    if (list.includes(idEquipo)) {
-      this.idsEquipos.set(list.filter(id => id !== idEquipo));
-    } else {
-      this.idsEquipos.set([...list, idEquipo]);
-    }
-  }
-
   abrirModalAsignar(): void {
     this.modalAsignarAbierto.set(true);
   }

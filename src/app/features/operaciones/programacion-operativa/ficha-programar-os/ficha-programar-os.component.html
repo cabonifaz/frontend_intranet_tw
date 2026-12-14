@@ -65,11 +65,7 @@
       @if (equipos().length > 0) {
         <ul class="lista-rows">
           @for (e of equipos(); track e.idEquipo) {
-            <li class="row" [class.row--selec]="idsEquipos().includes(e.idEquipo)"
-                (click)="toggleEquipo(e.idEquipo)">
-              <input type="checkbox" [checked]="idsEquipos().includes(e.idEquipo)"
-                     (click)="$event.stopPropagation()"
-                     (change)="toggleEquipo(e.idEquipo)" />
+            <li class="row">
               <div class="row__main">
                 <strong class="row__titulo">{{ e.marca ?? '—' }} {{ e.modelo ?? '' }}</strong>
                 <div class="row__meta">
