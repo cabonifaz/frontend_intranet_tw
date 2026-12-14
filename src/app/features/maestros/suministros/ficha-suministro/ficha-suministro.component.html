@@ -252,21 +252,17 @@
               </div>
             </app-campo>
 
-            <!-- #4482 — Tipos de servicio base vinculados (multi). -->
-            <app-campo label="Tipos de Servicio base"
-                       hint="Seleccioná uno o más. Define qué tipos de OS usan este suministro.">
-              <div class="checks-row">
-                @for (t of tiposServicioBaseSignal(); track t.idTipoServicio) {
-                  <label class="check-op">
-                    <input type="checkbox"
-                           [checked]="estaMarcadoTipoServicio(t.idTipoServicio)"
-                           (change)="toggleTipoServicio(t.idTipoServicio)" />
-                    <span class="check-op__box"></span>
-                    <span class="check-op__texto">{{ t.nombre }}</span>
-                  </label>
-                }
-              </div>
-            </app-campo>
+            <!-- #4482 — Tipos de servicio base heredados del Tipo de Suministro (solo lectura). -->
+            @if (tiposServicioHeredados().length > 0) {
+              <app-campo label="Tipos de Servicio base"
+                         hint="Heredados del Tipo de Suministro seleccionado.">
+                <div class="chips-row">
+                  @for (t of tiposServicioHeredados(); track t.idTipoServicio) {
+                    <span class="chip chip--azul">{{ t.nombre }}</span>
+                  }
+                </div>
+              </app-campo>
+            }
           }
 
         </app-seccion>
@@ -400,6 +396,8 @@
     [placeholder]="m.placeholder"
     [guardando]="guardandoCatalogo()"
     [campoVerificable]="campoVerificable(m.campoFormulario)"
+    [tiposServicioBase]="m.campoFormulario === 'tipo' ? tiposServicioBaseSignal() : null"
+    [exigeTiposServicio]="m.campoFormulario === 'tipo' && esClaseServicio()"
     (guardar)="crearItemCatalogo($event)"
     (cancelar)="cerrarModalCatalogo()"
   />

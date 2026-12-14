@@ -10,6 +10,14 @@ import {
   ValorSimilar,
   VerificarDuplicadosService,
 } from '../../../core/services/verificar-duplicados.service';
+import { TipoServicioBase } from '../../../core/models/suministros.model';
+
+export interface GuardarItemCatalogoPayload {
+  nombre: string;
+  /** #4482 — Ids de Tipos de Servicio base cuando se crea un Tipo de Suministro
+   *  de clase servicio. null cuando el modal no muestra el multi-select. */
+  idsTiposServicio: number[] | null;
+}
 
 /**
  * Modal genérico para agregar un item nuevo a un catálogo de tabla_maestra
@@ -39,8 +47,12 @@ export class ModalNuevoItemCatalogoComponent {
   readonly campoVerificable  = input<CampoVerificable | null>(null);
   /** Requerido solo si campoVerificable === 'area_cliente'. */
   readonly idCliente         = input<number | null>(null);
+  /** #4482 — Cuando se pasa, el modal muestra multi-select de Tipos de Servicio base.
+   *  Si además `exigeTiposServicio` = true, el botón Guardar requiere al menos 1 seleccionado. */
+  readonly tiposServicioBase  = input<TipoServicioBase[] | null>(null);
+  readonly exigeTiposServicio = input<boolean>(false);
 
-  readonly guardar  = output<string>();
+  readonly guardar  = output<GuardarItemCatalogoPayload>();
   readonly cancelar = output<void>();
 
   readonly nombre            = signal('');
@@ -48,6 +60,8 @@ export class ModalNuevoItemCatalogoComponent {
   readonly valorExactoLabel  = signal('');
   readonly similares         = signal<ValorSimilar[]>([]);
   readonly verificando       = signal(false);
+  /** #4482 — Selección de Tipos de Servicio base (solo si tiposServicioBase() viene). */
+  readonly idsTiposServicioSel = signal<number[]>([]);
 
   private readonly consulta$ = new Subject<string>();
 
@@ -93,14 +107,30 @@ export class ModalNuevoItemCatalogoComponent {
   get valido(): boolean {
     return this.nombre().trim().length >= this.minCaracteres()
         && !this.existeExacto()
-        && !this.verificando();
+        && !this.verificando()
+        && (!this.exigeTiposServicio() || this.idsTiposServicioSel().length > 0);
   }
 
   onGuardar(): void {
     const n = this.nombre().trim();
     if (n.length < this.minCaracteres()) return;
     if (this.existeExacto() || this.verificando()) return;
-    this.guardar.emit(n);
+    if (this.exigeTiposServicio() && this.idsTiposServicioSel().length === 0) return;
+    this.guardar.emit({
+      nombre: n,
+      idsTiposServicio: this.tiposServicioBase() ? this.idsTiposServicioSel() : null,
+    });
+  }
+
+  toggleTipoServicio(id: number): void {
+    const actuales = this.idsTiposServicioSel();
+    this.idsTiposServicioSel.set(
+      actuales.includes(id) ? actuales.filter(x => x !== id) : [...actuales, id],
+    );
+  }
+
+  estaMarcado(id: number): boolean {
+    return this.idsTiposServicioSel().includes(id);
   }
 
   onCancelar(): void {

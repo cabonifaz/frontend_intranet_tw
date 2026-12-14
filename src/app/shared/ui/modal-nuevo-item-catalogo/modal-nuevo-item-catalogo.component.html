@@ -42,6 +42,30 @@
     } @else {
       <p class="mnic-hint">Se agregará al catálogo y quedará disponible en toda la plataforma.</p>
     }
+
+    @if (tiposServicioBase(); as lista) {
+      <div class="mnic-tiposerv">
+        <div class="mnic-tiposerv__label">
+          Tipos de Servicio base {{ exigeTiposServicio() ? '*' : '' }}
+        </div>
+        <div class="mnic-tiposerv__hint">
+          Define qué tipos de OS podrán usar este tipo de suministro.
+        </div>
+        <div class="mnic-tiposerv__lista">
+          @for (t of lista; track t.idTipoServicio) {
+            <label class="mnic-tiposerv__opt">
+              <input type="checkbox"
+                     [checked]="estaMarcado(t.idTipoServicio)"
+                     (change)="toggleTipoServicio(t.idTipoServicio)" />
+              <span>{{ t.nombre }}</span>
+            </label>
+          }
+        </div>
+        @if (exigeTiposServicio() && idsTiposServicioSel().length === 0) {
+          <small class="mnic-tiposerv__error">Seleccioná al menos un tipo de servicio.</small>
+        }
+      </div>
+    }
   </div>
   <div modalFooter class="mnic-footer">
     <app-button variant="ghost" (clic)="onCancelar()">Cancelar</app-button>
