@@ -73,7 +73,10 @@
                 <select class="campo__select" formControlName="idArea">
                   <option value="">Seleccionar área...</option>
                   @for (a of areas(); track a.id) {
-                    <option [value]="a.id">{{ a.nombre }}</option>
+                    <!-- #4483 (14-dic): "Servicio Técnico" queda visible pero deshabilitado — no se usa como área de ejecución. -->
+                    <option [value]="a.id" [disabled]="esAreaServicioTecnico(a.nombre)">
+                      {{ a.nombre }}{{ esAreaServicioTecnico(a.nombre) ? ' (no disponible)' : '' }}
+                    </option>
                   }
                 </select>
                 @if (formulario.get('idArea')?.invalid && formulario.get('idArea')?.touched) {

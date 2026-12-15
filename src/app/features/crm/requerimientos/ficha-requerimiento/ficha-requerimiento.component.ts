@@ -62,6 +62,19 @@ export class FichaRequerimientoComponent implements OnInit {
   readonly ficha       = signal<RequerimientoFicha | null>(null);
   readonly origenes    = signal<CatalogoItem[]>([]);
   readonly areas       = signal<CatalogoItem[]>([]);
+
+  /**
+   * #4483 (14-dic): "Servicio Técnico" como área del RQ queda fuera de uso.
+   * El back todavía la devuelve en el catálogo, así que la deshabilitamos en el
+   * select (visible pero no seleccionable) hasta que el back la retire.
+   */
+  esAreaServicioTecnico(nombre: string | null | undefined): boolean {
+    const n = (nombre ?? '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '');
+    return n.includes('servicio') && n.includes('tecnico');
+  }
   readonly prioridades = signal<CatalogoItem[]>([]);
   readonly mostrarModalCliente            = signal(false);
   readonly mostrarModalSede               = signal(false);
