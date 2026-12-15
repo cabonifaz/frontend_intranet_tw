@@ -10,15 +10,23 @@
         Programación masiva
       </app-button>
     }
+    <!-- #14-dic: pre-asignación masiva (habilita cuando hay 1+ selecciones con `puedePreasignar`). -->
+    @if (tab() === 'pendientes' && modoSeleccionMasiva() && seleccionados().size > 0) {
+      <app-button variant="primary" icono="assignment_ind" (clic)="preasignarMasivo()">
+        Pre-asignar {{ seleccionados().size }} OS
+      </app-button>
+    }
   </app-header-bandeja>
 
   <!-- ── KPI Cards ───────────────────────────────────────────────────────── -->
-  <app-kpi-grid [columnas]="5">
+  <app-kpi-grid [columnas]="6">
     @if (tarjetas(); as t) {
-      <app-kpi-card icono="today"           etiqueta="SERVICIOS HOY"         [valor]="t.serviciosHoy"       variante="azul" />
-      <app-kpi-card icono="pending"         etiqueta="PENDIENTES"            [valor]="t.totalPendientes"    variante="ambar" />
-      <app-kpi-card icono="event_available" etiqueta="PROGRAMADOS"           [valor]="t.programados"        variante="verde" />
-      <app-kpi-card icono="warning"         etiqueta="CON CONFLICTO"         [valor]="t.conConflicto"       variante="rojo" />
+      <app-kpi-card icono="today"           etiqueta="SERVICIOS HOY"         [valor]="t.serviciosHoy"             variante="azul" />
+      <!-- #14-dic: nueva tarjeta — OS emitidas que esperan pre-asignación -->
+      <app-kpi-card icono="assignment_ind"  etiqueta="POR PRE-ASIGNAR"       [valor]="t.pendientesPreasignacion"  variante="azul" />
+      <app-kpi-card icono="pending"         etiqueta="PENDIENTES"            [valor]="t.totalPendientes"          variante="ambar" />
+      <app-kpi-card icono="event_available" etiqueta="PROGRAMADOS"           [valor]="t.programados"              variante="verde" />
+      <app-kpi-card icono="warning"         etiqueta="CON CONFLICTO"         [valor]="t.conConflicto"             variante="rojo" />
       <app-kpi-card icono="engineering"     etiqueta="DISPONIBLES"
                     [valor]="t.tecnicosDisponibles + ' / ' + t.plantillaTecnicos" variante="morado" />
     }
@@ -33,7 +41,9 @@
     <button class="tab" [class.tab--activa]="tab() === 'pendientes'" (click)="cambiarTab('pendientes')">
       <span class="material-symbols-outlined">pending_actions</span>
       Pendientes
-      @if (tarjetas(); as t) { <span class="tab__badge">{{ t.pendientesProgramar }}</span> }
+      @if (tarjetas(); as t) {
+        <span class="tab__badge">{{ t.pendientesPreasignacion + t.pendientesProgramar }}</span>
+      }
     </button>
     <button class="tab" [class.tab--activa]="tab() === 'por_confirmar'" (click)="cambiarTab('por_confirmar')">
       <span class="material-symbols-outlined">mark_email_read</span>
@@ -237,6 +247,20 @@
       </div>
     }
 
+    <!-- #14-dic — Filtro específico de tab: Sub-estado en Pendientes -->
+    @if (tab() === 'pendientes') {
+      <div class="filtros-secundarios">
+        <span class="filtros-secundarios__label">SUB-ESTADO:</span>
+        @for (se of SUB_ESTADOS; track se.codigo) {
+          <button class="chip-filtro"
+                  [class.chip-filtro--activo]="filtros().subEstado === se.codigo"
+                  (click)="cambiarSubEstado(se.codigo)">
+            {{ se.label }}
+          </button>
+        }
+      </div>
+    }
+
     <!-- #4489 — Barra de modo selección masiva (solo tab pendientes, al activar el modo) -->
     @if (tab() === 'pendientes' && modoSeleccionMasiva()) {
       <div class="masiva-bar">
@@ -310,6 +334,10 @@
               @if (p.tecnico) {
                 <strong>{{ p.tecnico }}</strong>
                 @if (p.tecnicosApoyo) { <small class="sub">+ {{ p.tecnicosApoyo }}</small> }
+              } @else if (p.tecnicosTentativos) {
+                <!-- #14-dic: técnicos pre-asignados (tentativos) mientras la OS está en SSOMA -->
+                <strong>{{ p.tecnicosTentativos }}</strong>
+                <small class="sub">· Tentativo</small>
               } @else { <span class="muted">sin asignar</span> }
             </td>
             <td>
@@ -318,6 +346,13 @@
                 @if (p.horaInicio) {
                   <div class="rango-fecha">{{ p.horaInicio }}{{ p.horaFin ? ' – ' + p.horaFin : '' }}</div>
                 }
+              } @else if (p.fechaTentativa) {
+                <!-- #14-dic: fecha tentativa de la pre-asignación -->
+                <div class="rango-fecha">{{ formatearFecha(p.fechaTentativa) }}</div>
+                @if (p.horaInicioTentativa) {
+                  <div class="rango-fecha">{{ p.horaInicioTentativa }}{{ p.horaFinTentativa ? ' – ' + p.horaFinTentativa : '' }}</div>
+                }
+                <small class="sub">· Tentativa</small>
               } @else if (p.fechaProgramadaDesde || p.fechaProgramadaHasta) {
                 <div class="rango-fecha">{{ formatearFecha(p.fechaProgramadaDesde) }}</div>
                 <div class="rango-fecha">{{ formatearFecha(p.fechaProgramadaHasta) }}</div>
@@ -325,6 +360,12 @@
             </td>
             <td>
               <span [class]="claseSubEstado(p.subEstado)">{{ etiquetaSubEstado(p.subEstado) }}</span>
+              @if (p.motivoDevolucionSsoma) {
+                <!-- #14-dic: motivo por el que SSOMA devolvió la OS a Ops (si aplica) -->
+                <small class="sub sub--devolucion" [title]="p.motivoDevolucionSsoma">
+                  SSOMA: {{ p.motivoDevolucionSsoma }}
+                </small>
+              }
             </td>
             <td class="num">
               <span [class]="claseViatico(p.viaticoEstado)" [title]="tooltipViatico(p)">
@@ -335,6 +376,12 @@
               @if (p.puedeVerDetalle) {
                 <app-button variant="ghost" tamano="sm" icono="visibility" [soloIcon]="true"
                             ariaLabel="Ver detalle" title="Ver detalle" (clic)="verDetalle(p)" />
+              }
+              @if (p.puedePreasignar) {
+                <!-- #14-dic: pre-asignación (paso 1 del nuevo flujo Ops→SSOMA) -->
+                <app-button variant="ghost" tamano="sm" icono="assignment_ind" [soloIcon]="true"
+                            ariaLabel="Pre-asignar" title="Pre-asignar técnicos y fecha tentativa"
+                            (clic)="preasignar(p)" />
               }
               @if (p.puedeProgramar) {
                 <app-button variant="ghost" tamano="sm" icono="event" [soloIcon]="true"
@@ -402,6 +449,14 @@
       [idSolicitud]="idSol"
       (cerrar)="cerrarSolicitud()"
       (resuelta)="onSolicitudResuelta()" />
+  }
+
+  <!-- #14-dic (bloque #1 Ops↔SSOMA): Modal Pre-asignar (individual o masiva) -->
+  @if (idsOsPreasignar(); as ids) {
+    <app-modal-preasignar
+      [idsOs]="ids"
+      (cerrar)="cerrarPreasignar()"
+      (preasignado)="onPreasignado()" />
   }
 
 </div>

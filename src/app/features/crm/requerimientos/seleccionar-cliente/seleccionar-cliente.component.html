@@ -30,7 +30,7 @@
           <th>CLIENTE / RAZÓN SOCIAL</th>
           <th>RUC & CÓDIGO</th>
           <th>SEDE / UBICACIÓN</th>
-          <th>SEGMENTO</th>
+          <th class="sc-th--centro">VIP</th>
           <th class="sc-th--centro">CONTACTOS</th>
           <th class="sc-th--centro">ESTADO</th>
           <th class="sc-th--der">ACCIÓN</th>
@@ -74,14 +74,14 @@
                   <span class="sc-sede-vacio">Sin sede</span>
                 }
               </td>
-              <td>
+              <td class="sc-td--centro">
                 @if (cliente.esVip) {
                   <span class="sc-segmento sc-segmento--vip">
                     <span class="material-symbols-outlined">bolt</span>
-                    {{ cliente.tipoCliente }}
+                    VIP
                   </span>
                 } @else {
-                  <span class="sc-segmento">{{ cliente.tipoCliente }}</span>
+                  <span class="sc-segmento">—</span>
                 }
               </td>
               <td class="sc-td--centro">

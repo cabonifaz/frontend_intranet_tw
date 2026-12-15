@@ -110,6 +110,18 @@
         <div class="meta-card__label">TÉCNICOS HABILITADOS</div>
         <div class="meta-card__valor">{{ f.cabecera.tecnicosHabilitados }}</div>
       </div>
+      <!-- #14-dic — Fecha tentativa que Operaciones fijó al pre-asignar. -->
+      @if (f.cabecera.fechaTentativa) {
+        <div class="meta-card">
+          <div class="meta-card__label">FECHA TENTATIVA</div>
+          <div class="meta-card__valor">{{ f.cabecera.fechaTentativa | date:'dd/MM/yyyy' }}</div>
+          @if (f.cabecera.horaInicioTentativa || f.cabecera.horaFinTentativa) {
+            <div class="meta-card__meta">
+              {{ f.cabecera.horaInicioTentativa || '—' }} – {{ f.cabecera.horaFinTentativa || '—' }}
+            </div>
+          }
+        </div>
+      }
     </div>
 
     <!-- Excepción activa -->
@@ -247,6 +259,54 @@
       }
     </div>
 
+    <!-- #14-dic — Técnicos tentativos que vienen de Operaciones (pre-asignación) -->
+    @if (tecnicosTentativos().length > 0) {
+      <div class="tent-card" [class.tent-card--alerta]="tieneTentativoIncumplido()">
+        <div class="tent-card__header">
+          <span class="material-symbols-outlined">assignment_ind</span>
+          <div>
+            <h3>Técnicos tentativos de Operaciones</h3>
+            <p>Pre-asignados por Programación. Valida que cumplan los requisitos antes de habilitar la OS.</p>
+          </div>
+          @if (puedeDevolver()) {
+            <app-button variant="danger-ghost" icono="undo" (clic)="abrirDevolver()">
+              Devolver a Operaciones
+            </app-button>
+          }
+        </div>
+        <div class="tent-card__lista">
+          @for (t of tecnicosTentativos(); track t.idTecnico) {
+            <div class="tent-item" [class.tent-item--no]="!t.cumple">
+              <div class="tent-item__izq">
+                <span class="tent-item__rol" [class.tent-item__rol--p]="t.rol === 'principal'">
+                  {{ t.rol === 'principal' ? 'Principal' : 'Apoyo' }}
+                </span>
+                <div class="tent-item__info">
+                  <div class="tent-item__nombre">{{ t.nombre }}</div>
+                  @if (t.cargo) {
+                    <div class="tent-item__cargo">{{ t.cargo }}</div>
+                  }
+                </div>
+              </div>
+              <div class="tent-item__estado">
+                @if (t.cumple) {
+                  <span class="tent-estado tent-estado--ok">
+                    <span class="material-symbols-outlined">check_circle</span>
+                    Cumple
+                  </span>
+                } @else {
+                  <span class="tent-estado tent-estado--no">
+                    <span class="material-symbols-outlined">error</span>
+                    {{ t.motivo || 'No cumple' }}
+                  </span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
     <!-- Técnicos habilitados -->
     @if (f.tecnicosHabilitados.length > 0) {
       <div class="tecnicos-card">
@@ -329,6 +389,15 @@
       (cancelado)="onCancelado()"
       (cerrado)="cerrarCancelar()"
     ></app-modal-cancelar-envio>
+  }
+
+  @if (modalDevolver()) {
+    <app-modal-devolver-operaciones
+      [idOs]="f.cabecera.idOs"
+      [numeroOs]="f.cabecera.numero"
+      (devuelto)="onDevuelto()"
+      (cerrado)="cerrarDevolver()"
+    ></app-modal-devolver-operaciones>
   }
 
   @if (modalDocProyecto(); as req) {

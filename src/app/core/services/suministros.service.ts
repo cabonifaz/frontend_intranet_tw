@@ -49,6 +49,8 @@ export class SuministrosService {
     soloEnPropuestas = false,
     pagina = 1,
     porPagina = 10,
+    /** #14-dic: filtra por área del RQ. Comercial → solo aplicaServicio, Metrología → solo aplicaMetrologia. */
+    idArea?: number | null,
   ): Promise<SuministrosPaginado> {
     if (USAR_MOCK) return this.mockObtener(busqueda, clase, tipo, estado, soloEnPropuestas, pagina, porPagina);
 
@@ -61,6 +63,7 @@ export class SuministrosService {
     if (tipo)     params['tipo']     = tipo;
     if (estado)   params['estado']   = estado;
     if (soloEnPropuestas) params['soloEnPropuestas'] = 'true';
+    if (idArea != null)   params['idArea'] = String(idArea);
 
     const r = await firstValueFrom(
       this.http.get<RespuestaApi<SuministrosPaginado>>(`${this.base}/suministros`, { params })

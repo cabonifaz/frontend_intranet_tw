@@ -469,6 +469,9 @@ export class SsomaService {
     return r.datos;
   }
 
+  // #14-dic — Devolver a Operaciones: la acción vive en ProgramacionOperativaService,
+  // aunque el endpoint real sea /api/ssoma/os/{idOs}/devolver-operaciones.
+
   // ─── Excepción (HU-68) ────────────────────────────────────────────────
 
   async obtenerMotivosExcepcion(): Promise<MotivoExcepcion[]> {

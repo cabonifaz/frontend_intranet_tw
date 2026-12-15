@@ -19,6 +19,7 @@ import {
   EquipoDetalleOs,
   EstrategiaMergeImportacion,
   GuardarOrdenServicioRequest,
+  LocalDisponibleOs,
   PreparacionEdicionOs,
   PreparacionNuevaOs,
   PropuestaOrigenOs,
@@ -72,6 +73,26 @@ export class FichaOrdenServicioComponent implements OnInit {
 
   // Modo "nueva"
   readonly preparacion = signal<PreparacionNuevaOs | null>(null);
+
+  // #14-dic (OS por local): si la propuesta cubre 2+ locales, el Comercial debe
+  // elegir uno antes de ver los equipos. Si viene con 1 solo local, se autoselecciona.
+  readonly localesDisponibles = signal<LocalDisponibleOs[]>([]);
+  readonly idLocalSel         = signal<number | null>(null);
+  readonly localSeleccionado  = computed<LocalDisponibleOs | null>(() => {
+    const id = this.idLocalSel();
+    if (id === null) return null;
+    return this.localesDisponibles().find(l => l.idSede === id) ?? null;
+  });
+  readonly debeElegirLocal    = computed(() =>
+    this.modo() === 'nueva' && this.localesDisponibles().length > 1 && this.idLocalSel() === null,
+  );
+
+  /** #14-dic: cupo restante = equiposMaximos - equipos ya en tabla. null si no hay tope. */
+  readonly cupoRestanteEquipos = computed<number | null>(() => {
+    const tope = this.preparacion()?.equiposMaximos;
+    if (tope == null) return null;
+    return Math.max(0, tope - this.equipos().length);
+  });
 
   // Modo "editar"
   readonly edicion     = signal<PreparacionEdicionOs | null>(null);
@@ -259,14 +280,40 @@ export class FichaOrdenServicioComponent implements OnInit {
         this.datosCertificado.set({ ...p.datosCertificadoDefault });
       }
       this.conceptos.set([...(p.conceptosSugeridos ?? [])]);
-      this.equipos.set([...(p.equiposSugeridos ?? [])]);
-      this.codigosEquiposPropuestaTw.set((p.equiposSugeridos ?? []).map(e => e.codigoTw));
       this.codigosConceptosPropuesta.set((p.conceptosSugeridos ?? []).map(c => c.codigo));
+
+      // #14-dic (OS por local): si el back manda `localesDisponibles`, decidimos
+      // la precarga de equipos en base a eso. Si viene vacío (back viejo), se usa
+      // `equiposSugeridos` como antes.
+      const locales = p.localesDisponibles ?? [];
+      this.localesDisponibles.set(locales);
+      if (locales.length === 0) {
+        this.aplicarEquiposDeLocal(p.equiposSugeridos ?? []);
+      } else if (locales.length === 1) {
+        this.idLocalSel.set(locales[0].idSede);
+        this.aplicarEquiposDeLocal(locales[0].equipos);
+      } else {
+        // 2+ locales: el Comercial debe elegir uno antes de ver los equipos.
+        this.aplicarEquiposDeLocal([]);
+      }
     } catch (e: any) {
       this.error.set(e?.message ?? 'No se pudo cargar la preparación de la OS.');
     } finally {
       this.cargando.set(false);
     }
+  }
+
+  /** #14-dic (OS por local): el Comercial eligió el local del banner. */
+  elegirLocal(idSede: number): void {
+    const local = this.localesDisponibles().find(l => l.idSede === idSede);
+    if (!local) return;
+    this.idLocalSel.set(idSede);
+    this.aplicarEquiposDeLocal(local.equipos);
+  }
+
+  private aplicarEquiposDeLocal(equipos: EquipoDetalleOs[]): void {
+    this.equipos.set([...equipos]);
+    this.codigosEquiposPropuestaTw.set(equipos.map(e => e.codigoTw));
   }
 
   private async cargarEdicion(idOs: number): Promise<void> {
@@ -288,6 +335,20 @@ export class FichaOrdenServicioComponent implements OnInit {
       }
       this.conceptos.set([...(d.conceptos ?? [])]);
       this.equipos.set([...(d.equipos ?? [])]);
+
+      // #14-dic (OS por local, fix 2026-12-15): en modo edición no hay flujo de "preparar"
+      // que hidrate `localesDisponibles`, así que el modal "Agregar equipo" no filtraba por
+      // sede y se veían equipos de otros locales. Reconstruyo el local actual desde el
+      // idSede de los equipos existentes (regla del back: 1 OS = 1 local).
+      const equipoConSede = (d.equipos ?? []).find(e => e.idSede != null);
+      if (equipoConSede?.idSede != null) {
+        this.localesDisponibles.set([{
+          idSede:     equipoConSede.idSede,
+          nombreSede: equipoConSede.nombreSede ?? '',
+          equipos:    [],
+        }]);
+        this.idLocalSel.set(equipoConSede.idSede);
+      }
 
       // NOTA: en modo edición no sabemos qué equipos/conceptos venían de la propuesta origen
       // porque PreparacionEdicionOs no expone esa info y prepararNueva() falla con "ya tiene OS".
@@ -331,6 +392,20 @@ export class FichaOrdenServicioComponent implements OnInit {
     const p = this.propuestaOrigen();
     if (!p) return;
 
+    // #14-dic (OS por local): si hay 2+ locales disponibles exigimos que el
+    // Comercial haya elegido uno antes de emitir.
+    if (this.debeElegirLocal()) {
+      this.toast.error('Elegí el local para esta OS antes de emitir.');
+      return;
+    }
+    // #14-dic (OS por local): verificamos que todos los equipos pertenezcan al
+    // mismo local. Es un atajo local al 400 del back (una OS = un local).
+    const errorMulti = this.validarEquiposMismoLocal();
+    if (errorMulti) {
+      this.toast.error(errorMulti);
+      return;
+    }
+
     this.emitiendo.set(true);
     try {
       const equipos  = this.obtenerEquiposActuales();
@@ -368,6 +443,32 @@ export class FichaOrdenServicioComponent implements OnInit {
 
   private obtenerConceptosActuales(): ConceptoDetalleOs[] {
     return this.conceptos();
+  }
+
+  /**
+   * #14-dic (OS por local): una OS pertenece a un solo local. Si los equipos
+   * cargados son de 2+ sedes distintas devolvemos el mensaje de error, para
+   * que el Comercial lo vea antes del 400 del back ("Cada OS debe ser de un
+   * único local"). Como el back aún no manda idSede en el catálogo del cliente,
+   * usamos nombreSede como fallback.
+   */
+  private validarEquiposMismoLocal(): string | null {
+    const equipos = this.equipos();
+    if (equipos.length === 0) return null;
+    // Clave: idSede si está, sino nombreSede. Si todas las claves no vacías
+    // caen en el MISMO local actualmente elegido, está bien.
+    const local = this.localSeleccionado();
+    for (const e of equipos) {
+      if (local) {
+        if (e.idSede != null && local.idSede != null && e.idSede !== local.idSede) {
+          return 'La OS solo puede incluir equipos de un mismo local. Quitá los equipos que pertenecen a otro.';
+        }
+        if (e.idSede == null && e.nombreSede && local.nombreSede && e.nombreSede.trim() !== local.nombreSede.trim()) {
+          return 'La OS solo puede incluir equipos de un mismo local. Quitá los equipos que pertenecen a otro.';
+        }
+      }
+    }
+    return null;
   }
 
   // ─── Conceptos & Equipos (HU-43) ────────────────────────────────────────
@@ -412,6 +513,9 @@ export class FichaOrdenServicioComponent implements OnInit {
   onEquiposAgregados(lista: EquipoCatalogoClienteOs[]): void {
     const existentes = this.equipos();
     const sigItem = existentes.length;
+    // #14-dic (OS por local): cada equipo lleva su sede REAL del catálogo del cliente,
+    // no la del local actualmente elegido. Así `validarEquiposMismoLocal()` puede
+    // detectar mezclas si alguna vez llegaran a colarse por otro camino.
     const nuevos: EquipoDetalleOs[] = lista.map((e, idx) => ({
       item:                sigItem + idx + 1,
       idEquipo:            e.idEquipo,
@@ -423,6 +527,8 @@ export class FichaOrdenServicioComponent implements OnInit {
       codigoTw:            e.codigoTw,
       alcance:             e.alcance,
       ubicacion:           e.ubicacion,
+      idSede:              e.idSede ?? null,
+      nombreSede:          e.nombreSede ?? null,
       conceptosAplicados:  [],
     }));
     const idsExist = new Set(existentes.map(x => x.idEquipo));
@@ -492,6 +598,9 @@ export class FichaOrdenServicioComponent implements OnInit {
         deLaPropuesta:    false,
       }));
 
+    // #14-dic (OS por local): los equipos importados heredan el local actualmente
+    // seleccionado para mantener el invariante "una OS = un local".
+    const localActualImport = this.localSeleccionado();
     const equiposNuevos: EquipoDetalleOs[] = a.equipos
       .filter(e => e.idEquipo != null)
       .map((e, i) => ({
@@ -505,6 +614,8 @@ export class FichaOrdenServicioComponent implements OnInit {
         codigoTw:           e.codigoTw,
         alcance:            e.alcance,
         ubicacion:          e.ubicacion,
+        idSede:             localActualImport?.idSede ?? null,
+        nombreSede:         localActualImport?.nombreSede ?? null,
         conceptosAplicados: e.conceptosAplicados,
         d:                  e.d ?? null,
         e:                  e.e ?? null,

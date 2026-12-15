@@ -86,7 +86,6 @@ export class FichaClienteComponent implements OnInit {
   private _tempId = 0;
 
   readonly tiposDocumento   = signal<CatalogoItem[]>([]);
-  readonly tiposCliente     = signal<CatalogoItem[]>([]);
   readonly condicionesPago  = signal<CatalogoItem[]>([]);
   readonly categoriasCliente = signal<CategoriaCliente[]>([]);
 
@@ -106,7 +105,7 @@ export class FichaClienteComponent implements OnInit {
   formulario: FormGroup = this.fb.group({
     tipoDocumento:          ['RUC'],
     ruc:                    ['', [Validators.required, Validators.minLength(11), Validators.maxLength(11), validarRuc]],
-    tipoCliente:            ['', Validators.required],
+    // tipoCliente eliminado del UI 2026-12-14 (cliente: no trabajan con Segmento/Industria).
     razonSocial:            ['', Validators.required],
     nombreComercial:        [''],
     condicionContribuyente: ['Habido'],
@@ -225,7 +224,6 @@ export class FichaClienteComponent implements OnInit {
 
     const catalogsTask = Promise.all([
       this.maestrosSvc.obtenerCatalogo('TIPO_DOC_CLIENTE'),
-      this.maestrosSvc.obtenerCatalogo('TIPO_CLIENTE'),
       this.maestrosSvc.obtenerCatalogo('CONDICION_PAGO'),
       this.maestrosSvc.obtenerCategorias(),
     ]);
@@ -243,20 +241,18 @@ export class FichaClienteComponent implements OnInit {
 
     try {
       if (esNuevo) {
-        const [tiposDoc, tipos, condiciones, categorias] = await catalogsTask;
+        const [tiposDoc, condiciones, categorias] = await catalogsTask;
         this.tiposDocumento.set(tiposDoc);
-        this.tiposCliente.set(tipos);
         this.condicionesPago.set(condiciones);
         this.categoriasCliente.set(categorias);
       } else {
         this.idCliente = Number(idParam);
-        const [[tiposDoc, tipos, condiciones, categorias], detalle, areasBack] = await Promise.all([
+        const [[tiposDoc, condiciones, categorias], detalle, areasBack] = await Promise.all([
           catalogsTask,
           this.maestrosSvc.obtenerClientePorId(this.idCliente),
           this.areasSvc.listar(this.idCliente, false).catch(() => [] as AreaCliente[]),
         ]);
         this.tiposDocumento.set(tiposDoc);
-        this.tiposCliente.set(tipos);
         this.condicionesPago.set(condiciones);
         this.categoriasCliente.set(categorias);
         this.areasCliente.set(areasBack);
@@ -276,7 +272,6 @@ export class FichaClienteComponent implements OnInit {
         this.formulario.patchValue({
           tipoDocumento:          detalle.tipoDocumento,
           ruc:                    detalle.ruc,
-          tipoCliente:            detalle.tipoCliente,
           razonSocial:            detalle.razonSocial,
           nombreComercial:        detalle.nombreComercial ?? '',
           condicionContribuyente: detalle.condicionContribuyente,
@@ -316,7 +311,7 @@ export class FichaClienteComponent implements OnInit {
         idCliente:              this.idCliente,
         tipoDocumento:          v.tipoDocumento,
         ruc:                    v.ruc,
-        tipoCliente:            v.tipoCliente,
+        tipoCliente:            null,
         razonSocial:            v.razonSocial,
         nombreComercial:        v.nombreComercial || null,
         // Condición Fiscal se removió del UI (pedido cliente 2026-10-05). El back
@@ -374,7 +369,7 @@ export class FichaClienteComponent implements OnInit {
             idSede:          0,
             idCliente:       id,
             nombre:          s.nombre,
-            tipoInstalacion: s.tipoInstalacion,
+            tipoInstalacion: null,
             region:          s.region,
             provincia:       s.provincia,
             distrito:        s.distrito,
@@ -476,7 +471,7 @@ export class FichaClienteComponent implements OnInit {
       idSede:          --this._tempId,
       idCliente:       0,
       nombre:          dto.nombre,
-      tipoInstalacion: dto.tipoInstalacion,
+      tipoInstalacion: null,
       region:          dto.region,
       provincia:       dto.provincia,
       distrito:        dto.distrito,

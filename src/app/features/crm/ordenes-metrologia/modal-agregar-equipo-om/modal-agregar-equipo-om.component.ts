@@ -24,6 +24,11 @@ export class ModalAgregarEquipoOmComponent implements OnInit {
   readonly idPropuesta           = input<number | null>(null);
   readonly razonSocial           = input<string>('');
   readonly idsEquiposAgregados   = input<number[]>([]);
+  /** #14-dic (OM por local): filtra el catálogo por este nombre de sede (fallback hasta que el back mande idSede en catálogo). */
+  readonly nombreSedeLocal       = input<string | null>(null);
+  readonly idSedeLocal           = input<number | null>(null);
+  /** #14-dic: tope restante para esta OM. */
+  readonly cupoRestante          = input<number | null>(null);
 
   readonly cerrar    = output<void>();
   readonly agregados = output<EquipoCatalogoClienteOs[]>();
@@ -49,10 +54,21 @@ export class ModalAgregarEquipoOmComponent implements OnInit {
     this.equipos().filter(e => e.deLaPropuesta),
   );
 
+  private porSede(lista: EquipoCatalogoClienteOs[]): EquipoCatalogoClienteOs[] {
+    const idS = this.idSedeLocal();
+    const nomS = (this.nombreSedeLocal() ?? '').trim();
+    if (idS == null && !nomS) return lista;
+    return lista.filter(e => {
+      if (idS != null && e.idSede != null) return e.idSede === idS;
+      if (nomS) return (e.nombreSede ?? '').trim() === nomS;
+      return true;
+    });
+  }
+
   readonly equiposFiltrados = computed(() => {
     const q = this.busqueda.toLowerCase().trim();
     const base = this.tab() === 'propuesta' ? this.equiposDePropuesta() : this.equipos();
-    return base.filter(e =>
+    return this.porSede(base).filter(e =>
       (!q || e.codigoTw.toLowerCase().includes(q) || e.marca.toLowerCase().includes(q) ||
              e.modelo.toLowerCase().includes(q) || e.numSerie.toLowerCase().includes(q))
       && (!this.tipoSel || e.clasificacion === this.tipoSel)
@@ -65,6 +81,8 @@ export class ModalAgregarEquipoOmComponent implements OnInit {
   );
 
   readonly puedeAgregar = computed(() => this.seleccionados().size > 0);
+
+  readonly etiquetaLocal = computed(() => this.nombreSedeLocal() ?? '');
 
   async ngOnInit(): Promise<void> {
     try {
@@ -102,6 +120,31 @@ export class ModalAgregarEquipoOmComponent implements OnInit {
   agregar(): void {
     const lista = this.equiposSeleccionados();
     if (lista.length === 0) return;
+
+    const cupo = this.cupoRestante();
+    if (cupo != null && lista.length > cupo) {
+      this.toast.error(
+        cupo === 0
+          ? 'La orden ya tiene el máximo de equipos cotizados en la propuesta.'
+          : `Solo podés agregar ${cupo} equipo${cupo === 1 ? '' : 's'} más a esta OM.`,
+      );
+      return;
+    }
+
+    const nomS = (this.nombreSedeLocal() ?? '').trim();
+    const idS  = this.idSedeLocal();
+    if (nomS || idS != null) {
+      const fuera = lista.filter(e => {
+        if (idS != null && e.idSede != null) return e.idSede !== idS;
+        if (nomS) return (e.nombreSede ?? '').trim() !== nomS;
+        return false;
+      });
+      if (fuera.length > 0) {
+        this.toast.error('Hay equipos de otro local en la selección. Solo se pueden agregar equipos del local elegido.');
+        return;
+      }
+    }
+
     this.agregados.emit(lista);
   }
 

@@ -64,6 +64,37 @@
       </div>
     }
 
+    <!-- Banner OS por local (decisión cliente 14-dic): si la propuesta cubre 2+ locales, el Comercial elige uno. -->
+    @if (modo() === 'nueva' && localesDisponibles().length > 1) {
+      <div class="banner-local" [class.banner-local--pendiente]="idLocalSel() === null">
+        <span class="material-symbols-outlined">location_on</span>
+        <div class="banner-local__texto">
+          <strong>
+            @if (idLocalSel() === null) {
+              Esta propuesta cubre {{ localesDisponibles().length }} locales. Elegí para cuál estás creando esta {{ tipo() }}.
+            } @else {
+              Esta {{ tipo() }} se está creando para el local seleccionado.
+            }
+          </strong>
+          <span class="banner-local__sub">
+            Los equipos se precargan solo los del local elegido. Una {{ tipo() }} = un local.
+          </span>
+        </div>
+        <div class="banner-local__select">
+          <select class="banner-local__dropdown"
+                  [ngModel]="idLocalSel()"
+                  (ngModelChange)="elegirLocal($event)">
+            <option [ngValue]="null" disabled>— Seleccioná un local —</option>
+            @for (l of localesDisponibles(); track l.idSede) {
+              <option [ngValue]="l.idSede">
+                {{ l.nombreSede }} ({{ l.equipos.length }} equipo{{ l.equipos.length === 1 ? '' : 's' }})
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+    }
+
     <!-- ─── 1. DATOS DEL CLIENTE Y ORIGEN ──────────────────────────────── -->
     <app-seccion icono="apartment"
                  titulo="1. Datos del Cliente y Origen"
@@ -510,6 +541,9 @@
         [idPropuesta]="idPropuestaActual()"
         [razonSocial]="razonSocial()"
         [idsEquiposAgregados]="idsEquiposYa()"
+        [idSedeLocal]="localSeleccionado()?.idSede ?? null"
+        [nombreSedeLocal]="localSeleccionado()?.nombreSede ?? null"
+        [cupoRestante]="cupoRestanteEquipos()"
         (cerrar)="modalAgregarEquipoAbierto.set(false)"
         (agregados)="onEquiposAgregados($event)" />
     }

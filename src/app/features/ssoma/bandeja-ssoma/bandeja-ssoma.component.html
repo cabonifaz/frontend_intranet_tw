@@ -89,6 +89,8 @@
         <th class="th-centro">P / Py / E</th>
         <th class="th-centro">FALTANTES</th>
         <th class="th-centro">TÉCNICOS</th>
+        <th class="th-centro">TENTATIVOS</th>
+        <th class="th-centro">FECHA TENT.</th>
         <th>ASIGNADO</th>
         <th class="th-centro">DÍAS</th>
         <th class="th-estado">ESTADO SSOMA</th>
@@ -136,6 +138,21 @@
             }
           </td>
           <td class="td-centro td-tecnicos">{{ fila.tecnicosHabilitados }}</td>
+          <!-- #14-dic — Técnicos tentativos de Operaciones (resumen) -->
+          <td class="td-tentativos">
+            @if (fila.tecnicosTentativos) {
+              <span class="tent-txt" [title]="fila.tecnicosTentativos">{{ fila.tecnicosTentativos }}</span>
+            } @else {
+              <span class="pill-nova">—</span>
+            }
+          </td>
+          <td class="td-centro td-fecha-tent">
+            @if (fila.fechaTentativa) {
+              {{ fila.fechaTentativa | date:'dd/MM/yy' }}
+            } @else {
+              <span class="pill-nova">—</span>
+            }
+          </td>
           <td class="td-asignado">
             @if (fila.usuarioAsignado) {
               {{ fila.usuarioAsignado }}

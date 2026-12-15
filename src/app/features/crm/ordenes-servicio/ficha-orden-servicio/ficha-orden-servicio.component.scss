@@ -738,3 +738,84 @@
     margin-bottom: 2px;
   }
 }
+
+// Banner OS por local (14-dic): selector de sede cuando la propuesta cubre 2+ locales.
+// Patrón card estado: fondo tintado + borde uniforme (sin border-left como acento).
+.banner-local {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  border-radius: 10px;
+  color: #1E3A8A;
+  font-size: 12.5px;
+  line-height: 1.5;
+
+  > .material-symbols-outlined {
+    font-size: 22px;
+    color: #2563EB;
+    flex-shrink: 0;
+  }
+
+  &__texto strong {
+    display: block;
+    color: #1E3A8A;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+
+  &__sub {
+    color: #475569;
+    font-size: 12px;
+  }
+
+  &__select {
+    display: flex;
+    align-items: center;
+  }
+
+  &__dropdown {
+    min-width: 260px;
+    padding: 8px 12px;
+    border: 1px solid #93C5FD;
+    border-radius: 8px;
+    background: #fff;
+    color: #0F172A;
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+
+    &:focus {
+      border-color: #2563EB;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+  }
+
+  // Estado pendiente: no eligió todavía — resaltamos un poco más fuerte.
+  &--pendiente {
+    background: #FEF3C7;
+    border-color: #FCD34D;
+    color: #78350F;
+
+    > .material-symbols-outlined { color: #D97706; }
+    .banner-local__texto strong   { color: #78350F; }
+    .banner-local__dropdown       {
+      border-color: #FCD34D;
+      &:focus {
+        border-color: #D97706;
+        box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15);
+      }
+    }
+  }
+
+  @media (max-width: 760px) {
+    grid-template-columns: auto 1fr;
+
+    &__select { grid-column: 1 / -1; }
+    &__dropdown { width: 100%; min-width: 0; }
+  }
+}

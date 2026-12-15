@@ -137,6 +137,8 @@ export interface EquipoOsApi {
   modelo:            string;
   alcance:           string | null;
   ubicacion:         string | null;
+  /** #14-dic (OS por local): id de la sede del equipo. */
+  idSede:            number | null;
   sede:              string | null;
   divisionMinima:    string | null;
   divisionVerif:     string | null;
@@ -178,6 +180,8 @@ export interface FichaOrdenServicioApi {
   fechaProgramadaHasta:   string | null;
   conceptos:              ConceptoOsApi[];
   equipos:                EquipoOsApi[];
+  /** #14-dic (OS por local): equipos agrupados por sede. Solo lo manda el back en modo 'nueva'. */
+  equiposPorLocal?:       EquiposPorLocalApi[];
   observaciones:          string | null;
   certificado:            CertificadoOsApi | null;
   /** Regla A: cantidad de OS/OM activas que ya tiene la propuesta origen. */
@@ -188,6 +192,13 @@ export interface FichaOrdenServicioApi {
   totalEquiposCotizados?: number;
   /** #4484: tope de equipos que admite esta orden (null = sin tope). */
   equiposMaximos?:        number | null;
+}
+
+/** #14-dic (OS por local): agrupación de equipos de la propuesta por sede. */
+export interface EquiposPorLocalApi {
+  idSede:     number;
+  nombreSede: string;
+  equipos:    EquipoOsApi[];
 }
 
 export interface EquipoGuardarOsApi {
@@ -337,6 +348,8 @@ function mapEquipo(e: EquipoOsApi, codigosConceptosPorCodigoTw: Map<string, stri
     codigoTw:           e.codigoTw,
     alcance:            e.alcance,
     ubicacion:          e.ubicacion,
+    idSede:             e.idSede ?? null,
+    nombreSede:         e.sede ?? null,
     conceptosAplicados: codigosConceptosPorCodigoTw.get(e.codigoTw) ?? [],
     deLaPropuesta:      e.deLaPropuesta ?? false,
     d:                  e.divisionMinima,
@@ -365,6 +378,13 @@ function construirIndiceConceptosPorEquipo(conceptos: ConceptoOsApi[]): Map<stri
 export function mapFichaApiToPreparacionNueva(dto: FichaOrdenServicioApi): PreparacionNuevaOs {
   const tipo = dto.tipo as TipoOrden;
   const idx  = construirIndiceConceptosPorEquipo(dto.conceptos);
+  // #14-dic (OS por local): si el back manda `equiposPorLocal`, lo mapeamos a
+  // `localesDisponibles` para que la ficha pida elegir sede cuando haya 2+.
+  const localesDisponibles = (dto.equiposPorLocal ?? []).map(l => ({
+    idSede:     l.idSede,
+    nombreSede: l.nombreSede,
+    equipos:    l.equipos.map(e => mapEquipo(e, idx)),
+  }));
   return {
     numeroSugerido:          dto.numero,
     tipo,
@@ -385,6 +405,7 @@ export function mapFichaApiToPreparacionNueva(dto: FichaOrdenServicioApi): Prepa
     datosCertificadoDefault: mapCertificado(dto.certificado),
     conceptosSugeridos:      dto.conceptos.map(mapConcepto),
     equiposSugeridos:        dto.equipos.map(e => mapEquipo(e, idx)),
+    localesDisponibles:      localesDisponibles.length > 0 ? localesDisponibles : undefined,
     osActivas:               dto.osActivas,
     equiposPendientes:       dto.equiposPendientes,
     totalEquiposCotizados:   dto.totalEquiposCotizados,
@@ -972,6 +993,8 @@ export function mapEquipoCatalogoCliente(dto: EquipoOsApi): EquipoCatalogoClient
     codigoTw:            dto.codigoTw,
     alcance:             dto.alcance ?? null,
     ubicacion:           dto.ubicacion ?? null,
+    idSede:              dto.idSede ?? null,
+    nombreSede:          dto.sede ?? null,
     estado:              'disponible',   // el back excluye los que ya están en otra OS activa, así que todo lo que llega es disponible
     deLaPropuesta:       dto.deLaPropuesta ?? false,
   };

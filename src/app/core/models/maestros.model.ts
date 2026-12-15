@@ -21,7 +21,7 @@ export interface ClienteListaItem {
   codigo: string;
   razonSocial: string;
   nombreComercial: string | null;
-  tipoCliente: string;
+  tipoCliente: string | null;
   condicionFiscal: string;
   condicionContribuyente: string;
   esVip: boolean;
@@ -41,7 +41,7 @@ export interface ClienteDetalle {
   idCliente: number;
   tipoDocumento: string;
   ruc: string;
-  tipoCliente: string;
+  tipoCliente: string | null;
   razonSocial: string;
   nombreComercial: string | null;
   condicionFiscal: string;
@@ -73,7 +73,7 @@ export interface GuardarClienteRequest {
   idCliente: number;
   tipoDocumento: string;
   ruc: string;
-  tipoCliente: string;
+  tipoCliente: string | null;
   razonSocial: string;
   nombreComercial: string | null;
   condicionFiscal: string;

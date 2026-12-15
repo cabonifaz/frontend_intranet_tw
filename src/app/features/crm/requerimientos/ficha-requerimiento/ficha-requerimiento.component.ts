@@ -94,14 +94,6 @@ export class FichaRequerimientoComponent implements OnInit {
   readonly ADJUNTOS_POR_RQ_MAX    = 20;
   readonly ADJUNTOS_POR_SUBIDA_MAX = 10;
 
-  /**
-   * Hard stop (observación 31/10): si el proyecto entra al sistema de acreditación, los adjuntos son obligatorios.
-   * En creación cuentan los archivos pendientes de subir; en edición cuentan los ya persistidos.
-   */
-  acreditacionSinAdjuntos(): boolean {
-    if (this.formulario.get('esAcreditacion')?.value !== true) return false;
-    return this.adjuntos().length === 0 && this.archivosPendientes().length === 0;
-  }
 
   /** Total de adjuntos considerando los ya subidos y los pendientes de la creación. */
   totalAdjuntos(): number {
@@ -213,7 +205,6 @@ export class FichaRequerimientoComponent implements OnInit {
     notificarCorreo: [false],
     requiereVisita:  [false],
     clienteDeuda:    [false],
-    esAcreditacion:  [false],
   });
 
   // Autoguardado + dirty + borrador en un composable. snapshotFn custom porque
@@ -274,7 +265,6 @@ export class FichaRequerimientoComponent implements OnInit {
           notificarCorreo: f.notificarCorreo,
           requiereVisita:  f.requiereVisita,
           clienteDeuda:    f.clienteDeuda,
-          esAcreditacion:  f.esAcreditacion,
         });
         if (this.esSoloLectura()) {
           this.formulario.disable();
@@ -417,11 +407,6 @@ export class FichaRequerimientoComponent implements OnInit {
   }
 
   async eliminarAdjunto(a: AdjuntoRequerimiento): Promise<void> {
-    const esAcred = this.formulario.get('esAcreditacion')?.value === true;
-    if (esAcred && this.adjuntos().length === 1) {
-      this.errorAdjuntos.set('No puedes quitar el último adjunto: el proyecto entra al sistema de acreditación.');
-      return;
-    }
     if (!confirm(`¿Quitar el adjunto "${a.nombreArchivo}"?`)) return;
     this.errorAdjuntos.set('');
     try {
@@ -457,10 +442,6 @@ export class FichaRequerimientoComponent implements OnInit {
 
   async guardar(): Promise<void> {
     if (this.formulario.invalid || !this.cliente() || this.guardando() || this.autosave.guardandoBorrador()) return;
-    if (this.acreditacionSinAdjuntos()) {
-      this.error.set('Al entrar al sistema de acreditación debes adjuntar al menos un documento antes de guardar.');
-      return;
-    }
     this.guardando.set(true);
     this.error.set('');
     try {
@@ -479,7 +460,7 @@ export class FichaRequerimientoComponent implements OnInit {
         requiereVisita:       v.requiereVisita,
         clienteDeuda:         v.clienteDeuda,
         idContactoSecundario: this.contactoSecundario()?.idContacto ?? null,
-        esAcreditacion:       v.esAcreditacion,
+        // esAcreditacion lo infiere el back del idArea (Metrología = auditado). 2026-12-15.
       };
       const idGuardado = await this.crmSvc.guardarRequerimiento(cmd);
 

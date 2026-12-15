@@ -80,7 +80,8 @@ export interface GuardarRequerimientoComando {
   requiereVisita:       boolean;
   clienteDeuda:         boolean;
   idContactoSecundario: number | null;
-  esAcreditacion:       boolean;
+  // #14-dic: `esAcreditacion` lo calcula el back a partir del área (Metrología = true).
+  // Si viaja, el back lo ignora, así que ya no se envía desde el front.
 }
 
 export interface KpisRequerimientos {

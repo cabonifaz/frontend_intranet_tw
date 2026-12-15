@@ -26,15 +26,19 @@ import { ModalRegistrarRespuestaClienteComponent } from '../modal-registrar-resp
 import { ModalCancelarProgramacionComponent } from '../modal-cancelar-programacion/modal-cancelar-programacion.component';
 import { ModalGestionarViaticosComponent } from '../modal-gestionar-viaticos/modal-gestionar-viaticos.component';
 import { ModalResolverSolicitudComponent } from '../modal-resolver-solicitud/modal-resolver-solicitud.component';
+import { ModalPreasignarComponent } from '../modal-preasignar/modal-preasignar.component';
 
 type Tab = 'vista_principal' | 'pendientes' | 'por_confirmar' | 'programados';
 
+// #14-dic — Sub-estados visibles dentro del tab Pendientes.
+// 'pendiente_conf_cliente' vive en su propio tab (Por confirmar), así que no se lista acá.
 const SUB_ESTADOS: { codigo: SubEstadoProgramacion | 'todos'; label: string }[] = [
   { codigo: 'todos',                    label: 'Todos' },
-  { codigo: 'pendiente_programar',      label: 'Pendiente por programar' },
-  { codigo: 'pendiente_conf_cliente',   label: 'Pendiente confirmación cliente' },
-  { codigo: 'pendiente_reprogramacion', label: 'Pendiente reprogramación' },
-  { codigo: 'pendiente_ssoma',          label: 'Pendiente SSOMA' },
+  { codigo: 'pendiente_preasignacion',  label: 'Por pre-asignar' },
+  { codigo: 'pendiente_ssoma',          label: 'En SSOMA' },
+  { codigo: 'observada_programacion',   label: 'Observada por cliente' },
+  { codigo: 'pendiente_programar',      label: 'Por programar' },
+  { codigo: 'pendiente_reprogramacion', label: 'Por reprogramar' },
 ];
 
 const RANGOS: { codigo: NonNullable<FiltrosProgramacionOperativa['rango']>; label: string }[] = [
@@ -56,6 +60,7 @@ const RANGOS: { codigo: NonNullable<FiltrosProgramacionOperativa['rango']>; labe
     ModalCancelarProgramacionComponent,
     ModalGestionarViaticosComponent,
     ModalResolverSolicitudComponent,
+    ModalPreasignarComponent,
   ],
   templateUrl: './lista-programacion-operativa.component.html',
   styleUrl: './lista-programacion-operativa.component.scss',
@@ -92,7 +97,7 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
 
   // Filtros
   readonly filtros = signal<FiltrosProgramacionOperativa>({
-    subEstado: 'pendiente_programar',
+    subEstado: 'pendiente_preasignacion',  // #14-dic — el tab Pendientes arranca por el primer sub_estado del flujo
     rango:     'esta_semana',
     tipo:      'todos',
     pagina:    1,
@@ -281,7 +286,7 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
     this.filtros.update(f => ({
       ...f,
       pagina: 1,
-      subEstado: t === 'pendientes'    ? 'pendiente_programar'
+      subEstado: t === 'pendientes'    ? 'pendiente_preasignacion'  // #14-dic — arranque del flujo nuevo
                : t === 'por_confirmar' ? 'pendiente_conf_cliente'
                : 'todos',
     }));
@@ -337,6 +342,45 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
 
   programarOs(item: ItemProgramacion): void {
     this.router.navigate(['/operaciones/programacion/ordenes', item.idOs, 'programar']);
+  }
+
+  /**
+   * #14-dic (bloque #1 Ops↔SSOMA) — abre el modal de pre-asignación individual
+   * para una fila (idsOs con 1 elemento).
+   */
+  preasignar(item: ItemProgramacion): void {
+    this.idsOsPreasignar.set([item.idOs]);
+  }
+
+  /**
+   * #14-dic — pre-asignación masiva: toma las OS seleccionadas con `puedePreasignar=true`
+   * y abre el modal con todas de una.
+   */
+  preasignarMasivo(): void {
+    const seleccion = this.items()
+      .filter(it => this.esSeleccionada(it.idOs) && it.puedePreasignar)
+      .map(it => it.idOs);
+    if (seleccion.length < 1) {
+      this.toast.info('Seleccioná al menos una OS pendiente de pre-asignación.');
+      return;
+    }
+    if (seleccion.length > 20) {
+      this.toast.error('La pre-asignación masiva admite hasta 20 OS por envío.');
+      return;
+    }
+    this.idsOsPreasignar.set(seleccion);
+  }
+
+  /** #14-dic: OS cuya pre-asignación está en pantalla. 1 id = individual, 2+ = masiva. */
+  readonly idsOsPreasignar = signal<number[] | null>(null);
+  cerrarPreasignar(): void { this.idsOsPreasignar.set(null); }
+
+  onPreasignado(): void {
+    // Refresca la bandeja tras una pre-asignación exitosa (las OS cambian de sub-estado).
+    this.cerrarPreasignar();
+    this.salirModoSeleccion();
+    void this.cargarResumen();
+    void this.cargarTab();
   }
 
   // ─── Orquestación de modales (HU-37 + HU-38) ────────────────────────────
@@ -493,10 +537,12 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
   /** Mapeo del sub-estado → etiqueta corta que preferimos mostrar en la tabla. */
   etiquetaSubEstado(se: string): string {
     switch (se) {
+      case 'pendiente_preasignacion':  return 'Por pre-asignar';     // #14-dic
       case 'pendiente_programar':      return 'Por programar';
       case 'pendiente_conf_cliente':   return 'Por confirmar cliente';
       case 'pendiente_reprogramacion': return 'Por reprogramar';
       case 'pendiente_ssoma':          return 'Por SSOMA';
+      case 'observada_programacion':   return 'Observada por cliente'; // #14-dic
       case 'programado':               return 'Programado';
       default:                          return se;
     }
@@ -506,10 +552,12 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
 
   claseSubEstado(se: string): string {
     switch (se) {
+      case 'pendiente_preasignacion':  return 'chip chip--azul';   // #14-dic — arranque del flujo
       case 'pendiente_programar':      return 'chip chip--gris';
       case 'pendiente_conf_cliente':   return 'chip chip--ambar';
       case 'pendiente_reprogramacion': return 'chip chip--morado';
       case 'pendiente_ssoma':          return 'chip chip--rojo';
+      case 'observada_programacion':   return 'chip chip--ambar';  // #14-dic — requiere acción Ops
       case 'programado':               return 'chip chip--verde';
       default:                          return 'chip';
     }

@@ -170,6 +170,7 @@ export function prellenarDraftDesdeRq(datos: DatosNuevaPropuestaApi): PropuestaD
     referencia:          datos.descripcion ?? '',
     // Observaciones 10 y 20 (31/10): flags heredados del RQ que condicionan opciones del wizard.
     esAcreditacionRq:       !!datos.esAcreditacion,
+    idAreaRq:               datos.idArea ?? null,
     condicionPagoClienteRq: datos.condicionPagoCliente ?? null,
     condicionPagoCodigoRq:  datos.condicionPagoCodigo ?? null,
   };

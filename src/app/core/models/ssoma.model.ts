@@ -549,6 +549,25 @@ export type EstadoSsoma =
   | 'enviada_cliente'
   | 'aceptada_cliente';
 
+/** #14-dic — Rol tentativo del técnico asignado por Operaciones antes de pasar la OS a SSOMA. */
+export type RolTentativoTecnico = 'principal' | 'apoyo';
+
+/** #14-dic — Un técnico que Operaciones pre-asignó; SSOMA ve el `cumple` por técnico. */
+export interface TecnicoTentativoSsoma {
+  idTecnico: number;
+  nombre:    string;
+  cargo:     string | null;
+  rol:       RolTentativoTecnico;
+  /** `true` si el técnico cumple los requisitos personales de la matriz. */
+  cumple:    boolean;
+  /** Descripción corta del motivo cuando `cumple === false` (ej. "SCTR vencido"). */
+  motivo:    string | null;
+}
+
+// `DevolverOperacionesRequest` + `DevolverOperacionesResultado` viven en
+// programacion-operativa.model.ts — la acción la expone ProgramacionOperativaService
+// aunque el endpoint real cuelgue de /api/ssoma/os/... (lo llama el usuario SSOMA).
+
 export type AlertaBandeja = 'sin_matriz' | 'sin_tipo_servicio' | 'sin_asignar';
 
 export interface KpisBandejaSsoma {
@@ -591,6 +610,10 @@ export interface BandejaSsomaFila {
   diasEnEstado:           number;
   /** M10 brecha: conteo exacto de requisitos individuales sin cumplir (sumando los 3 bloques). 0 si sinMatriz. */
   requisitosFaltantes:    number;
+  /** #14-dic — Fecha tentativa fijada por Operaciones al pre-asignar. */
+  fechaTentativa?:        string | null;
+  /** #14-dic — Resumen corto de los técnicos tentativos (string separado por comas, listo para mostrar). */
+  tecnicosTentativos?:    string | null;
 }
 
 export interface BandejaSsomaResultado {
@@ -663,6 +686,11 @@ export interface CabeceraFichaSsoma {
   usuarioAsignado:        string | null;
   validadoEn:             string | null;
   estadoDesde:            string | null;
+  /** #14-dic — Fecha/hora tentativa fijada por Operaciones al pre-asignar. Opcional hasta que el back lo exponga. */
+  fechaTentativa?:             string | null;
+  horaInicioTentativa?:        string | null;
+  horaFinTentativa?:           string | null;
+  observacionesPreasignacion?: string | null;
 }
 
 export interface TecnicoHabilitadoFicha {
@@ -745,6 +773,8 @@ export interface FichaSsomaOs {
   historial:           EventoTimelineSsoma[];
   excepcion:           ExcepcionSsoma | null;
   envioActivo:         EnvioActivoSsoma | null;
+  /** #14-dic — Técnicos tentativos que vienen de Operaciones (pre-asignación). Opcional hasta que el back lo exponga. */
+  tecnicosTentativos?: TecnicoTentativoSsoma[];
 }
 
 // Acciones de la ficha

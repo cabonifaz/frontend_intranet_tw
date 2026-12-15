@@ -25,6 +25,7 @@ import { ModalEnviarClienteComponent } from './modales/modal-enviar-cliente/moda
 import { ModalRespuestaClienteComponent } from './modales/modal-respuesta-cliente/modal-respuesta-cliente.component';
 import { ModalCancelarEnvioComponent } from './modales/modal-cancelar-envio/modal-cancelar-envio.component';
 import { ModalDocProyectoComponent } from './modales/modal-doc-proyecto/modal-doc-proyecto.component';
+import { ModalDevolverOperacionesComponent } from './modales/modal-devolver-operaciones/modal-devolver-operaciones.component';
 import { ModalComponent } from '../../../shared/ui/modal/modal.component';
 import { CampoComponent } from '../../../shared/ui/campo/campo.component';
 
@@ -53,6 +54,7 @@ import { CampoComponent } from '../../../shared/ui/campo/campo.component';
     ModalRespuestaClienteComponent,
     ModalCancelarEnvioComponent,
     ModalDocProyectoComponent,
+    ModalDevolverOperacionesComponent,
   ],
   templateUrl: './ficha-os-ssoma.component.html',
   styleUrl: './ficha-os-ssoma.component.scss',
@@ -115,6 +117,7 @@ export class FichaOsSsomaComponent implements OnInit {
   readonly modalDocProyecto     = signal<RequisitoFichaSsoma | null>(null);
   readonly modalAsignarUsuario  = signal(false);
   readonly modalAsignarTipoSrv  = signal(false);
+  readonly modalDevolver        = signal(false);   // #14-dic
 
   // Combos asignar
   readonly usuariosSsoma   = signal<UsuarioListaItem[]>([]);
@@ -131,6 +134,11 @@ export class FichaOsSsomaComponent implements OnInit {
   });
   readonly puedeCancelar  = computed(() => this.ficha()?.cabecera.estadoSsoma === 'enviada_cliente');
   readonly puedeResponder = computed(() => this.ficha()?.cabecera.estadoSsoma === 'enviada_cliente');
+
+  // #14-dic — Técnicos tentativos y acción Devolver a Operaciones.
+  readonly tecnicosTentativos = computed(() => this.ficha()?.tecnicosTentativos ?? []);
+  readonly tieneTentativoIncumplido = computed(() => this.tecnicosTentativos().some(t => !t.cumple));
+  readonly puedeDevolver = computed(() => this.ficha()?.cabecera.estadoSsoma === 'pendiente_ssoma' && this.tecnicosTentativos().length > 0);
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
@@ -262,6 +270,15 @@ export class FichaOsSsomaComponent implements OnInit {
   async onCancelado(): Promise<void> {
     this.modalCancelar.set(false);
     await this.cargar();
+  }
+
+  // #14-dic — Devolver a Operaciones
+  abrirDevolver(): void { this.modalDevolver.set(true); }
+  cerrarDevolver(): void { this.modalDevolver.set(false); }
+  async onDevuelto(): Promise<void> {
+    this.modalDevolver.set(false);
+    // Tras devolver, la OS deja de verse en SSOMA (vuelve a Programación).
+    this.router.navigate(['/ssoma/bandeja']);
   }
 
   // ─── Ver archivo (doc de proyecto, blob + JWT) ───

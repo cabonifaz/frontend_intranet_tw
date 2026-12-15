@@ -11,10 +11,14 @@ import {
   DerivacionSsoma,
   DerivarSsomaRequest,
   DetalleProgramacion,
+  DevolverOperacionesRequest,
+  DevolverOperacionesResultado,
   FichaProgramacion,
   FiltrosProgramacionOperativa,
   FiltrosTecnicosProgramacion,
   ListaProgramacion,
+  PreasignarRequest,
+  PreasignarResultado,
   ProgramacionCreada,
   ProgramacionPreparada,
   ProgramarMasivoRequest,
@@ -149,6 +153,34 @@ export class ProgramacionOperativaService {
       this.http.post<RespuestaApi<DerivacionSsoma>>(`${this.base}/ordenes/${idOs}/derivar-ssoma`, dto),
     );
     if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje || 'No se pudo derivar al área SSOMA.');
+    return r.datos;
+  }
+
+  /**
+   * #14-dic (bloque #1 Ops↔SSOMA) — Pre-asignación individual o masiva.
+   * Una OS = individual. Varias = masiva (hasta 20, mismo cliente), todo-o-nada:
+   * si alguna no cumple condiciones, el back responde 400 y no guarda ninguna.
+   */
+  async preasignar(dto: PreasignarRequest): Promise<PreasignarResultado> {
+    const r = await firstValueFrom(
+      this.http.post<RespuestaApi<PreasignarResultado>>(`${this.base}/preasignar`, dto),
+    );
+    if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje || 'No se pudo pre-asignar la OS.');
+    return r.datos;
+  }
+
+  /**
+   * #14-dic (bloque #1 Ops↔SSOMA) — SSOMA devuelve una OS a Operaciones.
+   * Vive bajo `/api/ssoma/os/...` según el contrato de Bryan.
+   * El motivo debe tener entre 10 y 500 caracteres; la OS vuelve a
+   * `pendiente_preasignacion` con el motivo registrado.
+   */
+  async devolverAOperaciones(idOs: number, dto: DevolverOperacionesRequest): Promise<DevolverOperacionesResultado> {
+    const baseSsoma = `${environment.apiUrl}/api/ssoma/os/${idOs}/devolver-operaciones`;
+    const r = await firstValueFrom(
+      this.http.post<RespuestaApi<DevolverOperacionesResultado>>(baseSsoma, dto),
+    );
+    if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje || 'No se pudo devolver la OS a Operaciones.');
     return r.datos;
   }
 

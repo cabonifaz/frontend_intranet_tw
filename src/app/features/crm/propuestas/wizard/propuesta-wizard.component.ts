@@ -173,6 +173,7 @@ export class PropuestaWizardComponent implements OnInit {
             const datosRq = await this.propuestasSvc.obtenerDatosNueva(idRqPrecot);
             this.draftSvc.actualizar({
               esAcreditacionRq:       !!datosRq.esAcreditacion,
+              idAreaRq:               datosRq.idArea ?? null,
               condicionPagoClienteRq: datosRq.condicionPagoCliente ?? null,
               condicionPagoCodigoRq:  datosRq.condicionPagoCodigo ?? null,
             });

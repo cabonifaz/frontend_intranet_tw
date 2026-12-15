@@ -19,6 +19,7 @@ import {
   EquipoDetalleOs,
   EstrategiaMergeImportacion,
   GuardarOrdenMetrologiaRequest,
+  LocalDisponibleOs,
   PreparacionEdicionOs,
   PreparacionNuevaOs,
   PropuestaOrigenOs,
@@ -72,6 +73,26 @@ export class FichaOrdenMetrologiaComponent implements OnInit {
 
   // Modo "nueva"
   readonly preparacion = signal<PreparacionNuevaOs | null>(null);
+
+  // #14-dic (OM por local): si la propuesta cubre 2+ locales, el Comercial debe
+  // elegir uno antes de ver los equipos. Si viene con 1 solo local, se autoselecciona.
+  readonly localesDisponibles = signal<LocalDisponibleOs[]>([]);
+  readonly idLocalSel         = signal<number | null>(null);
+  readonly localSeleccionado  = computed<LocalDisponibleOs | null>(() => {
+    const id = this.idLocalSel();
+    if (id === null) return null;
+    return this.localesDisponibles().find(l => l.idSede === id) ?? null;
+  });
+  readonly debeElegirLocal    = computed(() =>
+    this.modo() === 'nueva' && this.localesDisponibles().length > 1 && this.idLocalSel() === null,
+  );
+
+  /** #14-dic: cupo restante = equiposMaximos - equipos ya en tabla. null si no hay tope. */
+  readonly cupoRestanteEquipos = computed<number | null>(() => {
+    const tope = this.preparacion()?.equiposMaximos;
+    if (tope == null) return null;
+    return Math.max(0, tope - this.equipos().length);
+  });
 
   // Modo "editar"
   readonly edicion     = signal<PreparacionEdicionOs | null>(null);
@@ -260,14 +281,37 @@ export class FichaOrdenMetrologiaComponent implements OnInit {
         this.datosCertificado.set({ ...p.datosCertificadoDefault });
       }
       this.conceptos.set([...(p.conceptosSugeridos ?? [])]);
-      this.equipos.set([...(p.equiposSugeridos ?? [])]);
-      this.codigosEquiposPropuestaTw.set((p.equiposSugeridos ?? []).map(e => e.codigoTw));
       this.codigosConceptosPropuesta.set((p.conceptosSugeridos ?? []).map(c => c.codigo));
+
+      // #14-dic (OM por local): mismo patrón que la ficha OS.
+      const locales = p.localesDisponibles ?? [];
+      this.localesDisponibles.set(locales);
+      if (locales.length === 0) {
+        this.aplicarEquiposDeLocal(p.equiposSugeridos ?? []);
+      } else if (locales.length === 1) {
+        this.idLocalSel.set(locales[0].idSede);
+        this.aplicarEquiposDeLocal(locales[0].equipos);
+      } else {
+        this.aplicarEquiposDeLocal([]);
+      }
     } catch (e: any) {
       this.error.set(e?.message ?? 'No se pudo cargar la preparación de la OM.');
     } finally {
       this.cargando.set(false);
     }
+  }
+
+  /** #14-dic (OM por local): el Comercial eligió el local del banner. */
+  elegirLocal(idSede: number): void {
+    const local = this.localesDisponibles().find(l => l.idSede === idSede);
+    if (!local) return;
+    this.idLocalSel.set(idSede);
+    this.aplicarEquiposDeLocal(local.equipos);
+  }
+
+  private aplicarEquiposDeLocal(equipos: EquipoDetalleOs[]): void {
+    this.equipos.set([...equipos]);
+    this.codigosEquiposPropuestaTw.set(equipos.map(e => e.codigoTw));
   }
 
   private async cargarEdicion(idOs: number): Promise<void> {
@@ -289,6 +333,20 @@ export class FichaOrdenMetrologiaComponent implements OnInit {
       }
       this.conceptos.set([...(d.conceptos ?? [])]);
       this.equipos.set([...(d.equipos ?? [])]);
+
+      // #14-dic (OS por local, fix 2026-12-15): en modo edición no hay flujo de "preparar"
+      // que hidrate `localesDisponibles`, así que el modal "Agregar equipo" no filtraba por
+      // sede y se veían equipos de otros locales. Reconstruyo el local actual desde el
+      // idSede de los equipos existentes (regla del back: 1 OM = 1 local).
+      const equipoConSede = (d.equipos ?? []).find(e => e.idSede != null);
+      if (equipoConSede?.idSede != null) {
+        this.localesDisponibles.set([{
+          idSede:     equipoConSede.idSede,
+          nombreSede: equipoConSede.nombreSede ?? '',
+          equipos:    [],
+        }]);
+        this.idLocalSel.set(equipoConSede.idSede);
+      }
 
       // NOTA: en modo edición no sabemos qué equipos/conceptos venían de la propuesta origen
       // porque PreparacionEdicionOs no expone esa info y prepararNueva() falla con "ya tiene OM".
@@ -332,6 +390,19 @@ export class FichaOrdenMetrologiaComponent implements OnInit {
     const p = this.propuestaOrigen();
     if (!p) return;
 
+    // #14-dic (OM por local): si hay 2+ locales disponibles exigimos que el
+    // Comercial haya elegido uno antes de emitir.
+    if (this.debeElegirLocal()) {
+      this.toast.error('Elegí el local para esta OM antes de emitir.');
+      return;
+    }
+    // #14-dic (OM por local): una OM = un local. Validamos antes del 400 del back.
+    const errorMulti = this.validarEquiposMismoLocal();
+    if (errorMulti) {
+      this.toast.error(errorMulti);
+      return;
+    }
+
     this.emitiendo.set(true);
     try {
       const equipos  = this.obtenerEquiposActuales();
@@ -369,6 +440,30 @@ export class FichaOrdenMetrologiaComponent implements OnInit {
 
   private obtenerConceptosActuales(): ConceptoDetalleOs[] {
     return this.conceptos();
+  }
+
+  /**
+   * #14-dic (OM por local): una OM pertenece a un solo local. Si los equipos
+   * cargados son de 2+ sedes distintas devolvemos el mensaje de error, para
+   * que el Comercial lo vea antes del 400 del back ("Cada OM debe ser de un
+   * único local"). Fallback por nombreSede mientras el back no mande idSede
+   * en el catálogo del cliente.
+   */
+  private validarEquiposMismoLocal(): string | null {
+    const equipos = this.equipos();
+    if (equipos.length === 0) return null;
+    const local = this.localSeleccionado();
+    for (const e of equipos) {
+      if (local) {
+        if (e.idSede != null && local.idSede != null && e.idSede !== local.idSede) {
+          return 'La OM solo puede incluir equipos de un mismo local. Quitá los equipos que pertenecen a otro.';
+        }
+        if (e.idSede == null && e.nombreSede && local.nombreSede && e.nombreSede.trim() !== local.nombreSede.trim()) {
+          return 'La OM solo puede incluir equipos de un mismo local. Quitá los equipos que pertenecen a otro.';
+        }
+      }
+    }
+    return null;
   }
 
   // ─── Conceptos & Equipos (HU-43) ────────────────────────────────────────
@@ -413,6 +508,7 @@ export class FichaOrdenMetrologiaComponent implements OnInit {
   onEquiposAgregados(lista: EquipoCatalogoClienteOs[]): void {
     const existentes = this.equipos();
     const sigItem = existentes.length;
+    // #14-dic (OM por local): cada equipo lleva su sede REAL del catálogo del cliente.
     const nuevos: EquipoDetalleOs[] = lista.map((e, idx) => ({
       item:                sigItem + idx + 1,
       idEquipo:            e.idEquipo,
@@ -424,6 +520,8 @@ export class FichaOrdenMetrologiaComponent implements OnInit {
       codigoTw:            e.codigoTw,
       alcance:             e.alcance,
       ubicacion:           e.ubicacion,
+      idSede:              e.idSede ?? null,
+      nombreSede:          e.nombreSede ?? null,
       conceptosAplicados:  [],
     }));
     const idsExist = new Set(existentes.map(x => x.idEquipo));
@@ -493,6 +591,8 @@ export class FichaOrdenMetrologiaComponent implements OnInit {
         deLaPropuesta:    false,
       }));
 
+    // #14-dic (OM por local): equipos importados heredan el local actualmente elegido.
+    const localActualImport = this.localSeleccionado();
     const equiposNuevos: EquipoDetalleOs[] = a.equipos
       .filter(e => e.idEquipo != null)
       .map((e, i) => ({
@@ -506,6 +606,8 @@ export class FichaOrdenMetrologiaComponent implements OnInit {
         codigoTw:           e.codigoTw,
         alcance:            e.alcance,
         ubicacion:          e.ubicacion,
+        idSede:             localActualImport?.idSede ?? null,
+        nombreSede:         localActualImport?.nombreSede ?? null,
         conceptosAplicados: e.conceptosAplicados,
         d:                  e.d ?? null,
         e:                  e.e ?? null,
