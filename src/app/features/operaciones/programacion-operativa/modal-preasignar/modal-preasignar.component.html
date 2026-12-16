@@ -1,0 +1,146 @@
+<app-modal
+  [titulo]="titulo()"
+  subtitulo="Asigna técnico(s) y fecha tentativa. La OS pasa a SSOMA para que valide los documentos antes de confirmar con el cliente."
+  icono="assignment_ind"
+  iconoColor="azul"
+  ancho="xl"
+  (cerrar)="onCerrar()">
+
+  @if (esMasiva()) {
+    <div class="mp-nota">
+      <span class="material-symbols-outlined">info</span>
+      <small>
+        Se pre-asignarán <strong>{{ idsOs().length }} órdenes</strong> con los mismos técnicos,
+        fecha y franja horaria. Si alguna no cumple condiciones, no se guarda ninguna
+        (todo-o-nada).
+      </small>
+    </div>
+  }
+
+  <div class="mp-form">
+
+    <!-- Fila 1: fecha + horas -->
+    <div class="mp-fila mp-fila--3">
+      <label class="mp-campo">
+        <span class="mp-campo__label">Fecha tentativa *</span>
+        <input type="date"
+               class="mp-input"
+               [min]="minFecha()"
+               [ngModel]="fechaTentativa()"
+               (ngModelChange)="fechaTentativa.set($event)" />
+        <small class="mp-hint">Un solo día. El cliente puede pedir ampliar a rango después.</small>
+      </label>
+      <label class="mp-campo">
+        <span class="mp-campo__label">Hora inicio</span>
+        <input type="time"
+               class="mp-input"
+               [ngModel]="horaInicio()"
+               (ngModelChange)="horaInicio.set($event)" />
+      </label>
+      <label class="mp-campo">
+        <span class="mp-campo__label">Hora fin</span>
+        <input type="time"
+               class="mp-input"
+               [ngModel]="horaFin()"
+               (ngModelChange)="horaFin.set($event)" />
+      </label>
+    </div>
+
+    <!-- Técnicos -->
+    <div class="mp-seccion">
+      <div class="mp-seccion__head">
+        <strong>Técnicos</strong>
+        <small>Elegí 1 principal y los apoyos que necesites</small>
+      </div>
+
+      <div class="mp-buscador">
+        <span class="material-symbols-outlined">search</span>
+        <input type="text"
+               class="mp-buscador__input"
+               placeholder="Buscar por nombre o cargo..."
+               [ngModel]="busqueda()"
+               (ngModelChange)="busqueda.set($event)" />
+      </div>
+
+      @if (cargandoTecnicos()) {
+        <div class="mp-vacio">
+          <span class="material-symbols-outlined spin">progress_activity</span>
+          <span>Cargando técnicos...</span>
+        </div>
+      } @else if (tecnicosFiltrados().length === 0) {
+        <div class="mp-vacio">
+          <span class="material-symbols-outlined">search_off</span>
+          <span>No hay técnicos que coincidan con los filtros.</span>
+        </div>
+      } @else {
+        <div class="mp-tabla-wrap">
+          <table class="mp-tabla">
+            <thead>
+              <tr>
+                <th>NOMBRE</th>
+                <th>CARGO</th>
+                <th>SEDE OPERATIVA</th>
+                <th class="centro">ROL</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of tecnicosFiltrados(); track t.idUsuario) {
+                <tr [class.mp-fila--principal]="esPrincipal(t.idUsuario)"
+                    [class.mp-fila--apoyo]="esApoyo(t.idUsuario)">
+                  <td>
+                    <strong>{{ t.nombre }}</strong>
+                    @if (t.ssomaEstado !== 'conforme') {
+                      <small class="mp-sub mp-sub--warn">⚠ SSOMA: {{ t.ssomaEstado }}</small>
+                    }
+                  </td>
+                  <td>{{ t.cargo ?? '—' }}</td>
+                  <td>{{ t.sedeOperativaNombre ?? t.sedeOperativa ?? '—' }}</td>
+                  <td class="centro">
+                    <div class="mp-rol-btns">
+                      <button type="button"
+                              class="mp-chip"
+                              [class.mp-chip--activo-p]="esPrincipal(t.idUsuario)"
+                              (click)="elegirPrincipal(t.idUsuario)">
+                        Principal
+                      </button>
+                      <button type="button"
+                              class="mp-chip"
+                              [class.mp-chip--activo-a]="esApoyo(t.idUsuario)"
+                              [disabled]="esPrincipal(t.idUsuario)"
+                              (click)="toggleApoyo(t.idUsuario)">
+                        Apoyo
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    <!-- Observaciones -->
+    <label class="mp-campo">
+      <span class="mp-campo__label">Observaciones (opcional)</span>
+      <textarea class="mp-textarea"
+                rows="3"
+                placeholder="Notas internas para el equipo SSOMA o para el seguimiento posterior..."
+                [ngModel]="observaciones()"
+                (ngModelChange)="observaciones.set($event)"></textarea>
+    </label>
+
+  </div>
+
+  <div modalFooter class="modal-footer">
+    <app-button variant="ghost" (clic)="onCerrar()">Cancelar</app-button>
+    <app-button variant="primary"
+                [disabled]="!puedeGuardar()"
+                [cargando]="guardando()"
+                icono="send"
+                (clic)="confirmar()">
+      {{ esMasiva() ? 'Pre-asignar ' + idsOs().length + ' OS' : 'Pre-asignar OS' }}
+    </app-button>
+  </div>
+
+</app-modal>

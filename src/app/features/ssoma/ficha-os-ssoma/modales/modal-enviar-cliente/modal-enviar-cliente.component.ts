@@ -7,23 +7,22 @@ import { ModalComponent } from '../../../../../shared/ui/modal/modal.component';
 import { ButtonComponent } from '../../../../../shared/ui/button/button.component';
 import { CampoComponent } from '../../../../../shared/ui/campo/campo.component';
 
-interface DocProyectoAdjuntable {
+interface DocAdjuntable {
   idDoc: number;
   nombre: string;
   archivo: string;
 }
 
-interface DestinatarioInput {
-  email: string;
-  nombre: string;
-}
-
 /**
  * HU-73 — Enviar la OS SSOMA al cliente.
  *
- * Solo desde `habilitada_ssoma` o `habilitada_con_excepcion`. Mensaje opcional,
- * 1–10 destinatarios (con email obligatorio), y 0–N docs de proyecto adjuntos
- * (vigentes, no observados; máx 15 MB entre todos los PDF).
+ * #4488 (14-dic cliente): se envían automáticamente TODOS los documentos vigentes
+ * de los 3 bloques (Empresa TW + Proyecto + Personal) que exige la celda de la
+ * matriz SSOMA, excluyendo los que tienen excepción autorizada. El usuario no
+ * selecciona docs: el back arma la lista al enviar y adjunta un link de descarga
+ * (ZIP con carpetas Empresa/, Proyecto/, Personal/<técnico>/). Los destinatarios
+ * se escriben como chips estilo Gmail. Habilitado solo desde `habilitada_ssoma`
+ * o `habilitada_con_excepcion`.
  */
 @Component({
   selector: 'app-modal-enviar-cliente',
@@ -38,52 +37,103 @@ export class ModalEnviarClienteComponent {
   readonly idOs           = input.required<number>();
   readonly numeroOs       = input.required<string>();
   readonly razonSocial    = input.required<string>();
+  /** Requisitos del bloque "Proyecto" de la ficha (HU-49). */
   readonly requisitosProyecto = input<RequisitoFichaSsoma[]>([]);
+  /** #4488: requisitos del bloque "Personal" de la ficha (técnicos tentativos). */
+  readonly requisitosPersonal = input<RequisitoFichaSsoma[]>([]);
+  /** #4488 (16-dic): requisitos del bloque "Empresa (TW)" de la ficha. */
+  readonly requisitosEmpresa  = input<RequisitoFichaSsoma[]>([]);
 
   readonly enviado = output<void>();
   readonly cerrado = output<void>();
 
-  readonly destinatarios   = signal<DestinatarioInput[]>([{ email: '', nombre: '' }]);
-  readonly docsSeleccionados = signal<Set<number>>(new Set());
-  readonly mensaje = signal<string>('');
+  // #4488: destinatarios como chips Gmail — texto en edición + lista confirmada.
+  readonly destinatarios = signal<string[]>([]);
+  readonly entrada       = signal<string>('');
+  readonly mensaje       = signal<string>('');
 
   readonly enviando = signal(false);
   readonly error    = signal('');
 
-  readonly docsAdjuntables = computed<DocProyectoAdjuntable[]>(() =>
-    this.requisitosProyecto()
-      .filter(r => r.idDoc != null && r.estado !== 'observado' && r.estado !== 'faltante')
-      .map(r => ({ idDoc: r.idDoc!, nombre: r.nombre, archivo: r.nombreArchivo ?? '' })),
+  // #4488: contadores informativos por bloque (solo los requisitos de la ficha que
+  // tienen idDoc visible: para Personal y Empresa no siempre lo tienen porque los
+  // docs reales viven por técnico o a nivel corporativo).
+  // El back decide los docs reales al enviar — la UI solo muestra totales.
+  readonly docsProyecto = computed<DocAdjuntable[]>(() =>
+    this.filtrarVigentes(this.requisitosProyecto()),
   );
 
+  readonly docsPersonal = computed<DocAdjuntable[]>(() =>
+    this.filtrarVigentes(this.requisitosPersonal()),
+  );
+
+  readonly docsEmpresa = computed<DocAdjuntable[]>(() =>
+    this.filtrarVigentes(this.requisitosEmpresa()),
+  );
+
+  private filtrarVigentes(lista: RequisitoFichaSsoma[]): DocAdjuntable[] {
+    return lista
+      .filter(r => r.idDoc != null && r.estado !== 'observado' && r.estado !== 'faltante')
+      .map(r => ({ idDoc: r.idDoc!, nombre: r.nombre, archivo: r.nombreArchivo ?? '' }));
+  }
+
+  // #4488 (16-dic): el back decide los docs reales al enviar. El front no valida
+  // cuántos hay — basta con que haya destinatarios válidos.
   readonly puedeEnviar = computed(() => {
-    const destinos = this.destinatarios();
-    if (destinos.length === 0 || destinos.length > 10) return false;
-    return destinos.every(d => d.email.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim()));
+    const d = this.destinatarios();
+    return d.length > 0 && d.length <= 10;
   });
 
-  agregarDestinatario(): void {
-    if (this.destinatarios().length >= 10) return;
-    this.destinatarios.update(l => [...l, { email: '', nombre: '' }]);
+  private readonly rxEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  // ─── Chips Gmail ──────────────────────────────────────────────────────
+
+  onEntradaKeydown(ev: KeyboardEvent): void {
+    const tecla = ev.key;
+    if (tecla === 'Enter' || tecla === ',' || tecla === ';') {
+      ev.preventDefault();
+      this.confirmarEntrada();
+      return;
+    }
+    if (tecla === 'Backspace' && this.entrada().length === 0 && this.destinatarios().length > 0) {
+      this.destinatarios.update(l => l.slice(0, -1));
+    }
   }
 
-  quitarDestinatario(idx: number): void {
-    this.destinatarios.update(l => l.filter((_, i) => i !== idx));
+  onEntradaBlur(): void {
+    // Si el usuario deja un email escrito sin confirmar, lo aceptamos al salir.
+    if (this.entrada().trim()) this.confirmarEntrada();
   }
 
-  actualizarDestinatario(idx: number, campo: 'email' | 'nombre', valor: string): void {
-    this.destinatarios.update(l => l.map((d, i) => i === idx ? { ...d, [campo]: valor } : d));
+  private confirmarEntrada(): void {
+    // Soporta pegado masivo "a@x.com, b@x.com".
+    const partes = this.entrada()
+      .split(/[,;\s]+/)
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean);
+    if (partes.length === 0) { this.entrada.set(''); return; }
+    const actuales = new Set(this.destinatarios());
+    const invalidos: string[] = [];
+    for (const p of partes) {
+      if (!this.rxEmail.test(p)) { invalidos.push(p); continue; }
+      if (actuales.has(p))       { continue; }
+      if (actuales.size >= 10)   { break; }
+      actuales.add(p);
+    }
+    this.destinatarios.set([...actuales]);
+    if (invalidos.length > 0) {
+      this.error.set(`Correo inválido: ${invalidos.join(', ')}`);
+    } else {
+      this.error.set('');
+    }
+    this.entrada.set('');
   }
 
-  toggleDoc(idDoc: number): void {
-    this.docsSeleccionados.update(s => {
-      const nueva = new Set(s);
-      if (nueva.has(idDoc)) nueva.delete(idDoc); else nueva.add(idDoc);
-      return nueva;
-    });
+  quitarDestinatario(email: string): void {
+    this.destinatarios.update(l => l.filter(e => e !== email));
   }
 
-  estaMarcado(idDoc: number): boolean { return this.docsSeleccionados().has(idDoc); }
+  // ─── Envío ────────────────────────────────────────────────────────────
 
   cerrar(): void { this.cerrado.emit(); }
 
@@ -92,15 +142,23 @@ export class ModalEnviarClienteComponent {
     this.enviando.set(true);
     this.error.set('');
     try {
-      await this.ssomaSvc.enviarCliente(this.idOs(), {
-        destinatarios: this.destinatarios().map(d => ({
-          email:  d.email.trim(),
-          nombre: d.nombre.trim() || undefined,
-        })),
-        docsAdjuntos: Array.from(this.docsSeleccionados()),
+      // #4488: `docsAdjuntos` lo ignora el back (envía todos los vigentes de los 3 bloques
+      // que exige la celda, sin excepciones autorizadas). Se manda igual por compat.
+      const idsVisibles = [
+        ...this.docsEmpresa().map(d => d.idDoc),
+        ...this.docsProyecto().map(d => d.idDoc),
+        ...this.docsPersonal().map(d => d.idDoc),
+      ];
+      const resultado = await this.ssomaSvc.enviarCliente(this.idOs(), {
+        destinatarios: this.destinatarios().map(email => ({ email })),
+        docsAdjuntos: idsVisibles,
         mensaje:      this.mensaje().trim() || null,
       });
-      this.toastSvc.exito('OS enviada al cliente. La OS pasa a “enviada al cliente”.');
+      const nDocs = resultado.nDocumentos;
+      const detalle = nDocs > 0
+        ? `Correo enviado con link a ${nDocs} documento${nDocs === 1 ? '' : 's'}.`
+        : 'Correo enviado (sin documentos adjuntos).';
+      this.toastSvc.exito('OS enviada al cliente. ' + detalle);
       this.enviado.emit();
     } catch (e: unknown) {
       this.error.set(e instanceof Error ? e.message : 'Error al enviar al cliente.');

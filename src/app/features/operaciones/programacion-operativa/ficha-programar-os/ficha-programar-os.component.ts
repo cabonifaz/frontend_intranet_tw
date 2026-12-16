@@ -152,6 +152,20 @@ export class FichaProgramarOsComponent implements OnInit {
 
   // ─── Handlers UI ─────────────────────────────────────────────────────────
 
+  /**
+   * #4509 (14-dic): permite seleccionar/deseleccionar un equipo individual para
+   * esta programación. El resto queda pendiente hasta cubrir todos los equipos
+   * de la OS (depende de que el back lo soporte).
+   */
+  toggleEquipo(idEquipo: number): void {
+    const list = this.idsEquipos();
+    if (list.includes(idEquipo)) {
+      this.idsEquipos.set(list.filter(id => id !== idEquipo));
+    } else {
+      this.idsEquipos.set([...list, idEquipo]);
+    }
+  }
+
   abrirModalAsignar(): void {
     this.modalAsignarAbierto.set(true);
   }

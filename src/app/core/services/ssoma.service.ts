@@ -17,7 +17,9 @@ import {
   DocExpediente,
   EstadoSsoma,
   EnviarClienteRequest,
+  EnviarClienteResultado,
   EnvioClienteItem,
+  RegenerarEnlaceResultado,
   EventoTimelineSsoma,
   FichaSsomaOs,
   FiltroBandejaSsoma,
@@ -469,6 +471,9 @@ export class SsomaService {
     return r.datos;
   }
 
+  // #14-dic — Devolver a Operaciones: la acción vive en ProgramacionOperativaService,
+  // aunque el endpoint real sea /api/ssoma/os/{idOs}/devolver-operaciones.
+
   // ─── Excepción (HU-68) ────────────────────────────────────────────────
 
   async obtenerMotivosExcepcion(): Promise<MotivoExcepcion[]> {
@@ -513,13 +518,27 @@ export class SsomaService {
 
   // ─── Envío al cliente + respuesta (HU-73) ────────────────────────────
 
-  async enviarCliente(idOs: number, dto: EnviarClienteRequest): Promise<{ idEnvio: number; estadoSsoma: string }> {
+  async enviarCliente(idOs: number, dto: EnviarClienteRequest): Promise<EnviarClienteResultado> {
     const r = await firstValueFrom(
-      this.http.post<RespuestaApi<{ idEnvio: number; estadoSsoma: string }>>(
+      this.http.post<RespuestaApi<EnviarClienteResultado>>(
         `${this.base}/os/${idOs}/enviar-cliente`, dto,
       ),
     );
     if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje);
+    return r.datos;
+  }
+
+  /**
+   * #4488 — Regenera el link de descarga de un envío. TTL 30 días nuevo, reenvía el
+   * correo a los mismos destinatarios y NO cuenta como reenvío (no cambia el estado).
+   */
+  async regenerarEnlaceEnvio(idOs: number, idEnvio: number): Promise<RegenerarEnlaceResultado> {
+    const r = await firstValueFrom(
+      this.http.post<RespuestaApi<RegenerarEnlaceResultado>>(
+        `${this.base}/os/${idOs}/envios/${idEnvio}/regenerar-enlace`, {},
+      ),
+    );
+    if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje || 'No se pudo regenerar el enlace.');
     return r.datos;
   }
 

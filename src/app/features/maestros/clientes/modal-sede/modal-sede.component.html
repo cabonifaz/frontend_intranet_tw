@@ -16,23 +16,13 @@
       {{ esEdicion ? 'Actualice los datos de la ubicación operativa.' : 'Registrar una nueva ubicación o punto de servicio para el cliente.' }}
     </p>
 
-    <!-- Fila 1: Nombre + Tipo Instalación -->
-    <div class="grid-2">
-      <app-campo
-        label="Nombre de la Sede / Operación *"
-        [error]="formulario.get('nombre')?.invalid && formulario.get('nombre')?.touched ? 'El nombre de la sede es obligatorio.' : ''"
-      >
-        <input type="text" placeholder="Planta Concentradora Las Bambas - Sector Sulfuros" formControlName="nombre" />
-      </app-campo>
-      <app-campo label="Tipo de Instalación *">
-        <select formControlName="tipoInstalacion">
-          <option value="">Seleccionar...</option>
-          @for (t of tiposInstalacion(); track t.id) {
-            <option [value]="t.nombre">{{ t.nombre }}</option>
-          }
-        </select>
-      </app-campo>
-    </div>
+    <!-- Fila 1: Nombre (Tipo de Instalación eliminado por decisión cliente 2026-12-14) -->
+    <app-campo
+      label="Nombre de la Sede / Operación *"
+      [error]="formulario.get('nombre')?.invalid && formulario.get('nombre')?.touched ? 'El nombre de la sede es obligatorio.' : ''"
+    >
+      <input type="text" placeholder="Planta Concentradora Las Bambas - Sector Sulfuros" formControlName="nombre" />
+    </app-campo>
 
     <!-- Bloque ubicación geográfica -->
     <div class="ubigeo">

@@ -28,7 +28,12 @@ export interface UbigeoReverseResultado {
 }
 
 /** Entidades soportadas por `GET /api/maestros/siguiente-codigo/{entidad}`. */
-export type EntidadSiguienteCodigo = 'requerimiento' | 'propuesta' | 'suministro' | 'equipo_cliente';
+export type EntidadSiguienteCodigo =
+  | 'requerimiento'              // RQ-1 a RQ-4999 (áreas Comercial y Servicio Técnico)
+  | 'requerimiento_metrologia'   // #14-dic: RQ-5000+ cuando el área es Metrología (auditado)
+  | 'propuesta'
+  | 'suministro'
+  | 'equipo_cliente';
 
 export interface SiguienteCodigo {
   entidad: string;

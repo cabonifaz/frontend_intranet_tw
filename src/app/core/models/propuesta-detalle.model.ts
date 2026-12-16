@@ -88,6 +88,9 @@ export interface PropuestaDraft {
   // Observaciones 31/10: datos heredados del RQ que condicionan opciones del wizard.
   /** El RQ marcó "Proyecto entra al sistema de acreditación" (observación 8/10). */
   esAcreditacionRq:       boolean;
+  /** #14-dic: área del RQ (idMaestros del catálogo AREA). Filtra los conceptos del catálogo
+   *  de suministros: Comercial → aplicaServicio, Metrología → aplicaMetrologia. */
+  idAreaRq:               number | null;
   /** Condición de pago habitual del cliente para precargar la Forma de pago (observación 20). */
   condicionPagoClienteRq: string | null;
   condicionPagoCodigoRq:  string | null;
@@ -169,6 +172,7 @@ export function crearDraftVacio(): PropuestaDraft {
     idContacto:   null,
     correoContacto: null,
     esAcreditacionRq:       false,
+    idAreaRq:               null,
     condicionPagoClienteRq: null,
     condicionPagoCodigoRq:  null,
 

@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PropuestaDraftService } from '../../../../../core/services/propuesta-draft.service';
+import { PropuestasService } from '../../../../../core/services/propuestas.service';
 import { SuministrosService } from '../../../../../core/services/suministros.service';
 import { LineaItemPropuesta } from '../../../../../core/models/propuesta-detalle.model';
 import { SeccionComponent } from '../../../../../shared/ui/seccion/seccion.component';
@@ -24,8 +25,24 @@ interface SumCatalogo {
   styleUrl: '../propuesta/propuesta.component.scss',
 })
 export class OpcionalesComponent implements OnInit {
-  readonly draftSvc        = inject(PropuestaDraftService);
-  private readonly sumsSvc = inject(SuministrosService);
+  readonly draftSvc          = inject(PropuestaDraftService);
+  private readonly sumsSvc   = inject(SuministrosService);
+  private readonly propsSvc  = inject(PropuestasService);
+
+  /** #14-dic: idArea del RQ origen (hidrata el draft si falta). */
+  private async resolverIdAreaRq(): Promise<number | null> {
+    const d = this.draftSvc.draft();
+    if (d.idAreaRq != null) return d.idAreaRq;
+    if (!d.idRequerimiento) return null;
+    try {
+      const datos = await this.propsSvc.obtenerDatosNueva(d.idRequerimiento);
+      const idArea = datos.idArea ?? null;
+      if (idArea != null) this.draftSvc.actualizar({ idAreaRq: idArea });
+      return idArea;
+    } catch {
+      return null;
+    }
+  }
 
   readonly catalogo         = signal<SumCatalogo[]>([]);
   readonly catalogoFiltrado = signal<SumCatalogo[]>([]);
@@ -58,7 +75,9 @@ export class OpcionalesComponent implements OnInit {
       // Temporalmente dejamos `true` hasta que el back arregle el DTO `SuministroListaItemDto`
       // (campo `IdPrimerProcedimiento` tipeado como `long?` pero la columna de BD contiene strings).
       // Observación 16 (fix 2026-11-04): back ya arregló el DTO; sin filtro + 1000.
-      const r = await this.sumsSvc.obtenerSuministros(undefined, undefined, undefined, 'Activo', false, 1, 1000);
+      // #14-dic: filtra por área del RQ origen, igual que la sección Propuesta.
+      const idAreaRq = await this.resolverIdAreaRq();
+      const r = await this.sumsSvc.obtenerSuministros(undefined, undefined, undefined, 'Activo', false, 1, 1000, idAreaRq);
       const items: SumCatalogo[] = r.items.map(s => {
         // Observación 18 (v2 2026-11-04): abreviación compacta "Prcdmt 1/2".
         const lineas: string[] = [];

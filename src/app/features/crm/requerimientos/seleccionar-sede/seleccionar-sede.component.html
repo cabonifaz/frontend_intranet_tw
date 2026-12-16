@@ -6,7 +6,6 @@
       <thead>
         <tr>
           <th>NOMBRE</th>
-          <th>TIPO</th>
           <th>REGIÓN</th>
           <th>DIRECCIÓN</th>
           <th class="sc-th--centro">ESTADO</th>
@@ -16,14 +15,14 @@
       <tbody>
         @if (cargando()) {
           <tr>
-            <td colspan="6" class="sc-td--vacio">
+            <td colspan="5" class="sc-td--vacio">
               <span class="material-symbols-outlined sc-spin">progress_activity</span>
               Cargando sedes...
             </td>
           </tr>
         } @else if (sedes().length === 0) {
           <tr>
-            <td colspan="6" class="sc-td--vacio">
+            <td colspan="5" class="sc-td--vacio">
               <span class="material-symbols-outlined">search_off</span>
               No hay sedes registradas para este cliente.
             </td>
@@ -34,7 +33,6 @@
                 [class.sc-fila--seleccionada]="seleccionado()?.idSede === s.idSede"
                 (click)="seleccionar(s)">
               <td><div class="sc-nombre">{{ s.nombre }}</div></td>
-              <td><span class="sc-area">{{ s.tipoInstalacion ?? '—' }}</span></td>
               <td><span class="sc-area">{{ s.region ?? '—' }}</span></td>
               <td><span class="sc-direccion">{{ s.direccionExacta ?? '—' }}</span></td>
               <td class="sc-td--centro">

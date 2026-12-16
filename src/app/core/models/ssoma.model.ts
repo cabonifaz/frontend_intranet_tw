@@ -549,6 +549,25 @@ export type EstadoSsoma =
   | 'enviada_cliente'
   | 'aceptada_cliente';
 
+/** #14-dic — Rol tentativo del técnico asignado por Operaciones antes de pasar la OS a SSOMA. */
+export type RolTentativoTecnico = 'principal' | 'apoyo';
+
+/** #14-dic — Un técnico que Operaciones pre-asignó; SSOMA ve el `cumple` por técnico. */
+export interface TecnicoTentativoSsoma {
+  idTecnico: number;
+  nombre:    string;
+  cargo:     string | null;
+  rol:       RolTentativoTecnico;
+  /** `true` si el técnico cumple los requisitos personales de la matriz. */
+  cumple:    boolean;
+  /** Descripción corta del motivo cuando `cumple === false` (ej. "SCTR vencido"). */
+  motivo:    string | null;
+}
+
+// `DevolverOperacionesRequest` + `DevolverOperacionesResultado` viven en
+// programacion-operativa.model.ts — la acción la expone ProgramacionOperativaService
+// aunque el endpoint real cuelgue de /api/ssoma/os/... (lo llama el usuario SSOMA).
+
 export type AlertaBandeja = 'sin_matriz' | 'sin_tipo_servicio' | 'sin_asignar';
 
 export interface KpisBandejaSsoma {
@@ -591,6 +610,10 @@ export interface BandejaSsomaFila {
   diasEnEstado:           number;
   /** M10 brecha: conteo exacto de requisitos individuales sin cumplir (sumando los 3 bloques). 0 si sinMatriz. */
   requisitosFaltantes:    number;
+  /** #14-dic — Fecha tentativa fijada por Operaciones al pre-asignar. */
+  fechaTentativa?:        string | null;
+  /** #14-dic — Resumen corto de los técnicos tentativos (string separado por comas, listo para mostrar). */
+  tecnicosTentativos?:    string | null;
 }
 
 export interface BandejaSsomaResultado {
@@ -663,6 +686,11 @@ export interface CabeceraFichaSsoma {
   usuarioAsignado:        string | null;
   validadoEn:             string | null;
   estadoDesde:            string | null;
+  /** #14-dic — Fecha/hora tentativa fijada por Operaciones al pre-asignar. Opcional hasta que el back lo exponga. */
+  fechaTentativa?:             string | null;
+  horaInicioTentativa?:        string | null;
+  horaFinTentativa?:           string | null;
+  observacionesPreasignacion?: string | null;
 }
 
 export interface TecnicoHabilitadoFicha {
@@ -683,6 +711,16 @@ export interface ExcepcionSsoma {
 
 export type EstadoRespuestaEnvio = 'esperando' | 'aceptado' | 'observado' | 'cancelado';
 
+/** #4488 — Doc enviado al cliente (dentro del historial, por bloque). */
+export interface DocEnviadoCliente {
+  tipo:          'proyecto' | 'personal';
+  idDoc:         number;
+  requisito:     string;
+  tecnico:       string | null;      // null si es doc de proyecto
+  nombreArchivo: string;
+  tamanoBytes:   number;
+}
+
 export interface EnvioClienteItem {
   idEnvio:                number;
   fechaEnvio:             string;
@@ -699,6 +737,34 @@ export interface EnvioClienteItem {
   respondidoPor:          string | null;
   docsObservados:         number[] | null;
   comentarioObservacion:  string | null;
+  // #4488 (16-dic): envío por link de descarga (modo "enlace"). Los campos quedan
+  // opcionales para no romper envíos históricos por adjuntos.
+  modoEnvio?:             'enlace' | 'adjuntos';
+  urlDescarga?:           string | null;
+  enlaceVenceEn?:         string | null;
+  enlaceVencido?:         boolean;
+  enlaceRegeneradoEn?:    string | null;
+  descargas?:             number;
+  ultimaDescargaEn?:      string | null;
+  docsEnviados?:          DocEnviadoCliente[];
+}
+
+/** #4488 — Respuesta al enviar al cliente con link. */
+export interface EnviarClienteResultado {
+  idEnvio:        number;
+  estadoSsoma:    EstadoSsoma;
+  urlDescarga:    string | null;
+  enlaceVenceEn:  string | null;
+  nDocumentos:    number;
+}
+
+/** #4488 — Respuesta al regenerar el link del envío. */
+export interface RegenerarEnlaceResultado {
+  idEnvio:        number;
+  urlDescarga:    string;
+  enlaceVenceEn:  string;
+  correoEnviado:  boolean;
+  avisoCorreo:    string | null;
 }
 
 export interface EnvioActivoSsoma {
@@ -708,6 +774,14 @@ export interface EnvioActivoSsoma {
   docsAdjuntos:   number[];
   estadoPrevio:   EstadoSsoma;
   enviadoPor:     string;
+  // #4488 (16-dic): envío por link de descarga.
+  modoEnvio?:          'enlace' | 'adjuntos';
+  urlDescarga?:        string | null;
+  enlaceVenceEn?:      string | null;
+  enlaceVencido?:      boolean;
+  enlaceRegeneradoEn?: string | null;
+  descargas?:          number;
+  ultimaDescargaEn?:   string | null;
 }
 
 export type TipoEventoTimelineSsoma =
@@ -745,6 +819,8 @@ export interface FichaSsomaOs {
   historial:           EventoTimelineSsoma[];
   excepcion:           ExcepcionSsoma | null;
   envioActivo:         EnvioActivoSsoma | null;
+  /** #14-dic — Técnicos tentativos que vienen de Operaciones (pre-asignación). Opcional hasta que el back lo exponga. */
+  tecnicosTentativos?: TecnicoTentativoSsoma[];
 }
 
 // Acciones de la ficha

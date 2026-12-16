@@ -1382,32 +1382,125 @@
           </app-tabla-paginada>
         </div>
 
-        <!-- Conformidad del cliente (acta) -->
+        <!-- 16-dic — Conformidad del cliente por visita (una por programación).
+             Antes era 1 acta por OS; ahora es una lista porque una OS puede tener N
+             visitas (programación parcial) y cada visita se firma por separado. -->
         <div class="bloque">
           <div class="bloque__head">
             <span class="material-symbols-outlined">verified</span>
-            <h4>Conformidad del cliente</h4>
-            @if (ci.acta; as ac) {
-              <span class="badge-count" [class.badge-count--ambar]="!ac.firmada">{{ ac.chip }}</span>
+            <h4>Conformidad del cliente por visita</h4>
+            @if (conformidadesVisita().length > 0) {
+              <span class="badge-count">{{ conformidadesVisita().length }}</span>
             }
           </div>
-          @if (ci.acta; as ac) {
-            <div class="info-grid">
-              <div class="info-item"><small>QUIEN FIRMA</small><strong>{{ ac.firmante ?? '—' }}</strong></div>
-              <div class="info-item"><small>CARGO</small><strong>{{ ac.cargo ?? '—' }}</strong></div>
-              <div class="info-item"><small>HORA DE REGISTRO</small><strong>{{ ac.hora ?? '—' }}</strong></div>
-              <div class="info-item"><small>MÉTODO</small><strong>{{ ac.metodo }}</strong></div>
-              <div class="info-item"><small>UBICACIÓN DE LA FIRMA</small>
-                <strong>
-                  <span [class]="ac.gpsVerificado ? 'chip chip--verde' : 'chip chip--gris'">{{ ac.gps }}</span>
-                </strong>
-              </div>
+
+          @if (cargandoConformidades()) {
+            <div class="vacio-bloque">
+              <span class="material-symbols-outlined spin">progress_activity</span>
+              Cargando conformidades…
             </div>
-            @if (ac.observaciones) {
-              <p class="observacion">{{ ac.observaciones }}</p>
-            }
+          } @else if (conformidadesVisita().length === 0) {
+            <p class="vacio-bloque">Aún no se registraron conformidades del cliente. Cada visita se firma por separado al cerrar en campo.</p>
           } @else {
-            <p class="vacio-bloque">Este servicio no tiene un acta de conformidad registrada.</p>
+            <div class="conf-lista">
+              @for (c of conformidadesVisita(); track c.idConstancia) {
+                <div class="conf-card">
+                  <div class="conf-card__head">
+                    <div class="conf-card__id">
+                      @if (c.nVisita != null) {
+                        <span class="conf-chip conf-chip--visita">Visita #{{ c.nVisita }}</span>
+                      } @else {
+                        <span class="conf-chip conf-chip--gris">Sin visita</span>
+                      }
+                      @if (c.codigoProgramacion) {
+                        <small class="conf-card__prg">{{ c.codigoProgramacion }}</small>
+                      }
+                    </div>
+                    <div class="conf-card__estado">
+                      @switch (c.envioEstado) {
+                        @case ('enviado') {
+                          <span class="chip chip--verde">Enviada al cliente</span>
+                        }
+                        @case ('reintentando') {
+                          <span class="chip chip--ambar">Reintentando envío</span>
+                        }
+                        @case ('fallo') {
+                          <span class="chip chip--rojo">Error de envío</span>
+                        }
+                        @default {
+                          <span class="chip chip--gris">Firmada (sin envío)</span>
+                        }
+                      }
+                    </div>
+                  </div>
+
+                  <div class="info-grid">
+                    <div class="info-item">
+                      <small>FECHA DE LA VISITA</small>
+                      <strong>{{ c.fechaVisita | date:'dd/MM/yyyy' }}{{ c.horaInicio ? ' · ' + c.horaInicio : '' }}</strong>
+                    </div>
+                    <div class="info-item">
+                      <small>TÉCNICOS</small>
+                      <strong>{{ c.tecnicos || '—' }}</strong>
+                    </div>
+                    <div class="info-item">
+                      <small>EQUIPOS INTERVENIDOS</small>
+                      <strong>{{ c.nEquipos }}</strong>
+                    </div>
+                    <div class="info-item">
+                      <small>FIRMANTE</small>
+                      <strong>{{ c.firmante ?? '—' }}</strong>
+                    </div>
+                    <div class="info-item">
+                      <small>FIRMADO EN</small>
+                      <strong>{{ c.firmadoEn ? (c.firmadoEn | date:'dd/MM/yyyy HH:mm') : '—' }}</strong>
+                    </div>
+                    <div class="info-item">
+                      <small>MODO DE REGISTRO</small>
+                      <strong>
+                        @if (c.modo === 'dispositivo') {
+                          <span class="chip chip--azul">Firma en dispositivo</span>
+                        } @else {
+                          <span class="chip chip--gris">Formato físico</span>
+                        }
+                      </strong>
+                    </div>
+                  </div>
+
+                  @if (c.envioDestino || c.envioEn) {
+                    <div class="conf-card__envio">
+                      <span class="material-symbols-outlined">mail</span>
+                      <small>
+                        @if (c.envioDestino) { Enviada a <strong>{{ c.envioDestino }}</strong> }
+                        @if (c.envioEn) { · {{ c.envioEn | date:'dd/MM/yyyy HH:mm' }} }
+                      </small>
+                    </div>
+                  }
+
+                  <div class="conf-card__acciones">
+                    @if (c.tieneFirma) {
+                      <app-button variant="secondary" icono="draw" tamano="sm" (clic)="verFirmaConformidad(c)">
+                        Ver firma
+                      </app-button>
+                    }
+                    @if (c.tieneFoto) {
+                      <app-button variant="secondary" icono="image" tamano="sm"
+                                  [cargando]="cargandoArchivoConformidad()"
+                                  (clic)="verFotoConformidad(c)">
+                        Ver foto
+                      </app-button>
+                    }
+                    @if (c.tienePdf) {
+                      <app-button variant="primary" icono="picture_as_pdf" tamano="sm"
+                                  [cargando]="cargandoArchivoConformidad()"
+                                  (clic)="verPdfConformidad(c)">
+                        Ver PDF
+                      </app-button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
           }
         </div>
 
@@ -1726,6 +1819,55 @@
                   [disabled]="cargandoContextoComenzar()">
         Comenzar
       </app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- 16-dic — Visor de conformidad: firma (canvas), foto (img) o PDF (iframe). -->
+@if (visorConformidad(); as v) {
+  <app-modal
+    [titulo]="v.tipo === 'firma' ? 'Firma del cliente' : v.tipo === 'foto' ? 'Foto del formato físico' : 'Constancia de conformidad (PDF)'"
+    ancho="xl"
+    [subtitulo]="v.conf.nVisita != null ? ('Visita #' + v.conf.nVisita + (v.conf.codigoProgramacion ? ' · ' + v.conf.codigoProgramacion : '')) : null"
+    icono="verified"
+    iconoColor="azul"
+    (cerrar)="cerrarVisorConformidad()">
+    <div class="conf-visor">
+      @switch (v.tipo) {
+        @case ('firma') {
+          <div class="conf-visor__firma">
+            @if (trazosParsed(v.conf); as trazos) {
+              <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet" class="conf-visor__svg">
+                @for (linea of trazos; track $index) {
+                  <polyline
+                    [attr.points]="trazosAPolyline(linea)"
+                    fill="none"
+                    stroke="#0F172A"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round" />
+                }
+              </svg>
+              <small class="conf-visor__meta">
+                Firma registrada por <strong>{{ v.conf.firmante ?? '—' }}</strong>
+                @if (v.conf.firmadoEn) { · {{ v.conf.firmadoEn | date:'dd/MM/yyyy HH:mm' }} }
+              </small>
+            } @else {
+              <p class="vacio-bloque">No hay trazos de firma guardados para esta conformidad.</p>
+            }
+          </div>
+        }
+        @case ('foto') {
+          @if (v.url) {
+            <img [src]="v.url" alt="Foto del formato físico" class="conf-visor__img" />
+          }
+        }
+        @case ('pdf') {
+          @if (v.url) {
+            <iframe [src]="v.url" class="conf-visor__pdf" title="Constancia PDF"></iframe>
+          }
+        }
+      }
     </div>
   </app-modal>
 }

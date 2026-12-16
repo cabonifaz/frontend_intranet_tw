@@ -6,7 +6,7 @@ import { MaestrosService } from '../../../../core/services/maestros.service';
 import { UbigeoService, UbigeoItem } from '../../../../core/services/ubigeo.service';
 import { BorradorService, BorradorInfo } from '../../../../core/services/borrador.service';
 import { ToastService } from '../../../../core/services/toast.service';
-import { CatalogoItem, GuardarSedeRequest, SedeListaItem } from '../../../../core/models/maestros.model';
+import { GuardarSedeRequest, SedeListaItem } from '../../../../core/models/maestros.model';
 import { ModalComponent }  from '../../../../shared/ui/modal/modal.component';
 import { ModalBorradorComponent } from '../../../../shared/ui/modal-borrador/modal-borrador.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
@@ -36,7 +36,6 @@ export class ModalSedeComponent implements OnInit, OnDestroy {
 
   readonly guardando       = signal(false);
   readonly error           = signal('');
-  readonly tiposInstalacion = signal<CatalogoItem[]>([]);
 
   // Ubicación en el mapa (opcional). Si vienen vacías al guardar se envía como "sin cambios"
   // (o quitarUbicacion=true cuando el user hizo click en Quitar en modo editar).
@@ -64,7 +63,6 @@ export class ModalSedeComponent implements OnInit, OnDestroy {
 
   formulario: FormGroup = this.fb.group({
     nombre:          ['', Validators.required],
-    tipoInstalacion: [''],
     region:          ['', Validators.required],
     provincia:       ['', Validators.required],
     distrito:        ['', Validators.required],
@@ -73,13 +71,8 @@ export class ModalSedeComponent implements OnInit, OnDestroy {
   });
 
   async ngOnInit(): Promise<void> {
-    // Tipos de instalación sigue siendo catálogo tabla_maestra.
     // Departamentos los trae del ubigeo INEI (reemplaza REGION_PERU que se usaba antes).
-    const [tipos, deps] = await Promise.all([
-      this.maestrosSvc.obtenerCatalogo('TIPO_INSTALACION'),
-      this.ubigeoSvc.obtenerDepartamentos(),
-    ]);
-    this.tiposInstalacion.set(tipos);
+    const deps = await this.ubigeoSvc.obtenerDepartamentos();
     this.departamentos.set(deps);
 
     // Cascada reactiva: al cambiar departamento, cargar sus provincias y resetear
@@ -134,7 +127,6 @@ export class ModalSedeComponent implements OnInit, OnDestroy {
       }
       this.formulario.patchValue({
         nombre:          sede.nombre,
-        tipoInstalacion: sede.tipoInstalacion ?? '',
         region:          depCanonico ?? sede.region ?? '',
         provincia:       this.matchearCanonico(provsSede, sede.provincia) ?? sede.provincia ?? '',
         distrito:        this.matchearCanonico(distsSede, sede.distrito)   ?? sede.distrito   ?? '',
@@ -265,7 +257,7 @@ export class ModalSedeComponent implements OnInit, OnDestroy {
       idSede:          this.sedeEditar()?.idSede ?? 0,
       idCliente:       this.idCliente(),
       nombre:          v.nombre,
-      tipoInstalacion: v.tipoInstalacion || null,
+      tipoInstalacion: null,
       region:          v.region          || null,
       provincia:       v.provincia       || null,
       distrito:        v.distrito        || null,

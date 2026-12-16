@@ -89,6 +89,7 @@ export class ModalDetallePropuestaComponent {
   readonly tab      = signal<Tab>('resumen');
   /** Última solicitud de corrección pendiente (null si no hay o ya está atendida). */
   readonly correccion = signal<CorreccionPropuesta | null>(null);
+  /** #4483 — órdenes OS/OM que la propuesta aceptada puede/debe generar. */
 
   /**
    * Tabs del detalle = las 9 secciones del wizard + Versiones + Corrección (si aplica).
@@ -261,7 +262,6 @@ export class ModalDetallePropuestaComponent {
         this.vbSvc.obtenerCorreccion(id).catch(() => null),
       ]);
       this.datos.set(detalle);
-      // Solo mostramos el banner si la corrección sigue pendiente (no atendida).
       this.correccion.set(corr && corr.estado === 'pendiente' ? corr : null);
     } catch (e: unknown) {
       this.error.set(e instanceof Error ? e.message : 'Error al cargar la propuesta.');

@@ -1,0 +1,29 @@
+<app-modal
+  titulo="Registrar respuesta del cliente"
+  subtitulo="OS {{ numeroOs() }}"
+  icono="forum"
+  tamano="sm"
+  (cerrar)="cerrar()">
+
+  <div class="elegir">
+    <p class="elegir__intro">¿Qué respuesta envió el cliente sobre el envío?</p>
+
+    <div class="elegir__opciones">
+      <button type="button" class="opcion opcion--aceptacion" (click)="elegir('aceptacion')">
+        <span class="opcion__icono material-symbols-outlined">check_circle</span>
+        <div class="opcion__texto">
+          <strong>Aceptación</strong>
+          <small>El cliente aprobó el envío. La OS queda lista para programar.</small>
+        </div>
+      </button>
+
+      <button type="button" class="opcion opcion--observacion" (click)="elegir('observacion')">
+        <span class="opcion__icono material-symbols-outlined">feedback</span>
+        <div class="opcion__texto">
+          <strong>Observación</strong>
+          <small>El cliente observó uno o más documentos. La OS vuelve a pendiente SSOMA.</small>
+        </div>
+      </button>
+    </div>
+  </div>
+</app-modal>

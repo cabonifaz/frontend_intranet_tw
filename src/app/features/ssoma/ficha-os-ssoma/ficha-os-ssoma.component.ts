@@ -23,8 +23,9 @@ import { ModalSolicitudContabilidadComponent } from './modales/modal-solicitud-c
 import { ModalTimelineSsomaComponent } from './modales/modal-timeline-ssoma/modal-timeline-ssoma.component';
 import { ModalEnviarClienteComponent } from './modales/modal-enviar-cliente/modal-enviar-cliente.component';
 import { ModalRespuestaClienteComponent } from './modales/modal-respuesta-cliente/modal-respuesta-cliente.component';
-import { ModalCancelarEnvioComponent } from './modales/modal-cancelar-envio/modal-cancelar-envio.component';
+import { ModalElegirRespuestaComponent } from './modales/modal-elegir-respuesta/modal-elegir-respuesta.component';
 import { ModalDocProyectoComponent } from './modales/modal-doc-proyecto/modal-doc-proyecto.component';
+import { ModalDevolverOperacionesComponent } from './modales/modal-devolver-operaciones/modal-devolver-operaciones.component';
 import { ModalComponent } from '../../../shared/ui/modal/modal.component';
 import { CampoComponent } from '../../../shared/ui/campo/campo.component';
 
@@ -51,8 +52,9 @@ import { CampoComponent } from '../../../shared/ui/campo/campo.component';
     ModalTimelineSsomaComponent,
     ModalEnviarClienteComponent,
     ModalRespuestaClienteComponent,
-    ModalCancelarEnvioComponent,
+    ModalElegirRespuestaComponent,
     ModalDocProyectoComponent,
+    ModalDevolverOperacionesComponent,
   ],
   templateUrl: './ficha-os-ssoma.component.html',
   styleUrl: './ficha-os-ssoma.component.scss',
@@ -101,6 +103,16 @@ export class FichaOsSsomaComponent implements OnInit {
     this.ficha()?.requisitos.filter(r => r.tipo === 'proyecto') ?? [],
   );
 
+  // #4488 (16-dic) — El modal enviar-cliente ahora envía los 3 bloques
+  // (Empresa TW + Proyecto + Personal) que la matriz exige para la celda.
+  readonly requisitosPersonal = computed(() =>
+    this.ficha()?.requisitos.filter(r => r.tipo === 'personal') ?? [],
+  );
+
+  readonly requisitosEmpresa = computed(() =>
+    this.ficha()?.requisitos.filter(r => r.tipo === 'empresa') ?? [],
+  );
+
   readonly tecnicosParaSolicitud = computed(() =>
     (this.ficha()?.tecnicosHabilitados ?? []).map(t => ({ idTecnico: t.idTecnico, nombre: t.nombre })),
   );
@@ -111,10 +123,11 @@ export class FichaOsSsomaComponent implements OnInit {
   readonly modalTimeline        = signal(false);
   readonly modalEnviar          = signal(false);
   readonly modalRespuesta       = signal<'aceptacion' | 'observacion' | null>(null);
-  readonly modalCancelar        = signal(false);
+  readonly modalElegirRespuesta = signal(false);
   readonly modalDocProyecto     = signal<RequisitoFichaSsoma | null>(null);
   readonly modalAsignarUsuario  = signal(false);
   readonly modalAsignarTipoSrv  = signal(false);
+  readonly modalDevolver        = signal(false);   // #14-dic
 
   // Combos asignar
   readonly usuariosSsoma   = signal<UsuarioListaItem[]>([]);
@@ -122,6 +135,7 @@ export class FichaOsSsomaComponent implements OnInit {
   readonly idUsuarioSel    = signal<number | null>(null);
   readonly idTipoSrvSel    = signal<number | null>(null);
   readonly guardandoAccion = signal(false);
+  readonly regenerandoEnlace = signal(false);   // #4488
 
   // Flags según estado SSOMA
   readonly puedeExcepcion = computed(() => this.ficha()?.cabecera.estadoSsoma === 'pendiente_ssoma');
@@ -131,6 +145,11 @@ export class FichaOsSsomaComponent implements OnInit {
   });
   readonly puedeCancelar  = computed(() => this.ficha()?.cabecera.estadoSsoma === 'enviada_cliente');
   readonly puedeResponder = computed(() => this.ficha()?.cabecera.estadoSsoma === 'enviada_cliente');
+
+  // #14-dic — Técnicos tentativos y acción Devolver a Operaciones.
+  readonly tecnicosTentativos = computed(() => this.ficha()?.tecnicosTentativos ?? []);
+  readonly tieneTentativoIncumplido = computed(() => this.tecnicosTentativos().some(t => !t.cumple));
+  readonly puedeDevolver = computed(() => this.ficha()?.cabecera.estadoSsoma === 'pendiente_ssoma' && this.tecnicosTentativos().length > 0);
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
@@ -250,18 +269,42 @@ export class FichaOsSsomaComponent implements OnInit {
     await this.cargar();
   }
 
-  abrirRespuesta(tipo: 'aceptacion' | 'observacion'): void { this.modalRespuesta.set(tipo); }
+  abrirElegirRespuesta(): void { this.modalElegirRespuesta.set(true); }
+  cerrarElegirRespuesta(): void { this.modalElegirRespuesta.set(false); }
+  onTipoRespuestaElegido(tipo: 'aceptacion' | 'observacion'): void {
+    this.modalElegirRespuesta.set(false);
+    this.modalRespuesta.set(tipo);
+  }
+
   cerrarRespuesta(): void { this.modalRespuesta.set(null); }
   async onRespuestaRegistrada(): Promise<void> {
     this.modalRespuesta.set(null);
     await this.cargar();
   }
 
-  abrirCancelar(): void { this.modalCancelar.set(true); }
-  cerrarCancelar(): void { this.modalCancelar.set(false); }
-  async onCancelado(): Promise<void> {
-    this.modalCancelar.set(false);
-    await this.cargar();
+  // #4488 — Regenerar link de descarga del envío activo.
+  async regenerarEnlace(idEnvio: number): Promise<void> {
+    if (this.regenerandoEnlace()) return;
+    this.regenerandoEnlace.set(true);
+    try {
+      const r = await this.ssomaSvc.regenerarEnlaceEnvio(Number(this.idOs()), idEnvio);
+      const sufijo = r.correoEnviado ? '' : ` ${r.avisoCorreo ?? '(no se pudo reenviar el correo)'}`;
+      this.toastSvc.exito('Link regenerado.' + (sufijo ? ' ' + sufijo : ''));
+      await this.cargar();
+    } catch (e: unknown) {
+      this.toastSvc.error(e instanceof Error ? e.message : 'No se pudo regenerar el enlace.');
+    } finally {
+      this.regenerandoEnlace.set(false);
+    }
+  }
+
+  // #14-dic — Devolver a Operaciones
+  abrirDevolver(): void { this.modalDevolver.set(true); }
+  cerrarDevolver(): void { this.modalDevolver.set(false); }
+  async onDevuelto(): Promise<void> {
+    this.modalDevolver.set(false);
+    // Tras devolver, la OS deja de verse en SSOMA (vuelve a Programación).
+    this.router.navigate(['/ssoma/bandeja']);
   }
 
   // ─── Ver archivo (doc de proyecto, blob + JWT) ───

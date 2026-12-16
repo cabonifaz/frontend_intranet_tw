@@ -1,24 +1,25 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { SsomaService } from '../../../../../core/services/ssoma.service';
+import { ProgramacionOperativaService } from '../../../../../core/services/programacion-operativa.service';
 import { ToastService } from '../../../../../core/services/toast.service';
 import { ModalComponent } from '../../../../../shared/ui/modal/modal.component';
 import { ButtonComponent } from '../../../../../shared/ui/button/button.component';
 import { CampoComponent } from '../../../../../shared/ui/campo/campo.component';
 
 /**
- * HU-73 — Cancelar envío al cliente.
+ * #14-dic — Devolver una OS a Operaciones.
  *
- * La OS vuelve al estado que tenía antes del envío (habilitada SSOMA o con excepción).
+ * SSOMA devuelve la pre-asignación cuando algún técnico tentativo no cumple.
+ * La OS vuelve al tab Pendientes de Programación con sub_estado `observada_programacion`.
  */
 @Component({
-  selector: 'app-modal-cancelar-envio',
+  selector: 'app-modal-devolver-operaciones',
   imports: [FormsModule, ModalComponent, ButtonComponent, CampoComponent],
   template: `
     <app-modal
-      titulo="Cancelar envío al cliente"
+      titulo="Devolver a Operaciones"
       ancho="sm"
-      icono="unpublished"
+      icono="undo"
       iconoColor="rojo"
       [subtitulo]="numeroOs()"
       (cerrar)="cerrar()"
@@ -31,13 +32,14 @@ import { CampoComponent } from '../../../../../shared/ui/campo/campo.component';
       }
 
       <p class="modal-desc">
-        La OS volverá al estado que tenía antes del envío. Esta acción queda registrada en el timeline.
+        La OS volverá al tab <strong>Pendientes</strong> de Programación Operativa con el sub-estado
+        <strong>“Observada por SSOMA”</strong>. El Asistente podrá ajustar los técnicos o la fecha y volver a pre-asignar.
       </p>
 
-      <app-campo label="Motivo *" [hint]="'Mínimo 5 caracteres (' + motivo().length + ').'">
+      <app-campo label="Motivo *" [hint]="'Entre 10 y 500 caracteres (' + motivo().length + '). Explícale al Asistente qué cambiar.'">
         <textarea
-          rows="3"
-          placeholder="Ej. el cliente pidió recibirlo por otro canal, error en el destinatario, etc."
+          rows="4"
+          placeholder="Ej. El técnico principal tiene SCTR vencido; cambiarlo por otro con póliza vigente."
           [value]="motivo()"
           (input)="motivo.set($any($event.target).value)"
           maxlength="500"
@@ -46,15 +48,15 @@ import { CampoComponent } from '../../../../../shared/ui/campo/campo.component';
 
       <div modalFooter class="modal-footer">
         <div class="modal-footer__acciones" style="margin-left:auto">
-          <app-button variant="ghost" (clic)="cerrar()">Volver</app-button>
+          <app-button variant="ghost" (clic)="cerrar()">Cancelar</app-button>
           <app-button
             variant="danger"
-            icono="unpublished"
-            [disabled]="!puedeCancelar()"
+            icono="undo"
+            [disabled]="!puedeDevolver()"
             [cargando]="guardando()"
-            (clic)="cancelar()"
+            (clic)="devolver()"
           >
-            {{ guardando() ? 'Cancelando…' : 'Cancelar envío' }}
+            {{ guardando() ? 'Devolviendo…' : 'Devolver a Operaciones' }}
           </app-button>
         </div>
       </div>
@@ -70,34 +72,38 @@ import { CampoComponent } from '../../../../../shared/ui/campo/campo.component';
     .modal-footer__acciones { display: flex; gap: 10px; }
   `],
 })
-export class ModalCancelarEnvioComponent {
-  private readonly ssomaSvc = inject(SsomaService);
+export class ModalDevolverOperacionesComponent {
+  private readonly progSvc  = inject(ProgramacionOperativaService);
   private readonly toastSvc = inject(ToastService);
 
   readonly idOs     = input.required<number>();
   readonly numeroOs = input.required<string>();
 
-  readonly cancelado = output<void>();
-  readonly cerrado   = output<void>();
+  readonly devuelto = output<void>();
+  readonly cerrado  = output<void>();
 
   readonly motivo    = signal<string>('');
   readonly guardando = signal(false);
   readonly error     = signal('');
 
-  readonly puedeCancelar = computed(() => this.motivo().trim().length >= 5);
+  // Contrato del back: motivo entre 10 y 500 caracteres (programacion-operativa.model.ts).
+  readonly puedeDevolver = computed(() => {
+    const n = this.motivo().trim().length;
+    return n >= 10 && n <= 500;
+  });
 
   cerrar(): void { this.cerrado.emit(); }
 
-  async cancelar(): Promise<void> {
-    if (!this.puedeCancelar() || this.guardando()) return;
+  async devolver(): Promise<void> {
+    if (!this.puedeDevolver() || this.guardando()) return;
     this.guardando.set(true);
     this.error.set('');
     try {
-      await this.ssomaSvc.cancelarEnvioCliente(this.idOs(), { motivo: this.motivo().trim() });
-      this.toastSvc.exito('Envío cancelado. La OS vuelve al estado anterior.');
-      this.cancelado.emit();
+      await this.progSvc.devolverAOperaciones(this.idOs(), { motivo: this.motivo().trim() });
+      this.toastSvc.exito('OS devuelta a Operaciones.');
+      this.devuelto.emit();
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : 'Error al cancelar el envío.');
+      this.error.set(e instanceof Error ? e.message : 'Error al devolver la OS a Operaciones.');
     } finally {
       this.guardando.set(false);
     }

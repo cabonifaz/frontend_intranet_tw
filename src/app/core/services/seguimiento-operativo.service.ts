@@ -189,6 +189,47 @@ export class SeguimientoOperativoService {
     }
   }
 
+  /**
+   * 16-dic — Conformidades del cliente por visita (programación) para una OS.
+   * GET /api/operaciones/servicios/{idOs}/conformidades
+   *
+   * Devuelve una entrada por cada conformidad firmada, de la visita más antigua a
+   * la más reciente. Lista vacía = aún nadie firmó ninguna visita.
+   */
+  async obtenerConformidadesVisita(idOs: number): Promise<import('../models/seguimiento-operativo.model').ConformidadVisita[]> {
+    if (!Number.isInteger(idOs) || idOs <= 0) throw new Error('El servicio indicado no es válido.');
+    try {
+      const datos = await firstValueFrom(
+        this.http.get<RespuestaSeguimientoApi<import('../models/seguimiento-operativo.model').ConformidadVisita[]>>(
+          `${environment.apiUrl}/api/operaciones/servicios/${idOs}/conformidades`,
+        ),
+      );
+      if (datos.idTipoMensaje !== 2) throw new Error(datos.mensaje);
+      return datos.datos ?? [];
+    } catch (e) {
+      throw this.comoError(e, 'No se pudieron cargar las conformidades del cliente.');
+    }
+  }
+
+  /**
+   * 16-dic — Descarga el archivo (PDF o foto del formato físico) de una conformidad.
+   * GET /api/operaciones/servicios/{idOs}/conformidades/{idConstancia}/archivo?tipo=pdf|foto
+   */
+  async obtenerArchivoConformidad(idOs: number, idConstancia: number, tipo: 'pdf' | 'foto'): Promise<Blob> {
+    if (!Number.isInteger(idOs) || idOs <= 0)       throw new Error('El servicio indicado no es válido.');
+    if (!Number.isInteger(idConstancia) || idConstancia <= 0) throw new Error('La conformidad indicada no es válida.');
+    try {
+      return await firstValueFrom(
+        this.http.get(
+          `${environment.apiUrl}/api/operaciones/servicios/${idOs}/conformidades/${idConstancia}/archivo`,
+          { params: new HttpParams().set('tipo', tipo), responseType: 'blob' },
+        ),
+      );
+    } catch (e) {
+      throw this.comoError(e, 'No se pudo descargar el archivo de la conformidad.');
+    }
+  }
+
   /** GET …/servicios/{idOs}/cierre/auditoria — historial completo post-servicio (solo cuando esFinalizado). */
   async obtenerAuditoriaCierre(idOs: number): Promise<unknown> {
     try {

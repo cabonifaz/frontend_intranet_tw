@@ -33,8 +33,8 @@
         subtitulo="Información fiscal y comercial registrada en SUNAT"
       >
         <div class="ficha-seccion__cuerpo">
-          <!-- Fila 1: Tipo Doc + RUC + Segmento/Industria + Categoría -->
-          <div class="campo-cuarteto">
+          <!-- Fila 1: Tipo Doc + RUC + Categoría (Segmento/Industria eliminado por decisión cliente 2026-12-14) -->
+          <div class="campo-trio">
             <div class="campo">
               <label class="campo__label">Tipo de Documento *</label>
               <select class="campo__select campo__select--readonly" formControlName="tipoDocumento">
@@ -93,18 +93,6 @@
                 } @else if (formulario.get('ruc')?.hasError('rucInvalido')) {
                   <span class="campo__error">El RUC no es válido según SUNAT.</span>
                 }
-              }
-            </div>
-            <div class="campo">
-              <label class="campo__label">Segmento / Industria *</label>
-              <select class="campo__select" formControlName="tipoCliente">
-                <option value="">Seleccionar...</option>
-                @for (t of tiposCliente(); track t.id) {
-                  <option [value]="t.nombre">{{ t.nombre }}</option>
-                }
-              </select>
-              @if (formulario.get('tipoCliente')?.invalid && formulario.get('tipoCliente')?.touched) {
-                <span class="campo__error">Seleccione el segmento / industria.</span>
               }
             </div>
             <div class="campo">
@@ -302,7 +290,6 @@
                 <thead>
                   <tr>
                     <th>Sede / Operación</th>
-                    <th>Tipo</th>
                     <th>Ubicación</th>
                     <th>Dirección</th>
                     <th class="sedes-tabla__th--acciones">Acciones</th>
@@ -314,11 +301,6 @@
                       <td>
                         <div class="sede-nombre">{{ s.nombre }}</div>
                         @if (s.referencia) { <div class="sede-detalle">{{ s.referencia }}</div> }
-                      </td>
-                      <td>
-                        @if (s.tipoInstalacion) {
-                          <span class="badge-tipo-sede">{{ s.tipoInstalacion }}</span>
-                        } @else { <span class="sede-detalle">—</span> }
                       </td>
                       <td>
                         <div class="sede-nombre">{{ s.region }}</div>
@@ -350,7 +332,6 @@
               <thead>
                 <tr>
                   <th>Sede / Operación</th>
-                  <th>Tipo</th>
                   <th>Ubicación</th>
                   <th>Dirección</th>
                   <th>Estado</th>
@@ -364,13 +345,6 @@
                       <div class="sede-nombre">{{ s.nombre }}</div>
                       @if (s.referencia) {
                         <div class="sede-detalle">{{ s.referencia }}</div>
-                      }
-                    </td>
-                    <td>
-                      @if (s.tipoInstalacion) {
-                        <span class="badge-tipo-sede">{{ s.tipoInstalacion }}</span>
-                      } @else {
-                        <span class="sede-detalle">—</span>
                       }
                     </td>
                     <td>

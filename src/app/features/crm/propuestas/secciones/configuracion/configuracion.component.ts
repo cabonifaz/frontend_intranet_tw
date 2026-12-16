@@ -134,16 +134,19 @@ export class ConfiguracionComponent implements OnInit {
       }
 
       // (a) Fallback: borrador viejo sin referencia precargada. Pedimos los datos del RQ al back
-      // (observación 12).
+      // (observación 12). #14-dic: también resincroniza cuando falta `idAreaRq` aunque la
+      // referencia ya esté poblada — borradores viejos no lo tenían y el filtro de conceptos
+      // por área lo necesita.
       if (this.yaSincronizoRq)       return;
       if (d.idRequerimiento == null) return;
-      if (d.referencia)              return;
+      if (d.referencia && d.idAreaRq != null) return;
       this.yaSincronizoRq = true;
       this.propuestasSvc.obtenerDatosNueva(d.idRequerimiento).then(datos => {
         const actual = this.draftSvc.draft();
         this.draftSvc.actualizar({
           referencia:             actual.referencia || (datos.descripcion ?? ''),
           esAcreditacionRq:       actual.esAcreditacionRq || !!datos.esAcreditacion,
+          idAreaRq:               actual.idAreaRq ?? (datos.idArea ?? null),
           condicionPagoClienteRq: actual.condicionPagoClienteRq ?? (datos.condicionPagoCliente ?? null),
           condicionPagoCodigoRq:  actual.condicionPagoCodigoRq  ?? (datos.condicionPagoCodigo  ?? null),
         });

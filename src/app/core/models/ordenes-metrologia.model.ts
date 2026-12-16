@@ -163,6 +163,16 @@ export interface PropuestaDisponibleOs {
 // HU-40 — Ficha Nueva/Editar OM
 // ═════════════════════════════════════════════════════════════════════════════
 
+/**
+ * #14-dic (OM por local): un local/sede con los equipos de la propuesta origen
+ * que están en él. Solo se usa en modo "nueva".
+ */
+export interface LocalDisponibleOs {
+  idSede:      number;
+  nombreSede:  string;
+  equipos:     EquipoDetalleOs[];
+}
+
 /** Contacto registrado del cliente (para el dropdown de la sección 1). */
 export interface ContactoClienteOs {
   idContacto:    number;
@@ -209,6 +219,13 @@ export interface PreparacionNuevaOs {
   // Precarga desde la propuesta (opcional — en HU-43 se podrán agregar/quitar)
   conceptosSugeridos:    ConceptoDetalleOs[];
   equiposSugeridos:      EquipoDetalleOs[];
+
+  /**
+   * #14-dic (OM por local): si la propuesta cubre 2+ locales, se obliga al
+   * Comercial a elegir uno antes de emitir la OM. Si viene con 1 solo local
+   * o viene vacío, el front usa `equiposSugeridos` como antes.
+   */
+  localesDisponibles?:   LocalDisponibleOs[];
 
   /** Regla A: OM activas que ya tiene esta propuesta (0 = primera OM). */
   osActivas?:            number;
@@ -356,6 +373,9 @@ export interface EquipoCatalogoClienteOs {
   codigoTw:           string;
   alcance:            string | null;
   ubicacion:          string | null;
+  /** #14-dic (OM por local): id/nombre de la sede donde está físicamente el equipo. */
+  idSede:             number | null;
+  nombreSede:         string | null;
   /** 'disponible' | 'en_otra_os_activa' */
   estado:             'disponible' | 'en_otra_os_activa';
   numeroOsActiva?:    string | null;  // si está en otra OM activa
@@ -497,6 +517,9 @@ export interface EquipoDetalleOs {
   codigoTw:          string;
   alcance:           string | null;
   ubicacion:         string | null;
+  /** #14-dic (OM por local): id de la sede del equipo. */
+  idSede:            number | null;
+  nombreSede:        string | null;
   /** Códigos de los conceptos que aplican a este equipo. Si vacío → "General". */
   conceptosAplicados: string[];
   /** Precargado desde la propuesta origen (no agregado manualmente). */

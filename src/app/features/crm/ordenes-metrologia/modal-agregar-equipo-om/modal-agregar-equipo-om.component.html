@@ -62,6 +62,26 @@
       </small>
     </div>
 
+    <!-- #14-dic: aviso de filtro por local + cupo restante -->
+    @if (etiquetaLocal() || cupoRestante() != null) {
+      <div class="mae-nota mae-nota--local">
+        <span class="material-symbols-outlined">location_on</span>
+        <small>
+          @if (etiquetaLocal()) {
+            Solo se muestran equipos del local <strong>{{ etiquetaLocal() }}</strong>.
+          }
+          @if (cupoRestante() != null) {
+            @if (cupoRestante()! > 0) {
+              Podés agregar hasta <strong>{{ cupoRestante() }}</strong>
+              equipo{{ cupoRestante() === 1 ? '' : 's' }} más a esta OM.
+            } @else {
+              <strong>La OM ya alcanzó el tope de equipos cotizados en la propuesta.</strong>
+            }
+          }
+        </small>
+      </div>
+    }
+
     <!-- Tabla -->
     @if (equiposFiltrados().length === 0) {
       <div class="mae-vacio">

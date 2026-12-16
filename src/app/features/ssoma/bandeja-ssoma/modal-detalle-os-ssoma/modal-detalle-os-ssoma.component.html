@@ -76,25 +76,86 @@
       <div class="mds-main">
         @switch (tabActivo()) {
           @case ('resumen') {
-            @if (totalFaltantes() > 0) {
-              <div class="mds-alerta mds-alerta--rojo">
-                <span class="material-symbols-outlined">warning</span>
-                <div>
-                  <strong>No se puede habilitar esta OS todavía</strong>
-                  <p>
-                    Faltan {{ totalFaltantes() }} requisito{{ totalFaltantes() === 1 ? '' : 's' }}.
-                    Abrí la Ficha SSOMA para resolverlos o autorizar excepción.
-                  </p>
+            <!--
+              #16-dic — Aviso según el estado SSOMA real (antes solo miraba `totalFaltantes`
+              y decía "No se puede habilitar" incluso en OS ya habilitadas con excepción).
+            -->
+            @switch (cabecera()?.estadoSsoma) {
+              @case ('pendiente_ssoma') {
+                @if (totalFaltantes() > 0) {
+                  <div class="mds-alerta mds-alerta--rojo">
+                    <span class="material-symbols-outlined">warning</span>
+                    <div>
+                      <strong>No se puede habilitar esta OS todavía</strong>
+                      <p>
+                        Faltan {{ totalFaltantes() }} requisito{{ totalFaltantes() === 1 ? '' : 's' }}.
+                        Abrí la Ficha SSOMA para resolverlos o autorizar excepción.
+                      </p>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="mds-alerta mds-alerta--verde">
+                    <span class="material-symbols-outlined">check_circle</span>
+                    <div>
+                      <strong>Todos los requisitos cumplen</strong>
+                      <p>Esta OS puede habilitarse. Abrí la Ficha SSOMA para completar.</p>
+                    </div>
+                  </div>
+                }
+              }
+              @case ('habilitada_ssoma') {
+                <div class="mds-alerta mds-alerta--verde">
+                  <span class="material-symbols-outlined">check_circle</span>
+                  <div>
+                    <strong>Habilitada</strong>
+                    <p>Todos los requisitos cumplen. Esta OS puede enviarse al cliente.</p>
+                  </div>
                 </div>
-              </div>
-            } @else {
-              <div class="mds-alerta mds-alerta--verde">
-                <span class="material-symbols-outlined">check_circle</span>
-                <div>
-                  <strong>Todos los requisitos cumplen</strong>
-                  <p>Esta OS puede enviarse al cliente o pasar a programación según el estado.</p>
+              }
+              @case ('habilitada_con_excepcion') {
+                <div class="mds-alerta mds-alerta--ambar">
+                  <span class="material-symbols-outlined">gavel</span>
+                  <div>
+                    <strong>Habilitada con excepción autorizada</strong>
+                    <p>
+                      @if (totalFaltantes() > 0) {
+                        Quedan {{ totalFaltantes() }} requisito{{ totalFaltantes() === 1 ? '' : 's' }} sin cumplir, pero la excepción autoriza avanzar. Esta OS puede enviarse al cliente.
+                      } @else {
+                        La excepción autoriza avanzar. Esta OS puede enviarse al cliente.
+                      }
+                    </p>
+                  </div>
                 </div>
-              </div>
+              }
+              @case ('enviada_cliente') {
+                <div class="mds-alerta mds-alerta--azul">
+                  <span class="material-symbols-outlined">mark_email_unread</span>
+                  <div>
+                    <strong>Enviada al cliente</strong>
+                    <p>Esperando respuesta del cliente (aceptación / observación).</p>
+                  </div>
+                </div>
+              }
+              @case ('aceptada_cliente') {
+                <div class="mds-alerta mds-alerta--verde">
+                  <span class="material-symbols-outlined">verified</span>
+                  <div>
+                    <strong>Aceptada por el cliente</strong>
+                    <p>La OS quedó liberada para su ejecución en campo.</p>
+                  </div>
+                </div>
+              }
+              @default {
+                @if (totalFaltantes() > 0) {
+                  <div class="mds-alerta mds-alerta--rojo">
+                    <span class="material-symbols-outlined">warning</span>
+                    <div>
+                      <strong>Faltan requisitos</strong>
+                      <p>Faltan {{ totalFaltantes() }} requisito{{ totalFaltantes() === 1 ? '' : 's' }}. Abrí la Ficha SSOMA.</p>
+                    </div>
+                  </div>
+                }
+              }
             }
 
             <section class="mds-card">
@@ -430,13 +491,23 @@
   <div modalFooter class="mds-footer">
     <div class="mds-footer__nota">
       <span class="material-symbols-outlined">lock</span>
-      Vista de solo lectura — para subir docs, habilitar o autorizar excepción, abrí la ficha.
+      Vista rápida — para subir docs o autorizar excepción, abrí la ficha.
     </div>
     <div class="mds-footer__acciones">
       @if (cabecera()) {
-        <app-button variant="primary" icono="arrow_forward" (clic)="gestionarEnFicha()">
-          Gestionar en Ficha SSOMA
+        <app-button variant="secondary" icono="arrow_forward" (clic)="gestionarEnFicha()">
+          Gestionar
         </app-button>
+
+        @if (puedeEnviarCliente()) {
+          <app-button variant="primary" icono="send" (clic)="solicitarEnvio()">
+            Enviar al cliente
+          </app-button>
+        } @else if (puedeRegistrarRespuesta()) {
+          <app-button variant="primary" icono="forum" (clic)="solicitarRegistrarRespuesta()">
+            Registrar respuesta del cliente
+          </app-button>
+        }
       }
     </div>
   </div>

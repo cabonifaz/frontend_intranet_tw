@@ -8,7 +8,7 @@ import {
   COLOR_DEMORA_EN_RUTA, COLOR_DEMORA_INGRESO, etiquetaEstadoCampo, formatearDistancia, formatearDuracionMin,
 } from '../../../../core/services/seguimiento-operativo-mapper';
 import {
-  ConexionGps, DemoraIncidenciaServicio, DetalleServicioSeguimiento, EquipoAvance, EstadoEquipoCierre, EstadoEquipoServicio,
+  ConexionGps, ConformidadVisita, DemoraIncidenciaServicio, DetalleServicioSeguimiento, EquipoAvance, EstadoEquipoCierre, EstadoEquipoServicio,
   EstadoTecnicoCampo, FaseDemora, ModoRegistro, TipoEventoTimeline, TipoHitoGps,
 } from '../../../../core/models/seguimiento-operativo.model';
 import { RegistroInformeIntranetService } from '../../../../core/services/registro-informe-intranet.service';
@@ -88,6 +88,18 @@ export class ModalDetalleServicioComponent implements OnInit, OnDestroy {
   readonly auditoriaCierre = signal<unknown | null>(null);
   readonly cargandoAuditoriaCierre = signal(false);
   readonly mostrandoAuditoria = signal(false);
+
+  /**
+   * 16-dic — Conformidades del cliente por visita. El back entrega una por cada
+   * programación con firma registrada; cuando la app móvil aún no adaptó el
+   * cambio hay como mucho 1 por OS. Lista vacía = nadie firmó todavía.
+   */
+  readonly conformidadesVisita = signal<ConformidadVisita[]>([]);
+  readonly cargandoConformidades = signal(false);
+  /** Modal visor abierto: tipo (firma/foto/pdf), url y la conformidad origen. */
+  readonly visorConformidad = signal<{ tipo: 'firma' | 'foto' | 'pdf'; url: SafeUrl | null; conf: ConformidadVisita } | null>(null);
+  private urlVisorConformidad: string | null = null;
+  readonly cargandoArchivoConformidad = signal(false);
 
 
   /** Sub-tab activo por equipo (drill-down). Key = idEquipo, value = sección. */
@@ -514,6 +526,9 @@ export class ModalDetalleServicioComponent implements OnInit, OnDestroy {
         // Tiempo real: lo que se ve abierto (fotos, ensayos, observaciones…) también se actualiza con cada refresco
         void this.refrescarSeccionesAbiertas();
       }
+      // 16-dic: si el servicio está finalizado, cargar también las conformidades
+      // por visita (pueden ser 0, 1 o N según cuántas visitas firmaron).
+      if (d.cabecera.esFinalizado) void this.cargarConformidades();
     } catch (e: unknown) {
       const mensaje = e instanceof Error && e.message ? e.message : 'No se pudo cargar el detalle.';
       if (!this.detalle()) this.error.set(mensaje);
@@ -711,6 +726,86 @@ export class ModalDetalleServicioComponent implements OnInit, OnDestroy {
   get auditoriaEntradas(): { fecha: string; origen: string; accion: string; usuario: string | null; descripcion: string | null }[] {
     const a = this.auditoriaCierre() as { entradas?: unknown[] } | null;
     return (a?.entradas ?? []) as { fecha: string; origen: string; accion: string; usuario: string | null; descripcion: string | null }[];
+  }
+
+  // ─── 16-dic — Conformidades del cliente por visita ──────────────────────
+
+  /** Cargar la lista de conformidades firmadas (una por programación). */
+  async cargarConformidades(): Promise<void> {
+    if (this.cargandoConformidades()) return;
+    this.cargandoConformidades.set(true);
+    try {
+      this.conformidadesVisita.set(await this.svc.obtenerConformidadesVisita(this.idServicio()));
+    } catch (e: unknown) {
+      this.toast.error(e instanceof Error ? e.message : 'No se pudieron cargar las conformidades.');
+    } finally {
+      this.cargandoConformidades.set(false);
+    }
+  }
+
+  /** Abrir el PDF de una conformidad en el visor embebido. */
+  async verPdfConformidad(c: ConformidadVisita): Promise<void> {
+    await this.abrirArchivoConformidad(c, 'pdf');
+  }
+
+  /** Abrir la foto del formato físico de una conformidad en el visor embebido. */
+  async verFotoConformidad(c: ConformidadVisita): Promise<void> {
+    await this.abrirArchivoConformidad(c, 'foto');
+  }
+
+  /** Abrir el panel con el canvas de los trazos de la firma (no pide al back, usa los puntos). */
+  verFirmaConformidad(c: ConformidadVisita): void {
+    if (!c.trazos) {
+      this.toast.error('Esta conformidad no tiene trazos de firma guardados.');
+      return;
+    }
+    this.cerrarUrlVisorConformidad();
+    this.visorConformidad.set({ tipo: 'firma', url: null, conf: c });
+  }
+
+  cerrarVisorConformidad(): void {
+    this.cerrarUrlVisorConformidad();
+    this.visorConformidad.set(null);
+  }
+
+  private cerrarUrlVisorConformidad(): void {
+    if (this.urlVisorConformidad) {
+      URL.revokeObjectURL(this.urlVisorConformidad);
+      this.urlVisorConformidad = null;
+    }
+  }
+
+  private async abrirArchivoConformidad(c: ConformidadVisita, tipo: 'pdf' | 'foto'): Promise<void> {
+    if (this.cargandoArchivoConformidad()) return;
+    this.cargandoArchivoConformidad.set(true);
+    try {
+      const blob = await this.svc.obtenerArchivoConformidad(this.idServicio(), c.idConstancia, tipo);
+      this.cerrarUrlVisorConformidad();
+      this.urlVisorConformidad = URL.createObjectURL(blob);
+      const safe = this.sanitizer.bypassSecurityTrustResourceUrl(this.urlVisorConformidad);
+      this.visorConformidad.set({ tipo, url: safe, conf: c });
+    } catch (e: unknown) {
+      this.toast.error(e instanceof Error ? e.message : 'No se pudo abrir el archivo.');
+    } finally {
+      this.cargandoArchivoConformidad.set(false);
+    }
+  }
+
+  /** Puntos normalizados 0..1 parseados del JSON de trazos (para dibujar en canvas). */
+  trazosParsed(c: ConformidadVisita): { x: number; y: number }[][] | null {
+    if (!c.trazos) return null;
+    try {
+      const raw = JSON.parse(c.trazos);
+      if (!Array.isArray(raw)) return null;
+      return raw as { x: number; y: number }[][];
+    } catch {
+      return null;
+    }
+  }
+
+  /** Convierte una línea de puntos normalizados (0..1) al formato "x1,y1 x2,y2 …" del SVG (viewBox 400x200). */
+  trazosAPolyline(linea: { x: number; y: number }[]): string {
+    return linea.map(p => `${(p.x * 400).toFixed(1)},${(p.y * 200).toFixed(1)}`).join(' ');
   }
 
   /** Emite al padre para que cierre este modal y abra el de detalle de la incidencia. */

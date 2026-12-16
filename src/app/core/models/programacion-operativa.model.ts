@@ -4,10 +4,13 @@
 // ─── HU-35 Bandeja ───────────────────────────────────────────────────────────
 
 export type SubEstadoProgramacion =
+  | 'pendiente_preasignacion'   // #14-dic: OS emitida que aún no tiene técnicos pre-asignados (paso previo a SSOMA)
   | 'pendiente_programar'
+  | 'pendiente_parcial'         // #4509: OS con al menos una programación hecha + equipos pendientes por cubrir
   | 'pendiente_conf_cliente'
   | 'pendiente_reprogramacion'
   | 'pendiente_ssoma'
+  | 'observada_programacion'    // #14-dic: el cliente pidió reprogramar; Ops debe corregir la fecha
   | 'programado';
 
 export type TipoOrden = 'OS' | 'OM';
@@ -37,10 +40,13 @@ export interface OpcionFiltro {
 export interface TarjetasProgramacion {
   serviciosHoy:             number;
   enEjecucionHoy:           number;
+  pendientesPreasignacion:  number;   // #14-dic
   pendientesProgramar:      number;
   pendientesConfCliente:    number;
   pendientesReprogramacion: number;
   pendientesSsoma:          number;
+  observadasProgramacion:   number;   // #14-dic
+  pendientesParcial?:       number;   // #4509 — opcional hasta que el back lo exponga
   totalPendientes:          number;
   programados:              number;
   programadosSemana:        number;
@@ -159,7 +165,29 @@ export interface ItemProgramacion {
   viaticoMonto:             number;
   viaticoMoneda:            string;
   viaticoEstado:            'sin_asignar' | 'pendiente_deposito' | 'depositado';
+  /**
+   * #4509: equipos de la OS que todavía no fueron cubiertos por ninguna programación.
+   * Si > 0 y la OS ya tiene programaciones (numeroProgramaciones > 0), la bandeja la
+   * marca como "Pendiente parcial".
+   */
+  equiposPendientesProgramar?: number;
+  /** #4509: cantidad de programaciones existentes sobre esta OS. */
+  numeroProgramaciones?:    number;
+  /** #4509: badge de "Pendiente parcial" ya calculado por el back. */
+  pendienteParcial?:        boolean;
+  /** #4509: el back lo pone en `true` si el flag `PROGRAMACION_PARCIAL` está habilitado. */
+  programacionParcialHabilitada?: boolean;
+  // #14-dic (bloque #1 Ops↔SSOMA): pre-asignación antes de que la OS pase a SSOMA
+  idPreasignacion?:         number | null;
+  fechaTentativa?:          string | null;    // yyyy-MM-dd
+  horaInicioTentativa?:     string | null;
+  horaFinTentativa?:        string | null;
+  /** Texto formateado "Tec principal, Apoyo 1, Apoyo 2". */
+  tecnicosTentativos?:      string | null;
+  /** Si SSOMA devolvió la OS a Ops, el motivo que dejó. */
+  motivoDevolucionSsoma?:   string | null;
   // Acciones según rol+estado
+  puedePreasignar:               boolean;   // #14-dic
   puedeProgramar:                boolean;
   puedeReprogramar:              boolean;
   puedeSolicitarReprogramacion:  boolean;
@@ -173,6 +201,9 @@ export interface ConteoSubEstados {
   pendienteConfCliente:    number;
   pendienteReprogramacion: number;
   pendienteSsoma:          number;
+  pendientePreasignacion:  number;   // #14-dic
+  observadaProgramacion:   number;   // #14-dic
+  pendienteParcial:        number;   // #14-dic bloque #3 (programación parcial)
   total:                   number;
 }
 
@@ -407,6 +438,55 @@ export interface DerivarSsomaRequest {
   fecha?:      string | null;
   idsTecnicos: number[];
   comentario?: string | null;
+}
+
+// ─── #14-dic (bloque #1 Ops↔SSOMA): Pre-asignación individual y masiva ──────
+
+/**
+ * Payload para `POST /api/operaciones/programacion/preasignar`.
+ *
+ * - Individual: `idsOs` con un solo id.
+ * - Masiva: hasta 20 OS, mismo cliente. Si alguna falla, el back responde 400
+ *   y no guarda ninguna (todo-o-nada).
+ * - La franja horaria es opcional: mandar ambas o ninguna.
+ * - La fecha tentativa es un solo día (yyyy-MM-dd), de hoy en adelante.
+ * - Técnicos asignados: principal obligatorio + apoyos opcionales.
+ */
+export interface PreasignarRequest {
+  idsOs:              number[];
+  fechaTentativa:     string;         // yyyy-MM-dd
+  horaInicio?:        string | null;  // HH:mm — opcional (todo-o-nada con horaFin)
+  horaFin?:           string | null;
+  idTecnicoPrincipal: number;
+  idsTecnicosApoyo?:  number[];
+  observaciones?:     string | null;
+}
+
+/** Fila devuelta por el back por cada OS pre-asignada. */
+export interface PreasignacionItem {
+  idOs:           number;
+  numero:         string;
+  idPreasignacion: number;
+  estadoSsoma:    string;             // Suele quedar en 'pendiente' al pasar a SSOMA
+}
+
+export type PreasignarResultado = PreasignacionItem[];
+
+/**
+ * Payload para `POST /api/ssoma/os/{idOs}/devolver-operaciones`.
+ * SSOMA devuelve la OS a Operaciones cuando los técnicos tentativos
+ * no cumplen requisitos (vence SCTR, etc.). La OS vuelve a
+ * `pendiente_preasignacion` con el motivo.
+ */
+export interface DevolverOperacionesRequest {
+  motivo: string;                     // 10..500 caracteres
+}
+
+export interface DevolverOperacionesResultado {
+  idOs:      number;
+  numero:    string;
+  motivo:    string;
+  devueltoEn: string;                 // ISO datetime
 }
 
 export interface PendienteSsomaDerivado {

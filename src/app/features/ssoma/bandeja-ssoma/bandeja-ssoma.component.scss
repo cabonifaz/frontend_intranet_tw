@@ -121,3 +121,12 @@
 .kpi--habilitadas-hoy .kpi__valor { color: #047857; }
 .kpi--por-vencer .kpi__valor { color: #B45309; }
 .kpi--vencidos .kpi__valor { color: #DC2626; }
+
+// #14-dic · Técnicos tentativos en la bandeja (resumen en texto, tipo "Miguel F., Edwar Q.")
+.tent-txt {
+  display: inline-block;
+  max-width: 180px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 12px; color: #334155;
+}
+.td-tentativos { vertical-align: middle; }

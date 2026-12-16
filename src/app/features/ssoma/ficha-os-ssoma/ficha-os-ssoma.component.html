@@ -110,6 +110,18 @@
         <div class="meta-card__label">TÉCNICOS HABILITADOS</div>
         <div class="meta-card__valor">{{ f.cabecera.tecnicosHabilitados }}</div>
       </div>
+      <!-- #14-dic — Fecha tentativa que Operaciones fijó al pre-asignar. -->
+      @if (f.cabecera.fechaTentativa) {
+        <div class="meta-card">
+          <div class="meta-card__label">FECHA TENTATIVA</div>
+          <div class="meta-card__valor">{{ f.cabecera.fechaTentativa | date:'dd/MM/yyyy' }}</div>
+          @if (f.cabecera.horaInicioTentativa || f.cabecera.horaFinTentativa) {
+            <div class="meta-card__meta">
+              {{ f.cabecera.horaInicioTentativa || '—' }} – {{ f.cabecera.horaFinTentativa || '—' }}
+            </div>
+          }
+        </div>
+      }
     </div>
 
     <!-- Excepción activa -->
@@ -142,15 +154,42 @@
             </div>
           </div>
         </div>
+
+        <!-- #4488: datos del link de descarga (modo "enlace"). -->
+        @if (env.modoEnvio === 'enlace' && env.urlDescarga) {
+          <div class="envio-link" [class.envio-link--vencido]="env.enlaceVencido">
+            <div class="envio-link__info">
+              <span class="material-symbols-outlined">link</span>
+              <div>
+                <a [href]="env.urlDescarga" target="_blank" rel="noopener" class="envio-link__url">
+                  {{ env.urlDescarga }}
+                </a>
+                <small class="envio-link__meta">
+                  @if (env.enlaceVencido) {
+                    <strong>Enlace vencido.</strong> Regenerá para que el cliente pueda descargar otra vez.
+                  } @else if (env.enlaceVenceEn) {
+                    Vence el {{ env.enlaceVenceEn | date:'dd/MM/yyyy' }}
+                  }
+                  @if ((env.descargas ?? 0) > 0) {
+                    · {{ env.descargas }} descarga{{ env.descargas === 1 ? '' : 's' }}
+                  }
+                  @if (env.ultimaDescargaEn) {
+                    · última {{ env.ultimaDescargaEn | date:'dd/MM/yyyy HH:mm' }}
+                  }
+                </small>
+              </div>
+            </div>
+            <app-button variant="ghost" tamano="sm" icono="refresh"
+                        [cargando]="regenerandoEnlace()"
+                        (clic)="regenerarEnlace(env.idEnvio)">
+              Regenerar link
+            </app-button>
+          </div>
+        }
+
         <div class="envio-card__acciones">
-          <app-button variant="primary" icono="check_circle" (clic)="abrirRespuesta('aceptacion')">
-            Registrar aceptación
-          </app-button>
-          <app-button variant="secondary" icono="feedback" (clic)="abrirRespuesta('observacion')">
-            Registrar observación
-          </app-button>
-          <app-button variant="danger-ghost" icono="unpublished" (clic)="abrirCancelar()">
-            Cancelar envío
+          <app-button variant="primary" icono="forum" (clic)="abrirElegirRespuesta()">
+            Registrar respuesta del cliente
           </app-button>
         </div>
       </div>
@@ -224,28 +263,53 @@
       </div>
     }
 
-    <!-- Acciones principales -->
-    <div class="acciones-principales">
-      @if (puedeExcepcion()) {
-        <app-button variant="primary" icono="gavel" (clic)="abrirExcepcion()">
-          Autorizar excepción
-        </app-button>
-        <!-- HU-49 · Botón "Habilitar OS" informativo: la habilitación es automática
-             cuando los 3 bloques cumplen; el botón queda disabled para que el usuario
-             entienda qué pasa al resolver los faltantes. -->
-        <app-button variant="primary" icono="verified" [disabled]="true" title="Se habilita automáticamente cuando los 3 bloques cumplan.">
-          Habilitar OS
-        </app-button>
-      }
-      <app-button variant="secondary" icono="forward_to_inbox" (clic)="abrirSolicitud()">
-        Solicitar a Contabilidad
-      </app-button>
-      @if (puedeEnviar()) {
-        <app-button variant="primary" icono="send" (clic)="abrirEnviar()">
-          Enviar al cliente
-        </app-button>
-      }
-    </div>
+    <!-- #14-dic — Técnicos tentativos que vienen de Operaciones (pre-asignación) -->
+    @if (tecnicosTentativos().length > 0) {
+      <div class="tent-card" [class.tent-card--alerta]="tieneTentativoIncumplido()">
+        <div class="tent-card__header">
+          <span class="material-symbols-outlined">assignment_ind</span>
+          <div>
+            <h3>Técnicos tentativos de Operaciones</h3>
+            <p>Pre-asignados por Programación. Valida que cumplan los requisitos antes de habilitar la OS.</p>
+          </div>
+          @if (puedeDevolver()) {
+            <app-button variant="danger-ghost" icono="undo" (clic)="abrirDevolver()">
+              Devolver a Operaciones
+            </app-button>
+          }
+        </div>
+        <div class="tent-card__lista">
+          @for (t of tecnicosTentativos(); track t.idTecnico) {
+            <div class="tent-item" [class.tent-item--no]="!t.cumple">
+              <div class="tent-item__izq">
+                <span class="tent-item__rol" [class.tent-item__rol--p]="t.rol === 'principal'">
+                  {{ t.rol === 'principal' ? 'Principal' : 'Apoyo' }}
+                </span>
+                <div class="tent-item__info">
+                  <div class="tent-item__nombre">{{ t.nombre }}</div>
+                  @if (t.cargo) {
+                    <div class="tent-item__cargo">{{ t.cargo }}</div>
+                  }
+                </div>
+              </div>
+              <div class="tent-item__estado">
+                @if (t.cumple) {
+                  <span class="tent-estado tent-estado--ok">
+                    <span class="material-symbols-outlined">check_circle</span>
+                    Cumple
+                  </span>
+                } @else {
+                  <span class="tent-estado tent-estado--no">
+                    <span class="material-symbols-outlined">error</span>
+                    {{ t.motivo || 'No cumple' }}
+                  </span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
 
     <!-- Técnicos habilitados -->
     @if (f.tecnicosHabilitados.length > 0) {
@@ -267,6 +331,26 @@
         </div>
       </div>
     }
+
+    <!-- Acciones principales (al final, debajo de técnicos) -->
+    <div class="acciones-principales">
+      @if (puedeExcepcion()) {
+        <app-button variant="primary" icono="gavel" (clic)="abrirExcepcion()">
+          Autorizar excepción
+        </app-button>
+        <app-button variant="primary" icono="verified" [disabled]="true" title="Se habilita automáticamente cuando los 3 bloques cumplan.">
+          Habilitar OS
+        </app-button>
+      }
+      <app-button variant="secondary" icono="forward_to_inbox" (clic)="abrirSolicitud()">
+        Solicitar a Contabilidad
+      </app-button>
+      @if (puedeEnviar()) {
+        <app-button variant="primary" icono="send" (clic)="abrirEnviar()">
+          Enviar al cliente
+        </app-button>
+      }
+    </div>
   }
 </div>
 
@@ -305,6 +389,8 @@
       [numeroOs]="f.cabecera.numero"
       [razonSocial]="f.cabecera.razonSocial"
       [requisitosProyecto]="requisitosProyecto()"
+      [requisitosPersonal]="requisitosPersonal()"
+      [requisitosEmpresa]="requisitosEmpresa()"
       (enviado)="onEnviado()"
       (cerrado)="cerrarEnviar()"
     ></app-modal-enviar-cliente>
@@ -322,13 +408,21 @@
     ></app-modal-respuesta-cliente>
   }
 
-  @if (modalCancelar()) {
-    <app-modal-cancelar-envio
+  @if (modalElegirRespuesta()) {
+    <app-modal-elegir-respuesta
+      [numeroOs]="f.cabecera.numero"
+      (seleccionado)="onTipoRespuestaElegido($event)"
+      (cerrado)="cerrarElegirRespuesta()"
+    ></app-modal-elegir-respuesta>
+  }
+
+  @if (modalDevolver()) {
+    <app-modal-devolver-operaciones
       [idOs]="f.cabecera.idOs"
       [numeroOs]="f.cabecera.numero"
-      (cancelado)="onCancelado()"
-      (cerrado)="cerrarCancelar()"
-    ></app-modal-cancelar-envio>
+      (devuelto)="onDevuelto()"
+      (cerrado)="cerrarDevolver()"
+    ></app-modal-devolver-operaciones>
   }
 
   @if (modalDocProyecto(); as req) {

@@ -69,15 +69,18 @@
                 }
               </div>
               <div class="campo">
-                <label class="campo__label">ÁREA DE SERVICIO</label>
+                <label class="campo__label">ÁREA A DERIVAR</label>
                 <select class="campo__select" formControlName="idArea">
                   <option value="">Seleccionar área...</option>
                   @for (a of areas(); track a.id) {
-                    <option [value]="a.id">{{ a.nombre }}</option>
+                    <!-- #4483 (14-dic): "Servicio Técnico" queda visible pero deshabilitado — no se usa como área de ejecución. -->
+                    <option [value]="a.id" [disabled]="esAreaServicioTecnico(a.nombre)">
+                      {{ a.nombre }}{{ esAreaServicioTecnico(a.nombre) ? ' (no disponible)' : '' }}
+                    </option>
                   }
                 </select>
                 @if (formulario.get('idArea')?.invalid && formulario.get('idArea')?.touched) {
-                  <span class="campo__error">Seleccione el área de servicio.</span>
+                  <span class="campo__error">Seleccione el área a derivar.</span>
                 }
               </div>
             </div>
@@ -299,11 +302,8 @@
                 <span class="check-item__box"></span>
                 <span class="check-item__label">Cliente con deuda pendiente</span>
               </label>
-              <label class="check-item">
-                <input type="checkbox" class="check-item__input" formControlName="esAcreditacion" />
-                <span class="check-item__box"></span>
-                <span class="check-item__label">Proyecto entra al sistema de acreditación</span>
-              </label>
+              <!-- Check "Proyecto entra al sistema de acreditación" eliminado por decisión cliente 2026-12-14:
+                   el flag se infiere del Área a derivar (Metrología = auditado, Comercial = no auditado). -->
             </div>
 
         </app-seccion>
@@ -325,13 +325,6 @@
                         (clic)="inputAdjuntos.click()">
               {{ subiendoAdjuntos() ? 'Subiendo...' : 'Subir archivos' }}
             </app-button>
-          }
-
-          @if (acreditacionSinAdjuntos()) {
-            <div class="rq-adjuntos__alerta" style="padding:12px 16px;background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;color:#991B1B;font-size:0.875rem;margin-bottom:12px;display:flex;align-items:center;gap:8px">
-              <span class="material-symbols-outlined">warning</span>
-              <span><strong>Este requerimiento entra al sistema de acreditación.</strong> Debes adjuntar al menos un documento antes de guardar.</span>
-            </div>
           }
 
           @if (errorAdjuntos()) {
