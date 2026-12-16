@@ -503,6 +503,40 @@ export interface ActaConformidad {
   observaciones: string | null;
 }
 
+/**
+ * Conformidad del cliente por visita (programación) — 16-dic.
+ *
+ * Cada OS puede tener N programaciones = N visitas = N conformidades. Antes el
+ * modelo asumía 1 acta por OS; ahora se lista una por visita firmada.
+ * Endpoint: GET /api/operaciones/servicios/{idOs}/conformidades.
+ * Fechas vienen en hora Lima.
+ */
+export type ModoConformidad = 'dispositivo' | 'fisico';
+export type EstadoEnvioConformidad = 'enviado' | 'reintentando' | 'fallo' | null;
+
+export interface ConformidadVisita {
+  idConstancia:        number;
+  idProgramacion:      number | null;
+  codigoProgramacion:  string | null;   // "PRG-000034"
+  nVisita:             number | null;   // 1, 2, ... o null si no se puede atribuir
+  fechaVisita:         string;           // ISO sin tz (Lima)
+  horaInicio:          string | null;    // "08:00"
+  tecnicos:            string;           // "Miguel Flores, Edwar Quispe"
+  nEquipos:            number;
+  modo:                ModoConformidad;  // dispositivo (firma celular) / fisico (foto)
+  firmante:            string | null;
+  firmadoEn:           string | null;    // ISO
+  trazos:              string | null;    // JSON con puntos normalizados 0..1
+  tieneFirma:          boolean;
+  tieneFoto:           boolean;
+  tienePdf:            boolean;
+  generadaEn:          string | null;
+  cerradaEn:           string | null;
+  envioEstado:         EstadoEnvioConformidad;
+  envioDestino:        string | null;
+  envioEn:             string | null;
+}
+
 export interface CierreServicio {
   resultado:       'completado' | 'parcial' | 'cancelado';
   resultadoTexto:  string;          // "COMPLETADO PARCIAL"
