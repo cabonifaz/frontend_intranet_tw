@@ -23,7 +23,7 @@ import { ModalSolicitudContabilidadComponent } from './modales/modal-solicitud-c
 import { ModalTimelineSsomaComponent } from './modales/modal-timeline-ssoma/modal-timeline-ssoma.component';
 import { ModalEnviarClienteComponent } from './modales/modal-enviar-cliente/modal-enviar-cliente.component';
 import { ModalRespuestaClienteComponent } from './modales/modal-respuesta-cliente/modal-respuesta-cliente.component';
-import { ModalCancelarEnvioComponent } from './modales/modal-cancelar-envio/modal-cancelar-envio.component';
+import { ModalElegirRespuestaComponent } from './modales/modal-elegir-respuesta/modal-elegir-respuesta.component';
 import { ModalDocProyectoComponent } from './modales/modal-doc-proyecto/modal-doc-proyecto.component';
 import { ModalDevolverOperacionesComponent } from './modales/modal-devolver-operaciones/modal-devolver-operaciones.component';
 import { ModalComponent } from '../../../shared/ui/modal/modal.component';
@@ -52,7 +52,7 @@ import { CampoComponent } from '../../../shared/ui/campo/campo.component';
     ModalTimelineSsomaComponent,
     ModalEnviarClienteComponent,
     ModalRespuestaClienteComponent,
-    ModalCancelarEnvioComponent,
+    ModalElegirRespuestaComponent,
     ModalDocProyectoComponent,
     ModalDevolverOperacionesComponent,
   ],
@@ -118,7 +118,7 @@ export class FichaOsSsomaComponent implements OnInit {
   readonly modalTimeline        = signal(false);
   readonly modalEnviar          = signal(false);
   readonly modalRespuesta       = signal<'aceptacion' | 'observacion' | null>(null);
-  readonly modalCancelar        = signal(false);
+  readonly modalElegirRespuesta = signal(false);
   readonly modalDocProyecto     = signal<RequisitoFichaSsoma | null>(null);
   readonly modalAsignarUsuario  = signal(false);
   readonly modalAsignarTipoSrv  = signal(false);
@@ -264,17 +264,16 @@ export class FichaOsSsomaComponent implements OnInit {
     await this.cargar();
   }
 
-  abrirRespuesta(tipo: 'aceptacion' | 'observacion'): void { this.modalRespuesta.set(tipo); }
+  abrirElegirRespuesta(): void { this.modalElegirRespuesta.set(true); }
+  cerrarElegirRespuesta(): void { this.modalElegirRespuesta.set(false); }
+  onTipoRespuestaElegido(tipo: 'aceptacion' | 'observacion'): void {
+    this.modalElegirRespuesta.set(false);
+    this.modalRespuesta.set(tipo);
+  }
+
   cerrarRespuesta(): void { this.modalRespuesta.set(null); }
   async onRespuestaRegistrada(): Promise<void> {
     this.modalRespuesta.set(null);
-    await this.cargar();
-  }
-
-  abrirCancelar(): void { this.modalCancelar.set(true); }
-  cerrarCancelar(): void { this.modalCancelar.set(false); }
-  async onCancelado(): Promise<void> {
-    this.modalCancelar.set(false);
     await this.cargar();
   }
 

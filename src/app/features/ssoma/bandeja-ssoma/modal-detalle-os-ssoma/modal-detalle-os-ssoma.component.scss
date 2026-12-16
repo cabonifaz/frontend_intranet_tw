@@ -109,6 +109,16 @@
     strong { color: #065F46; }
     p { color: #047857; }
   }
+  &--ambar { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A;
+    .material-symbols-outlined { color: #D97706; }
+    strong { color: #78350F; }
+    p { color: #B45309; }
+  }
+  &--azul { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;
+    .material-symbols-outlined { color: #2563EB; }
+    strong { color: #1E3A8A; }
+    p { color: #1D4ED8; }
+  }
 }
 
 /* ─── Cards ─────────────────────────────────────────── */
@@ -309,9 +319,16 @@
 }
 
 /* ─── Footer ─────────────────────────────────────────── */
+/* Homologado con el `.modal-footer` compartido (shared/ui/modal): padding,
+ * border-top y background para que no quede pegado al borde del modal. */
 .mds-footer {
   display: flex; align-items: center; justify-content: space-between;
-  gap: 14px; flex-wrap: wrap;
+  gap: 12px; flex-wrap: wrap;
+  padding: 20px 32px;
+  width: 100%;
+  border-top: 1px solid #E5E7EB;
+  background: #FFFFFF;
+  flex-shrink: 0;
 
   &__nota {
     display: flex; align-items: center; gap: 6px;

@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { SsomaService } from '../../../../core/services/ssoma.service';
 import {
   CabeceraFichaSsoma,
+  EnvioActivoSsoma,
   EventoTimelineSsoma,
   RequisitoFichaSsoma,
   TipoEventoTimelineSsoma,
@@ -15,6 +16,21 @@ import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 
 type TabId = 'resumen' | 'detallado' | 'historial';
 type ChipEvento = 'EMISIÓN' | 'ASIGNACIÓN' | 'DOC' | 'ESTADO' | 'ENVÍO' | 'ALERTA';
+
+export interface PedidoEnviarCliente {
+  idOs: number;
+  numeroOs: string;
+  razonSocial: string;
+  requisitosPersonal: RequisitoFichaSsoma[];
+  requisitosProyecto: RequisitoFichaSsoma[];
+}
+
+export interface PedidoRegistrarRespuesta {
+  idOs: number;
+  numeroOs: string;
+  envioActivo: EnvioActivoSsoma | null;
+  requisitosProyecto: RequisitoFichaSsoma[];
+}
 
 /**
  * HU-48 — Modal detalle SSOMA de una OS/OM (read-only).
@@ -34,15 +50,27 @@ export class ModalDetalleOsSsomaComponent implements OnInit {
   readonly idOs       = input.required<number>();
   readonly tabInicial = input<TabId>('resumen');
 
-  readonly cerrado = output<void>();
+  readonly cerrado               = output<void>();
+  readonly pedirEnviar           = output<PedidoEnviarCliente>();
+  readonly pedirRegistrarRespuesta = output<PedidoRegistrarRespuesta>();
 
   readonly cargando   = signal(true);
   readonly error      = signal('');
   readonly cabecera   = signal<CabeceraFichaSsoma | null>(null);
   readonly requisitos = signal<RequisitoFichaSsoma[]>([]);
   readonly eventos    = signal<EventoTimelineSsoma[]>([]);
+  readonly envioActivo = signal<EnvioActivoSsoma | null>(null);
 
   readonly tabActivo = signal<TabId>('resumen');
+
+  readonly puedeEnviarCliente = computed(() => {
+    const e = this.cabecera()?.estadoSsoma;
+    return e === 'habilitada_ssoma' || e === 'habilitada_con_excepcion';
+  });
+
+  readonly puedeRegistrarRespuesta = computed(() =>
+    this.cabecera()?.estadoSsoma === 'enviada_cliente'
+  );
 
   readonly labelEstadoSsoma = labelEstadoSsoma;
 
@@ -71,6 +99,11 @@ export class ModalDetalleOsSsomaComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.tabActivo.set(this.tabInicial());
+    await this.cargarDatos();
+  }
+
+  private async cargarDatos(): Promise<void> {
+    this.cargando.set(true);
     try {
       const [ficha, timeline] = await Promise.all([
         this.ssomaSvc.obtenerFichaSsoma(this.idOs()),
@@ -78,6 +111,7 @@ export class ModalDetalleOsSsomaComponent implements OnInit {
       ]);
       this.cabecera.set(ficha.cabecera);
       this.requisitos.set(ficha.requisitos);
+      this.envioActivo.set(ficha.envioActivo);
       this.eventos.set(timeline.eventos);
     } catch (e: unknown) {
       this.error.set(e instanceof Error ? e.message : 'Error al cargar el detalle SSOMA.');
@@ -88,6 +122,29 @@ export class ModalDetalleOsSsomaComponent implements OnInit {
 
   cambiarTab(t: TabId): void { this.tabActivo.set(t); }
   cerrar(): void { this.cerrado.emit(); }
+
+  solicitarEnvio(): void {
+    const c = this.cabecera();
+    if (!c) return;
+    this.pedirEnviar.emit({
+      idOs:               c.idOs,
+      numeroOs:           c.numero,
+      razonSocial:        c.razonSocial,
+      requisitosPersonal: this.personal(),
+      requisitosProyecto: this.proyecto(),
+    });
+  }
+
+  solicitarRegistrarRespuesta(): void {
+    const c = this.cabecera();
+    if (!c) return;
+    this.pedirRegistrarRespuesta.emit({
+      idOs:               c.idOs,
+      numeroOs:           c.numero,
+      envioActivo:        this.envioActivo(),
+      requisitosProyecto: this.proyecto(),
+    });
+  }
 
   gestionarEnFicha(): void {
     this.cerrar();

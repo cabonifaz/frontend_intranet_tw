@@ -181,5 +181,42 @@
 </div>
 
 @if (modalIdOs(); as id) {
-  <app-modal-detalle-os-ssoma [idOs]="id" (cerrado)="cerrarDetalle()" />
+  <app-modal-detalle-os-ssoma
+    [idOs]="id"
+    (cerrado)="cerrarDetalle()"
+    (pedirEnviar)="onPedirEnviar($event)"
+    (pedirRegistrarRespuesta)="onPedirRegistrarRespuesta($event)"
+  />
+}
+
+@if (modalEnviarData(); as d) {
+  <app-modal-enviar-cliente
+    [idOs]="d.idOs"
+    [numeroOs]="d.numeroOs"
+    [razonSocial]="d.razonSocial"
+    [requisitosProyecto]="d.requisitosProyecto"
+    [requisitosPersonal]="d.requisitosPersonal"
+    (enviado)="onEnviadoCliente()"
+    (cerrado)="cerrarEnviar()"
+  ></app-modal-enviar-cliente>
+}
+
+@if (modalElegirData(); as d) {
+  <app-modal-elegir-respuesta
+    [numeroOs]="d.numeroOs"
+    (seleccionado)="onTipoElegido($event)"
+    (cerrado)="cerrarElegir()"
+  ></app-modal-elegir-respuesta>
+}
+
+@if (modalRespuestaData(); as d) {
+  <app-modal-respuesta-cliente
+    [idOs]="d.idOs"
+    [numeroOs]="d.numeroOs"
+    [tipo]="d.tipo"
+    [envioActivo]="d.envioActivo"
+    [requisitosProyecto]="d.requisitosProyecto"
+    (registrada)="onRespuestaRegistrada()"
+    (cerrado)="cerrarRespuesta()"
+  ></app-modal-respuesta-cliente>
 }

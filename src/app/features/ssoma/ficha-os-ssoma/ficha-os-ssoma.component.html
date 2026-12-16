@@ -188,14 +188,8 @@
         }
 
         <div class="envio-card__acciones">
-          <app-button variant="primary" icono="check_circle" (clic)="abrirRespuesta('aceptacion')">
-            Registrar aceptación
-          </app-button>
-          <app-button variant="secondary" icono="feedback" (clic)="abrirRespuesta('observacion')">
-            Registrar observación
-          </app-button>
-          <app-button variant="danger-ghost" icono="unpublished" (clic)="abrirCancelar()">
-            Cancelar envío
+          <app-button variant="primary" icono="forum" (clic)="abrirElegirRespuesta()">
+            Registrar respuesta del cliente
           </app-button>
         </div>
       </div>
@@ -269,29 +263,6 @@
       </div>
     }
 
-    <!-- Acciones principales -->
-    <div class="acciones-principales">
-      @if (puedeExcepcion()) {
-        <app-button variant="primary" icono="gavel" (clic)="abrirExcepcion()">
-          Autorizar excepción
-        </app-button>
-        <!-- HU-49 · Botón "Habilitar OS" informativo: la habilitación es automática
-             cuando los 3 bloques cumplen; el botón queda disabled para que el usuario
-             entienda qué pasa al resolver los faltantes. -->
-        <app-button variant="primary" icono="verified" [disabled]="true" title="Se habilita automáticamente cuando los 3 bloques cumplan.">
-          Habilitar OS
-        </app-button>
-      }
-      <app-button variant="secondary" icono="forward_to_inbox" (clic)="abrirSolicitud()">
-        Solicitar a Contabilidad
-      </app-button>
-      @if (puedeEnviar()) {
-        <app-button variant="primary" icono="send" (clic)="abrirEnviar()">
-          Enviar al cliente
-        </app-button>
-      }
-    </div>
-
     <!-- #14-dic — Técnicos tentativos que vienen de Operaciones (pre-asignación) -->
     @if (tecnicosTentativos().length > 0) {
       <div class="tent-card" [class.tent-card--alerta]="tieneTentativoIncumplido()">
@@ -360,6 +331,26 @@
         </div>
       </div>
     }
+
+    <!-- Acciones principales (al final, debajo de técnicos) -->
+    <div class="acciones-principales">
+      @if (puedeExcepcion()) {
+        <app-button variant="primary" icono="gavel" (clic)="abrirExcepcion()">
+          Autorizar excepción
+        </app-button>
+        <app-button variant="primary" icono="verified" [disabled]="true" title="Se habilita automáticamente cuando los 3 bloques cumplan.">
+          Habilitar OS
+        </app-button>
+      }
+      <app-button variant="secondary" icono="forward_to_inbox" (clic)="abrirSolicitud()">
+        Solicitar a Contabilidad
+      </app-button>
+      @if (puedeEnviar()) {
+        <app-button variant="primary" icono="send" (clic)="abrirEnviar()">
+          Enviar al cliente
+        </app-button>
+      }
+    </div>
   }
 </div>
 
@@ -416,13 +407,12 @@
     ></app-modal-respuesta-cliente>
   }
 
-  @if (modalCancelar()) {
-    <app-modal-cancelar-envio
-      [idOs]="f.cabecera.idOs"
+  @if (modalElegirRespuesta()) {
+    <app-modal-elegir-respuesta
       [numeroOs]="f.cabecera.numero"
-      (cancelado)="onCancelado()"
-      (cerrado)="cerrarCancelar()"
-    ></app-modal-cancelar-envio>
+      (seleccionado)="onTipoRespuestaElegido($event)"
+      (cerrado)="cerrarElegirRespuesta()"
+    ></app-modal-elegir-respuesta>
   }
 
   @if (modalDevolver()) {
