@@ -60,12 +60,19 @@
     </app-seccion>
 
     <!-- ── 3. Equipos a intervenir ──────────────────────────────────────── -->
+    <!-- #4509 (14-dic): se restaura la selección parcial de equipos. El cliente confirmó
+         que una OS puede programarse con un subset; la OS queda pendiente hasta cubrir
+         todos sus equipos (depende de que el back soporte idsEquipos + equiposPendientesProgramar). -->
     <app-seccion icono="precision_manufacturing" titulo="3. Equipos a intervenir"
-                 [subtitulo]="equipos().length + ' equipo(s) de la OS'">
+                 [subtitulo]="idsEquipos().length + ' de ' + equipos().length + ' equipo(s) seleccionado(s)'">
       @if (equipos().length > 0) {
         <ul class="lista-rows">
           @for (e of equipos(); track e.idEquipo) {
-            <li class="row">
+            <li class="row" [class.row--selec]="idsEquipos().includes(e.idEquipo)"
+                (click)="toggleEquipo(e.idEquipo)">
+              <input type="checkbox" [checked]="idsEquipos().includes(e.idEquipo)"
+                     (click)="$event.stopPropagation()"
+                     (change)="toggleEquipo(e.idEquipo)" />
               <div class="row__main">
                 <strong class="row__titulo">{{ e.marca ?? '—' }} {{ e.modelo ?? '' }}</strong>
                 <div class="row__meta">

@@ -163,6 +163,12 @@ export interface ItemProgramacion {
   viaticoMonto:             number;
   viaticoMoneda:            string;
   viaticoEstado:            'sin_asignar' | 'pendiente_deposito' | 'depositado';
+  /**
+   * #4509 (14-dic): equipos de la OS que todavía no fueron cubiertos por ninguna
+   * programación. Si > 0 y la OS ya tiene programaciones, la bandeja la marca como
+   * "Pendiente parcial". Opcional hasta que el back lo exponga.
+   */
+  equiposPendientesProgramar?: number;
   // #14-dic (bloque #1 Ops↔SSOMA): pre-asignación antes de que la OS pase a SSOMA
   idPreasignacion?:         number | null;
   fechaTentativa?:          string | null;    // yyyy-MM-dd
