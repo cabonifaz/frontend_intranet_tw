@@ -85,6 +85,56 @@ export const TIPOS_PROPUESTA: OpcionSelect[] = [
   { value: 'proyecto',   label: 'Proyecto'   },
 ];
 
+// #4483 — Resumen de órdenes que una propuesta aceptada puede generar (OS, OM o ambas).
+
+export type TipoOrdenAGenerar = 'OS' | 'OM';
+
+export interface OrdenActivaResumen {
+  idOs:    number;
+  numero:  string;
+  estado:  string;
+  tipo:    TipoOrdenAGenerar | null;
+  idSede:  number | null;
+  sede:    string | null;
+}
+
+export interface ResumenOrdenAGenerar {
+  tipo:                 TipoOrdenAGenerar;
+  idsSuministros:       number[];
+  nConceptos:           number;
+  nEquipos:             number;
+  nEquiposPendientes:   number;
+  nLocalesPendientes:   number;
+  ordenesActivas:       OrdenActivaResumen[];
+  puedeEmitir:          boolean;
+}
+
+export interface OrdenesAGenerarPropuesta {
+  idPropuesta:     number;
+  numero:          string;
+  estado:          EstadoPropuesta;
+  aceptada:        boolean;
+  ordenesAGenerar: TipoOrdenAGenerar[];
+  resumenPorOrden: ResumenOrdenAGenerar[];
+}
+
+export interface EmitirOrdenesPropuestaRequest {
+  idContacto?:              number | null;
+  idTipoServicio?:          number | null;
+  fechaProgramadaDesde:     string;          // yyyy-MM-dd (obligatorio si emite OS)
+  fechaProgramadaHasta:     string;
+  observaciones?:           string | null;
+  certRazonSocial?:         string | null;
+  certRuc?:                 string | null;
+  certDireccion?:           string | null;
+  certContacto?:            string | null;
+}
+
+export interface EmitirOrdenesPropuestaResultado {
+  osCreadas: OrdenActivaResumen[];
+  omCreadas: OrdenActivaResumen[];
+}
+
 export const ESTADOS_PROPUESTA_TABS: { codigo: EstadoPropuesta | 'todas'; label: string }[] = [
   { codigo: 'todas',           label: 'Todas'          },
   { codigo: 'borrador',        label: 'Borrador'       },

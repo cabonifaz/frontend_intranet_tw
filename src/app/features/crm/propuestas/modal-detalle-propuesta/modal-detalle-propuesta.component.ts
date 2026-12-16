@@ -15,6 +15,7 @@ import {
   ActividadPropuesta,
   DocumentoVinculado,
 } from '../../../../core/models/propuesta-modales.model';
+import { OrdenesAGenerarPropuesta } from '../../../../core/models/propuestas.model';
 
 type Tab =
   | 'resumen'
@@ -89,6 +90,9 @@ export class ModalDetallePropuestaComponent {
   readonly tab      = signal<Tab>('resumen');
   /** Última solicitud de corrección pendiente (null si no hay o ya está atendida). */
   readonly correccion = signal<CorreccionPropuesta | null>(null);
+  /** #4483 — órdenes OS/OM que la propuesta aceptada puede/debe generar. */
+  readonly ordenesAGenerar = signal<OrdenesAGenerarPropuesta | null>(null);
+  readonly emitiendoOrdenes = signal(false);
 
   /**
    * Tabs del detalle = las 9 secciones del wizard + Versiones + Corrección (si aplica).
@@ -254,19 +258,59 @@ export class ModalDetallePropuestaComponent {
     this.error.set('');
     this.datos.set(null);
     this.correccion.set(null);
+    this.ordenesAGenerar.set(null);
     this.tab.set('resumen');
     try {
-      const [detalle, corr] = await Promise.all([
+      const [detalle, corr, ordenes] = await Promise.all([
         this.propuestasSvc.obtenerDetalleModal(id),
         this.vbSvc.obtenerCorreccion(id).catch(() => null),
+        // #4483 — solo tiene sentido en propuestas aceptadas, pero el back responde
+        // en cualquier estado; descartamos el error silencioso si falla.
+        this.propuestasSvc.obtenerOrdenesAGenerar(id).catch(() => null),
       ]);
       this.datos.set(detalle);
-      // Solo mostramos el banner si la corrección sigue pendiente (no atendida).
       this.correccion.set(corr && corr.estado === 'pendiente' ? corr : null);
+      this.ordenesAGenerar.set(ordenes);
     } catch (e: unknown) {
       this.error.set(e instanceof Error ? e.message : 'Error al cargar la propuesta.');
     } finally {
       this.cargando.set(false);
+    }
+  }
+
+  /**
+   * #4483 — Emite todas las órdenes OS/OM pendientes de la propuesta en una sola
+   * transacción. El back separa por tipo + por local.
+   */
+  async emitirOrdenesPropuesta(): Promise<void> {
+    const og = this.ordenesAGenerar();
+    if (!og || !og.aceptada || this.emitiendoOrdenes()) return;
+    const emitiblesOs = og.resumenPorOrden.some(r => r.tipo === 'OS' && r.puedeEmitir);
+    // Para el flujo transaccional del back se necesita rango obligatorio si hay OS.
+    // UX simple: tomamos "mañana" / "pasado mañana" como default; el usuario puede
+    // ajustar fechas desde la ficha individual después.
+    const hoy = new Date();
+    const desde = new Date(hoy); desde.setDate(hoy.getDate() + 3);
+    const hasta = new Date(hoy); hasta.setDate(hoy.getDate() + 5);
+    const fmt = (d: Date) => d.toISOString().slice(0, 10);
+
+    this.emitiendoOrdenes.set(true);
+    try {
+      const r = await this.propuestasSvc.emitirOrdenesPropuesta(this.idPropuesta(), {
+        fechaProgramadaDesde: emitiblesOs ? fmt(desde) : fmt(hoy),
+        fechaProgramadaHasta: emitiblesOs ? fmt(hasta) : fmt(hoy),
+      });
+      const partes: string[] = [];
+      if (r.osCreadas?.length) partes.push(r.osCreadas.map(o => o.numero).join(', '));
+      if (r.omCreadas?.length) partes.push(r.omCreadas.map(o => o.numero).join(', '));
+      this.toast.exito(`Órdenes emitidas: ${partes.join(' · ')}.`);
+      // refrescamos el resumen para que las órdenes aparezcan en "ordenesActivas"
+      const nuevas = await this.propuestasSvc.obtenerOrdenesAGenerar(this.idPropuesta()).catch(() => null);
+      this.ordenesAGenerar.set(nuevas);
+    } catch (e: unknown) {
+      this.toast.error(e instanceof Error ? e.message : 'No se pudieron emitir las órdenes.');
+    } finally {
+      this.emitiendoOrdenes.set(false);
     }
   }
 

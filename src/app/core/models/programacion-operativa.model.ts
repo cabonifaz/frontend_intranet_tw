@@ -6,6 +6,7 @@
 export type SubEstadoProgramacion =
   | 'pendiente_preasignacion'   // #14-dic: OS emitida que aún no tiene técnicos pre-asignados (paso previo a SSOMA)
   | 'pendiente_programar'
+  | 'pendiente_parcial'         // #4509: OS con al menos una programación hecha + equipos pendientes por cubrir
   | 'pendiente_conf_cliente'
   | 'pendiente_reprogramacion'
   | 'pendiente_ssoma'
@@ -45,6 +46,7 @@ export interface TarjetasProgramacion {
   pendientesReprogramacion: number;
   pendientesSsoma:          number;
   observadasProgramacion:   number;   // #14-dic
+  pendientesParcial?:       number;   // #4509 — opcional hasta que el back lo exponga
   totalPendientes:          number;
   programados:              number;
   programadosSemana:        number;
@@ -164,11 +166,17 @@ export interface ItemProgramacion {
   viaticoMoneda:            string;
   viaticoEstado:            'sin_asignar' | 'pendiente_deposito' | 'depositado';
   /**
-   * #4509 (14-dic): equipos de la OS que todavía no fueron cubiertos por ninguna
-   * programación. Si > 0 y la OS ya tiene programaciones, la bandeja la marca como
-   * "Pendiente parcial". Opcional hasta que el back lo exponga.
+   * #4509: equipos de la OS que todavía no fueron cubiertos por ninguna programación.
+   * Si > 0 y la OS ya tiene programaciones (numeroProgramaciones > 0), la bandeja la
+   * marca como "Pendiente parcial".
    */
   equiposPendientesProgramar?: number;
+  /** #4509: cantidad de programaciones existentes sobre esta OS. */
+  numeroProgramaciones?:    number;
+  /** #4509: badge de "Pendiente parcial" ya calculado por el back. */
+  pendienteParcial?:        boolean;
+  /** #4509: el back lo pone en `true` si el flag `PROGRAMACION_PARCIAL` está habilitado. */
+  programacionParcialHabilitada?: boolean;
   // #14-dic (bloque #1 Ops↔SSOMA): pre-asignación antes de que la OS pase a SSOMA
   idPreasignacion?:         number | null;
   fechaTentativa?:          string | null;    // yyyy-MM-dd

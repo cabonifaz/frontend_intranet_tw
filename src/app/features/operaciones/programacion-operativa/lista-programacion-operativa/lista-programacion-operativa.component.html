@@ -366,6 +366,12 @@
                   SSOMA: {{ p.motivoDevolucionSsoma }}
                 </small>
               }
+              @if (p.pendienteParcial && (p.equiposPendientesProgramar ?? 0) > 0) {
+                <!-- #4509: OS con programación parcial — N equipos pendientes por cubrir -->
+                <small class="sub" title="Equipos pendientes por programar">
+                  {{ p.equiposPendientesProgramar }} equipo{{ p.equiposPendientesProgramar === 1 ? '' : 's' }} pendiente{{ p.equiposPendientesProgramar === 1 ? '' : 's' }}
+                </small>
+              }
             </td>
             <td class="num">
               <span [class]="claseViatico(p.viaticoEstado)" [title]="tooltipViatico(p)">

@@ -136,14 +136,18 @@ export class ModalEnviarClienteComponent {
     try {
       const idsProyecto = this.docsProyecto().map(d => d.idDoc);
       const idsPersonal = this.docsPersonal().map(d => d.idDoc);
-      await this.ssomaSvc.enviarCliente(this.idOs(), {
+      // #4488: `docsAdjuntos` lo ignora el back (envía todos los vigentes de los 2 bloques).
+      // Se manda igual por compat; el back arma el link de descarga en la nube con TTL 30d.
+      const resultado = await this.ssomaSvc.enviarCliente(this.idOs(), {
         destinatarios: this.destinatarios().map(email => ({ email })),
-        // #4488: todos los docs vigentes de los 2 bloques. El back genera un link de
-        // descarga de la nube con todos ellos; nunca se envían attachments directos.
         docsAdjuntos: [...idsProyecto, ...idsPersonal],
         mensaje:      this.mensaje().trim() || null,
       });
-      this.toastSvc.exito('OS enviada al cliente con link de descarga.');
+      const nDocs = resultado.nDocumentos;
+      const detalle = nDocs > 0
+        ? `Correo enviado con link a ${nDocs} documento${nDocs === 1 ? '' : 's'}.`
+        : 'Correo enviado (sin documentos adjuntos).';
+      this.toastSvc.exito('OS enviada al cliente. ' + detalle);
       this.enviado.emit();
     } catch (e: unknown) {
       this.error.set(e instanceof Error ? e.message : 'Error al enviar al cliente.');

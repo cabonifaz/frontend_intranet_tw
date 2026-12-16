@@ -154,6 +154,39 @@
             </div>
           </div>
         </div>
+
+        <!-- #4488: datos del link de descarga (modo "enlace"). -->
+        @if (env.modoEnvio === 'enlace' && env.urlDescarga) {
+          <div class="envio-link" [class.envio-link--vencido]="env.enlaceVencido">
+            <div class="envio-link__info">
+              <span class="material-symbols-outlined">link</span>
+              <div>
+                <a [href]="env.urlDescarga" target="_blank" rel="noopener" class="envio-link__url">
+                  {{ env.urlDescarga }}
+                </a>
+                <small class="envio-link__meta">
+                  @if (env.enlaceVencido) {
+                    <strong>Enlace vencido.</strong> Regenerá para que el cliente pueda descargar otra vez.
+                  } @else if (env.enlaceVenceEn) {
+                    Vence el {{ env.enlaceVenceEn | date:'dd/MM/yyyy' }}
+                  }
+                  @if ((env.descargas ?? 0) > 0) {
+                    · {{ env.descargas }} descarga{{ env.descargas === 1 ? '' : 's' }}
+                  }
+                  @if (env.ultimaDescargaEn) {
+                    · última {{ env.ultimaDescargaEn | date:'dd/MM/yyyy HH:mm' }}
+                  }
+                </small>
+              </div>
+            </div>
+            <app-button variant="ghost" tamano="sm" icono="refresh"
+                        [cargando]="regenerandoEnlace()"
+                        (clic)="regenerarEnlace(env.idEnvio)">
+              Regenerar link
+            </app-button>
+          </div>
+        }
+
         <div class="envio-card__acciones">
           <app-button variant="primary" icono="check_circle" (clic)="abrirRespuesta('aceptacion')">
             Registrar aceptación

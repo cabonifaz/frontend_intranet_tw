@@ -110,6 +110,49 @@
       @if (tab() === 'resumen') {
         <div class="contenido">
 
+          <!-- #4483 — Card de órdenes OS/OM a generar cuando la propuesta está aceptada -->
+          @if (ordenesAGenerar(); as og) {
+            @if (og.aceptada && og.ordenesAGenerar.length > 0) {
+              <div class="emision-card" [class.emision-card--multi]="og.ordenesAGenerar.length > 1">
+                <div class="emision-card__head">
+                  <span class="material-symbols-outlined">dynamic_feed</span>
+                  <div>
+                    <strong>
+                      Esta propuesta genera
+                      {{ og.ordenesAGenerar.length === 2 ? '1 OM + 1 OS' : (og.ordenesAGenerar[0] === 'OM' ? '1 OM' : '1 OS') }}
+                    </strong>
+                    <small>Flags del suministro + local definen cuáles se emiten (una orden por local).</small>
+                  </div>
+                  @if (og.resumenPorOrden[0].puedeEmitir) {
+                    <app-button variant="primary" icono="send"
+                                [cargando]="emitiendoOrdenes()"
+                                (clic)="emitirOrdenesPropuesta()">
+                      Emitir órdenes
+                    </app-button>
+                  }
+                </div>
+                <div class="emision-card__lista">
+                  @for (r of og.resumenPorOrden; track r.tipo) {
+                    <div class="emision-item" [class.emision-item--om]="r.tipo === 'OM'">
+                      <span class="emision-item__tipo">{{ r.tipo }}</span>
+                      <div class="emision-item__meta">
+                        <strong>{{ r.nEquiposPendientes }} de {{ r.nEquipos }} equipo{{ r.nEquipos === 1 ? '' : 's' }}</strong>
+                        <small>{{ r.nConceptos }} concepto{{ r.nConceptos === 1 ? '' : 's' }} · {{ r.nLocalesPendientes }} local{{ r.nLocalesPendientes === 1 ? '' : 'es' }} pendiente{{ r.nLocalesPendientes === 1 ? '' : 's' }}</small>
+                      </div>
+                      @if (r.ordenesActivas.length > 0) {
+                        <div class="emision-item__activas">
+                          @for (o of r.ordenesActivas; track o.idOs) {
+                            <span class="emision-chip" [title]="o.estado">{{ o.numero }}</span>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          }
+
           <!-- KPIs -->
           <div class="kpis-fila">
             <div class="kpi-card">

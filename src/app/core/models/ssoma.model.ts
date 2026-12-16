@@ -711,6 +711,16 @@ export interface ExcepcionSsoma {
 
 export type EstadoRespuestaEnvio = 'esperando' | 'aceptado' | 'observado' | 'cancelado';
 
+/** #4488 — Doc enviado al cliente (dentro del historial, por bloque). */
+export interface DocEnviadoCliente {
+  tipo:          'proyecto' | 'personal';
+  idDoc:         number;
+  requisito:     string;
+  tecnico:       string | null;      // null si es doc de proyecto
+  nombreArchivo: string;
+  tamanoBytes:   number;
+}
+
 export interface EnvioClienteItem {
   idEnvio:                number;
   fechaEnvio:             string;
@@ -727,6 +737,34 @@ export interface EnvioClienteItem {
   respondidoPor:          string | null;
   docsObservados:         number[] | null;
   comentarioObservacion:  string | null;
+  // #4488 (16-dic): envío por link de descarga (modo "enlace"). Los campos quedan
+  // opcionales para no romper envíos históricos por adjuntos.
+  modoEnvio?:             'enlace' | 'adjuntos';
+  urlDescarga?:           string | null;
+  enlaceVenceEn?:         string | null;
+  enlaceVencido?:         boolean;
+  enlaceRegeneradoEn?:    string | null;
+  descargas?:             number;
+  ultimaDescargaEn?:      string | null;
+  docsEnviados?:          DocEnviadoCliente[];
+}
+
+/** #4488 — Respuesta al enviar al cliente con link. */
+export interface EnviarClienteResultado {
+  idEnvio:        number;
+  estadoSsoma:    EstadoSsoma;
+  urlDescarga:    string | null;
+  enlaceVenceEn:  string | null;
+  nDocumentos:    number;
+}
+
+/** #4488 — Respuesta al regenerar el link del envío. */
+export interface RegenerarEnlaceResultado {
+  idEnvio:        number;
+  urlDescarga:    string;
+  enlaceVenceEn:  string;
+  correoEnviado:  boolean;
+  avisoCorreo:    string | null;
 }
 
 export interface EnvioActivoSsoma {
@@ -736,6 +774,14 @@ export interface EnvioActivoSsoma {
   docsAdjuntos:   number[];
   estadoPrevio:   EstadoSsoma;
   enviadoPor:     string;
+  // #4488 (16-dic): envío por link de descarga.
+  modoEnvio?:          'enlace' | 'adjuntos';
+  urlDescarga?:        string | null;
+  enlaceVenceEn?:      string | null;
+  enlaceVencido?:      boolean;
+  enlaceRegeneradoEn?: string | null;
+  descargas?:          number;
+  ultimaDescargaEn?:   string | null;
 }
 
 export type TipoEventoTimelineSsoma =

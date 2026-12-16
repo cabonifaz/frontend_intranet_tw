@@ -161,6 +161,35 @@
   &__acciones { display: flex; gap: 10px; flex-wrap: wrap; }
 }
 
+// #4488 — Link de descarga del envío
+.envio-link {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin: 10px 0 12px;
+  padding: 10px 12px; background: #FFFFFF;
+  border: 1px solid #BFDBFE; border-radius: 8px;
+
+  &--vencido { border-color: #FECACA; background: #FEF2F2; }
+
+  &__info {
+    display: flex; align-items: flex-start; gap: 10px; min-width: 0;
+    .material-symbols-outlined { color: #2563EB; font-size: 20px; flex-shrink: 0; }
+  }
+
+  &__url {
+    display: block; font-size: 12.5px; color: #1D4ED8;
+    text-decoration: none; word-break: break-all;
+    max-width: 480px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    &:hover { text-decoration: underline; }
+  }
+
+  &__meta {
+    display: block; font-size: 11.5px; color: #64748B; margin-top: 2px;
+    strong { color: #B91C1C; }
+  }
+
+  &--vencido &__info .material-symbols-outlined { color: #DC2626; }
+}
+
 // ── Grupos de requisitos ──────────────────────────────────────────────
 .grupo {
   background: #FFFFFF; border: 1px solid #E2E8F0;

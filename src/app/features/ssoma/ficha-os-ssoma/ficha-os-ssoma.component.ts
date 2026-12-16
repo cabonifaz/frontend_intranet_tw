@@ -130,6 +130,7 @@ export class FichaOsSsomaComponent implements OnInit {
   readonly idUsuarioSel    = signal<number | null>(null);
   readonly idTipoSrvSel    = signal<number | null>(null);
   readonly guardandoAccion = signal(false);
+  readonly regenerandoEnlace = signal(false);   // #4488
 
   // Flags según estado SSOMA
   readonly puedeExcepcion = computed(() => this.ficha()?.cabecera.estadoSsoma === 'pendiente_ssoma');
@@ -275,6 +276,22 @@ export class FichaOsSsomaComponent implements OnInit {
   async onCancelado(): Promise<void> {
     this.modalCancelar.set(false);
     await this.cargar();
+  }
+
+  // #4488 — Regenerar link de descarga del envío activo.
+  async regenerarEnlace(idEnvio: number): Promise<void> {
+    if (this.regenerandoEnlace()) return;
+    this.regenerandoEnlace.set(true);
+    try {
+      const r = await this.ssomaSvc.regenerarEnlaceEnvio(Number(this.idOs()), idEnvio);
+      const sufijo = r.correoEnviado ? '' : ` ${r.avisoCorreo ?? '(no se pudo reenviar el correo)'}`;
+      this.toastSvc.exito('Link regenerado.' + (sufijo ? ' ' + sufijo : ''));
+      await this.cargar();
+    } catch (e: unknown) {
+      this.toastSvc.error(e instanceof Error ? e.message : 'No se pudo regenerar el enlace.');
+    } finally {
+      this.regenerandoEnlace.set(false);
+    }
   }
 
   // #14-dic — Devolver a Operaciones

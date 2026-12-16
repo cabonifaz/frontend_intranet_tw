@@ -38,6 +38,7 @@ const SUB_ESTADOS: { codigo: SubEstadoProgramacion | 'todos'; label: string }[] 
   { codigo: 'pendiente_ssoma',          label: 'En SSOMA' },
   { codigo: 'observada_programacion',   label: 'Observada por cliente' },
   { codigo: 'pendiente_programar',      label: 'Por programar' },
+  { codigo: 'pendiente_parcial',        label: 'Pendiente parcial' },  // #4509
   { codigo: 'pendiente_reprogramacion', label: 'Por reprogramar' },
 ];
 
@@ -539,6 +540,7 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
     switch (se) {
       case 'pendiente_preasignacion':  return 'Por pre-asignar';     // #14-dic
       case 'pendiente_programar':      return 'Por programar';
+      case 'pendiente_parcial':        return 'Pendiente parcial';   // #4509
       case 'pendiente_conf_cliente':   return 'Por confirmar cliente';
       case 'pendiente_reprogramacion': return 'Por reprogramar';
       case 'pendiente_ssoma':          return 'Por SSOMA';
@@ -554,6 +556,7 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
     switch (se) {
       case 'pendiente_preasignacion':  return 'chip chip--azul';   // #14-dic — arranque del flujo
       case 'pendiente_programar':      return 'chip chip--gris';
+      case 'pendiente_parcial':        return 'chip chip--ambar';  // #4509 — OS parcialmente programada
       case 'pendiente_conf_cliente':   return 'chip chip--ambar';
       case 'pendiente_reprogramacion': return 'chip chip--morado';
       case 'pendiente_ssoma':          return 'chip chip--rojo';
