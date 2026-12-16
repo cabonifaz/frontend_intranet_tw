@@ -17,12 +17,12 @@ interface DocAdjuntable {
  * HU-73 — Enviar la OS SSOMA al cliente.
  *
  * #4488 (14-dic cliente): se envían automáticamente TODOS los documentos vigentes
- * de los 2 bloques (proyecto + personal). El usuario no selecciona docs. El correo
- * NO adjunta archivos: siempre se envía un link de descarga de la nube para evitar
- * recarga en casillas corporativas. Los destinatarios se escriben como chips estilo
- * Gmail (Enter/coma confirma, click × remueve). Habilitado solo desde
- * `habilitada_ssoma` / `habilitada_con_excepcion` → en ese momento todos los docs
- * ya están vigentes por definición.
+ * de los 3 bloques (Empresa TW + Proyecto + Personal) que exige la celda de la
+ * matriz SSOMA, excluyendo los que tienen excepción autorizada. El usuario no
+ * selecciona docs: el back arma la lista al enviar y adjunta un link de descarga
+ * (ZIP con carpetas Empresa/, Proyecto/, Personal/<técnico>/). Los destinatarios
+ * se escriben como chips estilo Gmail. Habilitado solo desde `habilitada_ssoma`
+ * o `habilitada_con_excepcion`.
  */
 @Component({
   selector: 'app-modal-enviar-cliente',
@@ -41,6 +41,8 @@ export class ModalEnviarClienteComponent {
   readonly requisitosProyecto = input<RequisitoFichaSsoma[]>([]);
   /** #4488: requisitos del bloque "Personal" de la ficha (técnicos tentativos). */
   readonly requisitosPersonal = input<RequisitoFichaSsoma[]>([]);
+  /** #4488 (16-dic): requisitos del bloque "Empresa (TW)" de la ficha. */
+  readonly requisitosEmpresa  = input<RequisitoFichaSsoma[]>([]);
 
   readonly enviado = output<void>();
   readonly cerrado = output<void>();
@@ -53,8 +55,10 @@ export class ModalEnviarClienteComponent {
   readonly enviando = signal(false);
   readonly error    = signal('');
 
-  // #4488: se arman las dos listas desde los requisitos (solo los que ya tienen doc
-  // vigente y no observado — en `habilitada_ssoma` todos cumplen esa condición).
+  // #4488: contadores informativos por bloque (solo los requisitos de la ficha que
+  // tienen idDoc visible: para Personal y Empresa no siempre lo tienen porque los
+  // docs reales viven por técnico o a nivel corporativo).
+  // El back decide los docs reales al enviar — la UI solo muestra totales.
   readonly docsProyecto = computed<DocAdjuntable[]>(() =>
     this.filtrarVigentes(this.requisitosProyecto()),
   );
@@ -63,7 +67,9 @@ export class ModalEnviarClienteComponent {
     this.filtrarVigentes(this.requisitosPersonal()),
   );
 
-  readonly totalDocs = computed(() => this.docsProyecto().length + this.docsPersonal().length);
+  readonly docsEmpresa = computed<DocAdjuntable[]>(() =>
+    this.filtrarVigentes(this.requisitosEmpresa()),
+  );
 
   private filtrarVigentes(lista: RequisitoFichaSsoma[]): DocAdjuntable[] {
     return lista
@@ -71,9 +77,11 @@ export class ModalEnviarClienteComponent {
       .map(r => ({ idDoc: r.idDoc!, nombre: r.nombre, archivo: r.nombreArchivo ?? '' }));
   }
 
+  // #4488 (16-dic): el back decide los docs reales al enviar. El front no valida
+  // cuántos hay — basta con que haya destinatarios válidos.
   readonly puedeEnviar = computed(() => {
     const d = this.destinatarios();
-    return d.length > 0 && d.length <= 10 && this.totalDocs() > 0;
+    return d.length > 0 && d.length <= 10;
   });
 
   private readonly rxEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -134,13 +142,16 @@ export class ModalEnviarClienteComponent {
     this.enviando.set(true);
     this.error.set('');
     try {
-      const idsProyecto = this.docsProyecto().map(d => d.idDoc);
-      const idsPersonal = this.docsPersonal().map(d => d.idDoc);
-      // #4488: `docsAdjuntos` lo ignora el back (envía todos los vigentes de los 2 bloques).
-      // Se manda igual por compat; el back arma el link de descarga en la nube con TTL 30d.
+      // #4488: `docsAdjuntos` lo ignora el back (envía todos los vigentes de los 3 bloques
+      // que exige la celda, sin excepciones autorizadas). Se manda igual por compat.
+      const idsVisibles = [
+        ...this.docsEmpresa().map(d => d.idDoc),
+        ...this.docsProyecto().map(d => d.idDoc),
+        ...this.docsPersonal().map(d => d.idDoc),
+      ];
       const resultado = await this.ssomaSvc.enviarCliente(this.idOs(), {
         destinatarios: this.destinatarios().map(email => ({ email })),
-        docsAdjuntos: [...idsProyecto, ...idsPersonal],
+        docsAdjuntos: idsVisibles,
         mensaje:      this.mensaje().trim() || null,
       });
       const nDocs = resultado.nDocumentos;

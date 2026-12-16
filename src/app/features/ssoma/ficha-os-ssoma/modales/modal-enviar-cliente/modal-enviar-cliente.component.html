@@ -19,9 +19,10 @@
     <div>
       <strong>El correo se enviará con un link de descarga.</strong>
       <small>
-        Todos los documentos vigentes de proyecto y personal viajan por link (sin
-        adjuntos). Al enviarse, la OS pasa a
-        <strong>“enviada al cliente”</strong>.
+        Viajan por link los documentos vigentes de los <strong>3 bloques</strong>
+        (Empresa TW, Proyecto y Personal) que la matriz SSOMA exige para esta celda,
+        excluyendo los que tienen excepción autorizada. El back arma el ZIP al enviar.
+        La OS pasa a <strong>“enviada al cliente”</strong>.
       </small>
     </div>
   </div>
@@ -58,11 +59,35 @@
       </div>
     </div>
 
-    <!-- #4488 — Qué se envía (informativo, sin selección) -->
+    <!-- #4488 — Qué se envía (informativo, sin selección). Los conteos muestran
+         solo los requisitos de la ficha que tienen idDoc visible; el back puede
+         enviar más (docs de técnicos, de la empresa TW) que no figuran como
+         requisito individual en la ficha. -->
     <div class="seccion">
       <div class="seccion__header">
         <span class="seccion__titulo">Documentos que se enviarán</span>
-        <span class="seccion__hint">Se envían todos los vigentes de los 2 bloques.</span>
+        <span class="seccion__hint">Lista final la define el back al momento del envío.</span>
+      </div>
+
+      <div class="bloque-adj">
+        <div class="bloque-adj__head">
+          <span class="material-symbols-outlined">apartment</span>
+          <strong>Empresa (TW)</strong>
+          <span class="bloque-adj__contador">{{ docsEmpresa().length }}</span>
+        </div>
+        @if (docsEmpresa().length === 0) {
+          <div class="bloque-adj__vacio">Sin documentos de empresa vinculados en la ficha.</div>
+        } @else {
+          <ul class="bloque-adj__lista">
+            @for (d of docsEmpresa(); track d.idDoc) {
+              <li>
+                <span class="material-symbols-outlined">description</span>
+                <span class="bloque-adj__nombre">{{ d.nombre }}</span>
+                @if (d.archivo) { <small>{{ d.archivo }}</small> }
+              </li>
+            }
+          </ul>
+        }
       </div>
 
       <div class="bloque-adj">
@@ -93,7 +118,9 @@
           <span class="bloque-adj__contador">{{ docsPersonal().length }}</span>
         </div>
         @if (docsPersonal().length === 0) {
-          <div class="bloque-adj__vacio">Sin documentos vigentes de personal.</div>
+          <div class="bloque-adj__vacio">
+            Los docs personales viajan por técnico; el back los agrega al ZIP al enviar.
+          </div>
         } @else {
           <ul class="bloque-adj__lista">
             @for (d of docsPersonal(); track d.idDoc) {

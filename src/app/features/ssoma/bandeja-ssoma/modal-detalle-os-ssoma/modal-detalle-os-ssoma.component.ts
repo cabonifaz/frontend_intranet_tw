@@ -23,6 +23,7 @@ export interface PedidoEnviarCliente {
   razonSocial: string;
   requisitosPersonal: RequisitoFichaSsoma[];
   requisitosProyecto: RequisitoFichaSsoma[];
+  requisitosEmpresa:  RequisitoFichaSsoma[];
 }
 
 export interface PedidoRegistrarRespuesta {
@@ -132,6 +133,7 @@ export class ModalDetalleOsSsomaComponent implements OnInit {
       razonSocial:        c.razonSocial,
       requisitosPersonal: this.personal(),
       requisitosProyecto: this.proyecto(),
+      requisitosEmpresa:  this.empresa(),
     });
   }
 

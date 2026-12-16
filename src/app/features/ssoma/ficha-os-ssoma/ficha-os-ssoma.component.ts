@@ -103,9 +103,14 @@ export class FichaOsSsomaComponent implements OnInit {
     this.ficha()?.requisitos.filter(r => r.tipo === 'proyecto') ?? [],
   );
 
-  // #4488 — El modal enviar-cliente ahora envía los 2 bloques (proyecto + personal).
+  // #4488 (16-dic) — El modal enviar-cliente ahora envía los 3 bloques
+  // (Empresa TW + Proyecto + Personal) que la matriz exige para la celda.
   readonly requisitosPersonal = computed(() =>
     this.ficha()?.requisitos.filter(r => r.tipo === 'personal') ?? [],
+  );
+
+  readonly requisitosEmpresa = computed(() =>
+    this.ficha()?.requisitos.filter(r => r.tipo === 'empresa') ?? [],
   );
 
   readonly tecnicosParaSolicitud = computed(() =>
