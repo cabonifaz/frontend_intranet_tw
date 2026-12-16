@@ -276,7 +276,10 @@ export class FichaOrdenServicioComponent implements OnInit {
       const p = await this.svc.prepararNueva(idPropuesta);
       this.preparacion.set(p);
       this.idContactoSel.set(p.idContactoDefault);
-      if (p.tipo === 'OM' && p.datosCertificadoDefault) {
+      // #4485: la sección 5 "Datos del Certificado" aplica también a OS (cliente 04-dic P3).
+      // El back ya devuelve `certificado` para OS y OM, y el mapper lo expone como
+      // `datosCertificadoDefault`; hidratamos el signal sin filtrar por tipo.
+      if (p.datosCertificadoDefault) {
         this.datosCertificado.set({ ...p.datosCertificadoDefault });
       }
       this.conceptos.set([...(p.conceptosSugeridos ?? [])]);
@@ -330,7 +333,8 @@ export class FichaOrdenServicioComponent implements OnInit {
       this.fechaDesde.set(this.soloFecha(d.datosGenerales.fechaProgramadaDesde));
       this.fechaHasta.set(this.soloFecha(d.datosGenerales.fechaProgramadaHasta));
       this.observaciones.set(d.observaciones ?? '');
-      if (d.tipo === 'OM' && d.datosCertificado) {
+      // #4485: idem en modo edición — la sección 5 aplica para OS y OM.
+      if (d.datosCertificado) {
         this.datosCertificado.set({ ...d.datosCertificado });
       }
       this.conceptos.set([...(d.conceptos ?? [])]);
