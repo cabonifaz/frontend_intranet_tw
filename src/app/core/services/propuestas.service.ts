@@ -4,12 +4,9 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { RespuestaApi } from '../models/autenticacion.model';
 import {
-  EmitirOrdenesPropuestaRequest,
-  EmitirOrdenesPropuestaResultado,
   EstadoPropuesta,
   FiltrosPropuestas,
   KpisPropuestas,
-  OrdenesAGenerarPropuesta,
   PropuestaListaItem,
   PropuestasPaginado,
   TipoPropuesta,
@@ -304,30 +301,6 @@ export class PropuestasService {
       this.http.get<RespuestaApi<DatosNuevaPropuestaApi>>(`${this.base}/nueva`, { params })
     );
     if (!r.datos) throw new Error(r.mensaje || 'No se pudo cargar el requerimiento.');
-    return r.datos;
-  }
-
-  // ─── #4483 — Órdenes OS/OM a generar según flags del suministro ──────────
-  // GET /api/crm/propuestas/{id}/ordenes-a-generar
-  async obtenerOrdenesAGenerar(idPropuesta: number): Promise<OrdenesAGenerarPropuesta> {
-    const r = await firstValueFrom(
-      this.http.get<RespuestaApi<OrdenesAGenerarPropuesta>>(`${this.base}/${idPropuesta}/ordenes-a-generar`)
-    );
-    if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje || 'No se pudieron cargar las órdenes a generar.');
-    return r.datos;
-  }
-
-  // POST /api/crm/propuestas/{id}/emitir-ordenes — transaccional (todas o ninguna)
-  async emitirOrdenesPropuesta(
-    idPropuesta: number,
-    dto: EmitirOrdenesPropuestaRequest,
-  ): Promise<EmitirOrdenesPropuestaResultado> {
-    const r = await firstValueFrom(
-      this.http.post<RespuestaApi<EmitirOrdenesPropuestaResultado>>(
-        `${this.base}/${idPropuesta}/emitir-ordenes`, dto,
-      )
-    );
-    if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje || 'No se pudieron emitir las órdenes.');
     return r.datos;
   }
 
