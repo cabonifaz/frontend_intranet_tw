@@ -758,6 +758,13 @@ export interface EnviarClienteResultado {
   nDocumentos:    number;
 }
 
+/** #4488 — Conteos reales desduplicados que viajarán en el ZIP, por bloque. */
+export interface PreviewEnvioCliente {
+  empresa:   number;
+  proyecto:  number;
+  personal:  number;
+}
+
 /** #4488 — Respuesta al regenerar el link del envío. */
 export interface RegenerarEnlaceResultado {
   idEnvio:        number;

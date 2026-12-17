@@ -73,7 +73,7 @@
         <div class="bloque-adj__head">
           <span class="material-symbols-outlined">apartment</span>
           <strong>Empresa (TW)</strong>
-          <span class="bloque-adj__contador">{{ docsEmpresa().length }}</span>
+          <span class="bloque-adj__contador">{{ totalEmpresa() }}</span>
         </div>
         @if (docsEmpresa().length === 0) {
           <div class="bloque-adj__vacio">Sin documentos de empresa vinculados en la ficha.</div>
@@ -94,7 +94,7 @@
         <div class="bloque-adj__head">
           <span class="material-symbols-outlined">folder_special</span>
           <strong>Proyecto</strong>
-          <span class="bloque-adj__contador">{{ docsProyecto().length }}</span>
+          <span class="bloque-adj__contador">{{ totalProyecto() }}</span>
         </div>
         @if (docsProyecto().length === 0) {
           <div class="bloque-adj__vacio">Sin documentos vigentes de proyecto.</div>
@@ -115,7 +115,7 @@
         <div class="bloque-adj__head">
           <span class="material-symbols-outlined">badge</span>
           <strong>Personal</strong>
-          <span class="bloque-adj__contador">{{ docsPersonal().length }}</span>
+          <span class="bloque-adj__contador">{{ totalPersonal() }}</span>
         </div>
         @if (docsPersonal().length === 0) {
           <div class="bloque-adj__vacio">

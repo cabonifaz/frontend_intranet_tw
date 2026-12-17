@@ -19,6 +19,7 @@ import {
   EnviarClienteRequest,
   EnviarClienteResultado,
   EnvioClienteItem,
+  PreviewEnvioCliente,
   RegenerarEnlaceResultado,
   EventoTimelineSsoma,
   FichaSsomaOs,
@@ -525,6 +526,20 @@ export class SsomaService {
       ),
     );
     if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje);
+    return r.datos;
+  }
+
+  /**
+   * #4488 — Conteos reales desduplicados por bloque (empresa, proyecto, personal) del modal
+   * "Enviar al cliente". Lo arma el back con la misma lógica del envío real.
+   */
+  async previewEnvioCliente(idOs: number): Promise<PreviewEnvioCliente> {
+    const r = await firstValueFrom(
+      this.http.get<RespuestaApi<PreviewEnvioCliente>>(
+        `${this.base}/os/${idOs}/enviar-cliente/preview`,
+      ),
+    );
+    if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje || 'No se pudo obtener el preview.');
     return r.datos;
   }
 
