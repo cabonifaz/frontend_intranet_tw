@@ -22,6 +22,7 @@ import {
   PropuestaDisponibleOcDto,
   VinculacionOrdenCompraDto,
 } from '../../../../core/models/ordenes-compra.model';
+import { etiquetaSugerencia } from '../sugerencia-oc.util';
 
 type Decision = 'validar' | 'observar' | 'correccion_cliente' | 'nueva_version';
 
@@ -228,6 +229,11 @@ export class RegistrarOcComponent {
     if (!estricta && r.advertencias > 0)                     return 'observar';
     return 'validar';
   });
+
+  /** El back manda la "sugerencia" como enum; acá se traduce a texto humano para mostrar. */
+  etiquetaSugerencia(valor: string | null | undefined): string {
+    return etiquetaSugerencia(valor);
+  }
 
   /** Texto, icono y variante del botón principal según la acción decidida. */
   readonly botonPrincipal = computed(() => {
