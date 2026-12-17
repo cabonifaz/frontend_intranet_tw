@@ -5,6 +5,7 @@ import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { SeccionComponent } from '../../../../shared/ui/seccion/seccion.component';
 import { MonedaPipe } from '../../../../shared/pipes/moneda.pipe';
 import { ComparacionOrdenCompraDto } from '../../../../core/models/ordenes-compra.model';
+import { etiquetaSugerencia } from '../sugerencia-oc.util';
 
 type Tab = 'campos' | 'conceptos' | 'insights';
 type FiltroSeveridad = 'todas' | 'discrepancias' | 'coincidentes';
@@ -284,10 +285,18 @@ export class ModalVerComparacionOcComponent {
     return this.itemsOpcionales().filter(i => i.enPropuestas.includes(idP));
   });
 
-  /** True si debemos mostrar el pool consolidado en vez del desglose por propuesta. */
-  readonly usarPoolConsolidado = computed(() =>
-    this.propuestas().length > 1 && !this.idPropuestaFiltro() && this.itemsConsolidados().length > 0,
-  );
+  /**
+   * True si debemos mostrar el pool consolidado en vez del desglose por propuesta.
+   * - Multi-propuesta sin pill: siempre pool (vista agregada).
+   * - Mono-propuesta: pool como fallback cuando la IA no corrió (evaluaciones vacías) y
+   *   solo tenemos itemsConsolidados de reglas — así al menos se muestra "falta/sobra en OC".
+   */
+  readonly usarPoolConsolidado = computed(() => {
+    if (this.itemsConsolidados().length === 0) return false;
+    if (this.idPropuestaFiltro()) return false;
+    if (this.propuestas().length > 1) return true;
+    return this.conceptos().length === 0;
+  });
 
   readonly insights = computed(() => {
     const idP = this.idPropuestaFiltro();
@@ -302,6 +311,11 @@ export class ModalVerComparacionOcComponent {
 
   onCerrar(): void { this.cerrar.emit(); }
   cambiarTab(t: Tab): void { this.tab.set(t); }
+
+  /** El back manda la sugerencia como enum (correccion_cliente, observar, …). Acá se traduce a texto humano. */
+  etiquetaSugerencia(valor: string | null | undefined): string {
+    return etiquetaSugerencia(valor);
+  }
 
   claseSeveridad(sev: string): string {
     return ({ ok: 'sev--ok', advertencia: 'sev--adv', critico: 'sev--crit', sin_dato: 'sev--neutro' } as Record<string, string>)[sev] ?? 'sev--neutro';
