@@ -91,6 +91,7 @@
         <th>N.° OM</th>
         <th>FECHA EMISIÓN</th>
         <th>CLIENTE / RUC</th>
+        <th>SEDE</th>
         <th>RESPONSABLE DE LA ORDEN</th>
         <th class="tabla__th--centro">N.° EQUIPOS</th>
         <th class="tabla__th--centro">N.° CONCEPTOS</th>
@@ -126,6 +127,9 @@
                 <span class="tabla__cliente-ruc">{{ item.ruc }}</span>
               }
             </div>
+          </td>
+          <td>
+            <span class="tabla__rq">{{ item.nombreSede ?? '—' }}</span>
           </td>
           <td>
             @if (item.responsable) {

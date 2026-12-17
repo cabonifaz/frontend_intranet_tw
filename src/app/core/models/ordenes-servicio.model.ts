@@ -72,6 +72,8 @@ export interface ItemBandejaOrdenServicio {
   idCliente:              number | null;
   razonSocial:            string | null;
   ruc:                    string | null;
+  idSede:                 number | null;
+  nombreSede:             string | null;
   idPropuesta:            number | null;
   numeroPropuesta:        string | null;         // ej. "PRO-0045-2026"
   versionPropuesta:       number | null;
@@ -477,6 +479,8 @@ export interface DatosGeneralesOs {
   diasHabilesEstimados?:  number | null;
   razonSocial:            string;
   ruc:                    string;
+  idSede:                 number | null;
+  nombreSede:             string | null;
   direccionOperaciones:   string | null;
   contactoPlanta:         string | null;
   comercialResponsable:   string;

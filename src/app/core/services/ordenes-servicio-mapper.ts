@@ -675,6 +675,8 @@ export function mapDetalleBaseApi(dto: DetalleOrdenServicioApi): DetalleOrdenSer
       diasHabilesEstimados: dto.diasHabilesEstimados,
       razonSocial:          dto.razonSocial ?? '',
       ruc:                  dto.ruc ?? '',
+      idSede:               dto.idSede,
+      nombreSede:           dto.sede,
       direccionOperaciones: dto.direccionOperaciones,
       contactoPlanta:       dto.contacto,
       comercialResponsable: dto.responsable ?? '',
