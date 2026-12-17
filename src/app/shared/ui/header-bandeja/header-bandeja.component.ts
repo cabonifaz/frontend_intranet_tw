@@ -15,7 +15,7 @@ import { SiPermisoDirective } from '../../../core/directives/si-permiso.directiv
  *     [breadcrumb]="breadcrumb"
  *     titulo="CRM / Órdenes de Compra"
  *     subtitulo="Control de OC recibidas, cobertura económica y habilitación del flujo operativo"
- *     textoBoton="+ Nueva Orden de Compra"
+ *     textoBoton="Nueva Orden de Compra"
  *     permisoBoton="oc_registrar"
  *     (clicBoton)="nuevaOc()" />
  */
