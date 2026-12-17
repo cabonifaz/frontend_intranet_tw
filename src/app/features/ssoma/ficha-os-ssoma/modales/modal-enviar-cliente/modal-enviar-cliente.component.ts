@@ -1,8 +1,8 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SsomaService } from '../../../../../core/services/ssoma.service';
 import { ToastService } from '../../../../../core/services/toast.service';
-import { RequisitoFichaSsoma } from '../../../../../core/models/ssoma.model';
+import { PreviewEnvioCliente, RequisitoFichaSsoma } from '../../../../../core/models/ssoma.model';
 import { ModalComponent } from '../../../../../shared/ui/modal/modal.component';
 import { ButtonComponent } from '../../../../../shared/ui/button/button.component';
 import { CampoComponent } from '../../../../../shared/ui/campo/campo.component';
@@ -55,10 +55,9 @@ export class ModalEnviarClienteComponent {
   readonly enviando = signal(false);
   readonly error    = signal('');
 
-  // #4488: contadores informativos por bloque (solo los requisitos de la ficha que
-  // tienen idDoc visible: para Personal y Empresa no siempre lo tienen porque los
-  // docs reales viven por técnico o a nivel corporativo).
-  // El back decide los docs reales al enviar — la UI solo muestra totales.
+  // #4488: lista "detallada" de docs por bloque — solo para listar los requisitos de la ficha
+  // con idDoc visible (Proyecto los tiene; Personal y Empresa en general no, porque los docs
+  // reales viven por técnico o a nivel corporativo).
   readonly docsProyecto = computed<DocAdjuntable[]>(() =>
     this.filtrarVigentes(this.requisitosProyecto()),
   );
@@ -75,6 +74,35 @@ export class ModalEnviarClienteComponent {
     return lista
       .filter(r => r.idDoc != null && r.estado !== 'observado' && r.estado !== 'faltante')
       .map(r => ({ idDoc: r.idDoc!, nombre: r.nombre, archivo: r.nombreArchivo ?? '' }));
+  }
+
+  // #4488 (post-14-dic): el back tiene la cuenta real de archivos desduplicados por bloque
+  // (ej. 2 técnicos con la misma SCTR → 1 doc, distinta SCTR → 2 docs). Se consulta al abrir
+  // el modal y se usa para los chips del contador.
+  readonly preview = signal<PreviewEnvioCliente | null>(null);
+  readonly cargandoPreview = signal(false);
+
+  readonly totalEmpresa  = computed(() => this.preview()?.empresa  ?? this.docsEmpresa().length);
+  readonly totalProyecto = computed(() => this.preview()?.proyecto ?? this.docsProyecto().length);
+  readonly totalPersonal = computed(() => this.preview()?.personal ?? this.docsPersonal().length);
+
+  constructor() {
+    effect(() => {
+      const id = this.idOs();
+      if (!id) return;
+      void this.cargarPreview(id);
+    });
+  }
+
+  private async cargarPreview(idOs: number): Promise<void> {
+    this.cargandoPreview.set(true);
+    try {
+      this.preview.set(await this.ssomaSvc.previewEnvioCliente(idOs));
+    } catch {
+      this.preview.set(null);   // sin preview el modal cae al conteo legacy
+    } finally {
+      this.cargandoPreview.set(false);
+    }
   }
 
   // #4488 (16-dic): el back decide los docs reales al enviar. El front no valida
