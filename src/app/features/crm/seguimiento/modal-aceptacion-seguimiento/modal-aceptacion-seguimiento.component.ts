@@ -39,9 +39,13 @@ export class ModalAceptacionSeguimientoComponent {
     const basico = this.idTipoAceptacion() !== null
         && !!this.fecha()
         && this.archivos().length > 0;
+    if (!basico) return false;
+    // Mientras la IA está analizando la evidencia, no permitimos confirmar: evita
+    // que el usuario avance antes de que el dictamen llegue y lo rechace al final.
+    if (this.validandoIa()) return false;
     // Si la IA ya respondió y rechazó, bloqueamos hasta que adjunten otra evidencia.
     if (this.dictamenIa()?.estado === 'rechazada') return false;
-    return basico;
+    return true;
   });
 
   readonly subtitulo = computed(() => {
