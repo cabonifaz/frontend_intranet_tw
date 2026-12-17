@@ -526,6 +526,8 @@ export interface DetalleOrdenServicioApi {
   idCliente:              number | null;
   razonSocial:            string | null;
   ruc:                    string | null;
+  idSede:                 number | null;
+  sede:                   string | null;
   direccionOperaciones:   string | null;
   idContacto:             number | null;
   contacto:               string | null;

@@ -526,6 +526,8 @@ export interface DetalleOrdenMetrologiaApi {
   idCliente:              number | null;
   razonSocial:            string | null;
   ruc:                    string | null;
+  idSede:                 number | null;
+  sede:                   string | null;
   direccionOperaciones:   string | null;
   idContacto:             number | null;
   contacto:               string | null;
@@ -675,6 +677,8 @@ export function mapDetalleBaseApi(dto: DetalleOrdenMetrologiaApi): DetalleOrdenM
       diasHabilesEstimados: dto.diasHabilesEstimados,
       razonSocial:          dto.razonSocial ?? '',
       ruc:                  dto.ruc ?? '',
+      idSede:               dto.idSede,
+      nombreSede:           dto.sede,
       direccionOperaciones: dto.direccionOperaciones,
       contactoPlanta:       dto.contacto,
       comercialResponsable: dto.responsable ?? '',
