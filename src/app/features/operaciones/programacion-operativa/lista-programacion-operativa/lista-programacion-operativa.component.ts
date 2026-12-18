@@ -30,16 +30,13 @@ import { ModalPreasignarComponent } from '../modal-preasignar/modal-preasignar.c
 
 type Tab = 'vista_principal' | 'pendientes' | 'por_confirmar' | 'programados';
 
-// #14-dic — Sub-estados visibles dentro del tab Pendientes.
-// 'pendiente_conf_cliente' vive en su propio tab (Por confirmar), así que no se lista acá.
+// Tab Pendientes = sub-estados accionables por Operaciones (fix 17-dic):
+// solo 'pendiente_preasignacion' y 'pendiente_programar'. Los demás viven en sus bandejas propias
+// (SSOMA, tab Por confirmar cliente, tab Programados).
 const SUB_ESTADOS: { codigo: SubEstadoProgramacion | 'todos'; label: string }[] = [
   { codigo: 'todos',                    label: 'Todos' },
   { codigo: 'pendiente_preasignacion',  label: 'Por pre-asignar' },
-  { codigo: 'pendiente_ssoma',          label: 'En SSOMA' },
-  { codigo: 'observada_programacion',   label: 'Observada por cliente' },
   { codigo: 'pendiente_programar',      label: 'Por programar' },
-  { codigo: 'pendiente_parcial',        label: 'Pendiente parcial' },  // #4509
-  { codigo: 'pendiente_reprogramacion', label: 'Por reprogramar' },
 ];
 
 const RANGOS: { codigo: NonNullable<FiltrosProgramacionOperativa['rango']>; label: string }[] = [
@@ -98,7 +95,7 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
 
   // Filtros
   readonly filtros = signal<FiltrosProgramacionOperativa>({
-    subEstado: 'pendiente_preasignacion',  // #14-dic — el tab Pendientes arranca por el primer sub_estado del flujo
+    subEstado: 'todos',  // #17-dic — arranque en "Todos" para no esconder filas de otros sub-estados del grupo Pendientes
     rango:     'esta_semana',
     tipo:      'todos',
     pagina:    1,
@@ -190,15 +187,20 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
     this.limpiarSeleccion();
   }
 
-  /** Click sobre una fila: en modo normal programa o ve detalle; en modo selección, toggle. */
+  /** Click sobre una fila: en modo normal programa o ve detalle; en modo selección, toggle.
+   *  #17-dic — La ficha Programar solo se abre desde el tab Pendientes. En "Por confirmar" y
+   *  "Programados" la OS ya tiene su programación activa, así que el click abre el detalle
+   *  aunque `puedeProgramar=true` por equipos pendientes (caso parcial). */
   onFilaClick(item: ItemProgramacion): void {
     if (this.modoSeleccionMasiva()) {
       if (item.puedeProgramar) this.toggleSeleccion(item.idOs);
       return;
     }
-    // Modo normal: si se puede programar, va directo a la ficha de programar; si no, muestra el detalle.
-    if (item.puedeProgramar) this.programarOs(item);
-    else                     this.verDetalle(item);
+    if (this.tab() === 'pendientes' && item.puedeProgramar) {
+      this.programarOs(item);
+    } else {
+      this.verDetalle(item);
+    }
   }
 
   irAProgramarMasivamente(): void {
@@ -287,7 +289,7 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
     this.filtros.update(f => ({
       ...f,
       pagina: 1,
-      subEstado: t === 'pendientes'    ? 'pendiente_preasignacion'  // #14-dic — arranque del flujo nuevo
+      subEstado: t === 'pendientes'    ? 'todos'  // #17-dic — mostrar todo el grupo Pendientes, no un sub-estado específico
                : t === 'por_confirmar' ? 'pendiente_conf_cliente'
                : 'todos',
     }));
