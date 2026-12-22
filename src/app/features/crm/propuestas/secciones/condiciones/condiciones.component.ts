@@ -37,11 +37,14 @@ export class CondicionesComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const r = await this.textosSvc.obtenerTextosBase(undefined, undefined, 'Activo', false, 1, 500);
+      // #4512 — filtramos por la categoria propia para que la autoinsercion de
+      // predeterminados traiga solo los de Condiciones (no los de Detalle, etc.).
+      const r = await this.textosSvc.obtenerTextosBase(undefined, 'condiciones', 'Activo', false, 1, 500);
       this.textos.set(r.items.map(t => ({
-        id:        t.idTextoBase,
-        texto:     t.textoClausula,
-        categoria: t.tipoCategoriaLabel ?? 'Textos Base',
+        id:               t.idTextoBase,
+        texto:            t.textoClausula,
+        categoria:        t.tipoCategoriaLabel ?? 'Textos Base',
+        esPredeterminado: t.esPredeterminado,
       })));
     } catch { /* silencioso */ }
   }

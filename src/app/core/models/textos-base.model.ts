@@ -79,14 +79,15 @@ export interface CategoriaTextoBase {
 }
 
 export const CATEGORIAS_TEXTO_BASE: CategoriaTextoBase[] = [
-  { value: 'servicio_saludo',   label: 'Servicio · Saludo' },
-  { value: 'comercial_saludo',  label: 'Comercial · Saludo' },
-  { value: 'propuesta',          label: 'Propuesta (Cláusulas generales de alcance)' },
-  { value: 'recomendaciones',    label: 'Recomendaciones' },
-  { value: 'condiciones',        label: 'Condiciones Comerciales' },
-  { value: 'garantia',           label: 'Garantía' },
-  { value: 'legal',              label: 'Cláusula Legal' },
-  { value: 'firma_pie',          label: 'Firma / Pie de página' },
+  { value: 'servicio_saludo',     label: 'Servicio · Saludo' },
+  { value: 'comercial_saludo',    label: 'Comercial · Saludo' },
+  { value: 'propuesta',            label: 'Propuesta (Cláusulas generales de alcance)' },
+  { value: 'recomendaciones',      label: 'Recomendaciones' },
+  { value: 'condiciones',          label: 'Condiciones Comerciales' },
+  { value: 'suministros_cliente',  label: 'Suministros a cargo del Cliente' },
+  { value: 'garantia',             label: 'Garantía' },
+  { value: 'legal',                label: 'Cláusula Legal' },
+  { value: 'firma_pie',            label: 'Firma / Pie de página' },
 ];
 
 export interface SeccionDossier {

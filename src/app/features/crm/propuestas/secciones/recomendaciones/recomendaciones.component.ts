@@ -34,9 +34,10 @@ export class RecomendacionesComponent implements OnInit {
     try {
       const r = await this.textosSvc.obtenerTextosBase(undefined, 'recomendaciones', 'Activo', false, 1, 200);
       this.textos.set(r.items.map(t => ({
-        id:        t.idTextoBase,
-        texto:     t.textoClausula,
-        categoria: t.tipoCategoriaLabel ?? 'Textos Base',
+        id:               t.idTextoBase,
+        texto:            t.textoClausula,
+        categoria:        t.tipoCategoriaLabel ?? 'Textos Base',
+        esPredeterminado: t.esPredeterminado,
       })));
     } catch { /* silencioso */ }
   }

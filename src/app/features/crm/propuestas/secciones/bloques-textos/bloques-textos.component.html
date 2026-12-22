@@ -59,6 +59,8 @@
                 type="text"
                 class="bloque-grupo__titulo"
                 [value]="g.titulo"
+                placeholder="Nuevo grupo"
+                title="Haz clic para escribir el título del grupo (opcional)"
                 (change)="actualizarTituloGrupo(g.id, $any($event.target).value)"
                 (click)="$event.stopPropagation()"
                 draggable="false"
