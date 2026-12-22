@@ -1,0 +1,182 @@
+// HU-103 — Bandeja de Evaluaciones de Servicio Técnico.
+// Estilos tomados del patrón de la bandeja M17 Emisión de Certificados.
+
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+}
+
+// Alineación vertical consistente de las celdas (patrón M17 — evita que las
+// filas se desfasen cuando una celda tiene 2 líneas y otra solo 1).
+:host ::ng-deep td {
+  vertical-align: middle;
+}
+
+.fila {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--tw-gris-50);
+  }
+}
+
+// Las columnas N° EV + Cliente ahora usan las clases globales
+// .tabla__propuesta-cell / .tabla__codigo / .tabla__rq / .tabla__cliente del sistema
+// (definidas en src/styles.scss), para mantener consistencia con las bandejas de RQ,
+// Propuestas, OC, OS y OM.
+
+.col-tecnico {
+  white-space: nowrap;
+
+  .avatar {
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  &__linea {
+    display: flex; align-items: center; gap: 6px;
+  }
+  &__apoyo {
+    display: block;
+    font-size: 11px;
+    color: var(--tw-gris-500);
+    padding-left: 38px;
+  }
+  .sin-asignar {
+    color: var(--tw-gris-400);
+    font-style: italic;
+  }
+}
+
+.col-sede {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 220px;
+
+  > span {
+    font-size: 13px;
+    color: var(--tw-gris-900);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.chip-recojo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  padding: 2px 8px;
+  background: #F1F5F9;
+  color: #64748B;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 500;
+
+  .material-symbols-outlined { font-size: 13px; }
+
+  &--si {
+    background: #FFFBEB;
+    color: #92400E;
+  }
+}
+
+.sin-asignar {
+  color: var(--tw-gris-400);
+  font-style: italic;
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--tw-gris-900);
+  color: var(--tw-blanco);
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.num {
+  text-align: center;
+
+  strong {
+    font-size: 16px;
+    font-weight: 600;
+  }
+}
+
+// Badges de estado + prioridad (reutiliza el patrón del M17).
+
+.badge-estado {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &[data-variante="default"] {
+    background: var(--tw-gris-100);
+    color: var(--tw-gris-700);
+  }
+
+  &[data-variante="azul"] {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  &[data-variante="morado"] {
+    background: #ede9fe;
+    color: #6d28d9;
+  }
+
+  &[data-variante="ambar"] {
+    background: #fef3c7;
+    color: #b45309;
+  }
+
+  &[data-variante="verde"] {
+    background: #d1fae5;
+    color: #047857;
+  }
+
+  &[data-variante="rojo"] {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+}
+
+.acciones {
+  text-align: right;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--tw-gris-500);
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background var(--tw-transicion), color var(--tw-transicion);
+
+  &:hover {
+    background: var(--tw-gris-100);
+    color: var(--tw-gris-900);
+  }
+
+  .material-symbols-outlined {
+    font-size: 20px;
+  }
+}

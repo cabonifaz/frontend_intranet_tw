@@ -1,0 +1,159 @@
+<div class="pagina">
+
+  <!-- Header: breadcrumb + título + botón primario "Nueva Evaluación" -->
+  <app-header-bandeja
+    [breadcrumb]="breadcrumb"
+    titulo="Servicio Técnico / Evaluaciones"
+    subtitulo="Visitas técnicas previas de diagnóstico para los RQ derivados a Servicio Técnico">
+    <app-button variant="primary" icono="add" (clic)="nuevaEvaluacion()">
+      Nueva Evaluación
+    </app-button>
+  </app-header-bandeja>
+
+  <!-- KPIs -->
+  <app-kpi-grid [columnas]="4">
+    <app-kpi-card icono="event_available" etiqueta="PROGRAMADAS"
+                  [valor]="kpis().programadas" subtitulo="en agenda del técnico" variante="azul" />
+    <app-kpi-card icono="engineering"     etiqueta="EN EJECUCIÓN"
+                  [valor]="kpis().enEjecucion" subtitulo="técnicos en campo" variante="morado" />
+    <app-kpi-card icono="check_circle"    etiqueta="FINALIZADAS"
+                  [valor]="kpis().finalizadas" subtitulo="con informe cargado" variante="verde" />
+    <app-kpi-card icono="calendar_month"  etiqueta="DEL MES"
+                  [valor]="kpis().esteMesTotales" subtitulo="emitidas este mes" variante="ambar" />
+  </app-kpi-grid>
+
+  <!-- Barra de filtros estándar -->
+  <app-barra-filtros-bandeja
+    [cantidadActivos]="filtrosActivos()"
+    [(busqueda)]="busqueda"
+    placeholder="Buscar por N° EV, RQ, cliente, RUC o técnico..."
+    (aplicar)="cargar(true)"
+    (limpiar)="limpiarFiltros()">
+
+    <div class="col-full">
+      <label>ESTADO</label>
+      <select [ngModel]="estado()" (ngModelChange)="estado.set($event)">
+        @for (op of estadoOpciones; track op.codigo) {
+          <option [value]="op.codigo">{{ op.label }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label>TÉCNICO</label>
+      <select [ngModel]="idTecnico()" (ngModelChange)="idTecnico.set($event)">
+        <option [ngValue]="null">Todos</option>
+        @for (t of tecnicos(); track t.idUsuario) {
+          <option [ngValue]="t.idUsuario">{{ t.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label>MODALIDAD</label>
+      <select [ngModel]="recojo()" (ngModelChange)="recojo.set($event)">
+        <option value="todos">Todas</option>
+        <option value="no">In situ (técnico va al cliente)</option>
+        <option value="si">Recojo (al Laboratorio TW)</option>
+      </select>
+    </div>
+    <div>
+      <label>DESDE</label>
+      <input type="date" [ngModel]="fechaDesde()" (ngModelChange)="fechaDesde.set($event)" />
+    </div>
+    <div>
+      <label>HASTA</label>
+      <input type="date" [ngModel]="fechaHasta()" (ngModelChange)="fechaHasta.set($event)" />
+    </div>
+  </app-barra-filtros-bandeja>
+
+  <!-- Tabla con paginación -->
+  <app-tabla-paginada
+    [cargando]="cargando()"
+    [vacio]="!cargando() && filas().length === 0"
+    [error]="error()"
+    [total]="total()"
+    [pagina]="pagina()"
+    [porPagina]="porPagina"
+    textoItems="evaluaciones"
+    textoVacio="No hay evaluaciones con los filtros aplicados."
+    (paginar)="onPaginar($event)">
+    <thead>
+      <tr>
+        <th>N° EV</th>
+        <th>CLIENTE</th>
+        <th>SEDE / MODALIDAD</th>
+        <th class="num">EQUIPOS</th>
+        <th>TÉCNICO(S)</th>
+        <th>FECHA PROG.</th>
+        <th>ESTADO</th>
+        <th class="acciones"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (f of filas(); track f.idEvaluacion) {
+        <tr class="fila" (click)="abrirDetalle(f)">
+          <td>
+            <div class="tabla__propuesta-cell">
+              <span class="tabla__codigo">{{ f.numeroEvaluacion }}</span>
+              <span class="tabla__rq">{{ f.numeroRq }}</span>
+            </div>
+          </td>
+          <td>
+            <div class="tabla__cliente">
+              <span class="tabla__cliente-nombre" [title]="f.cliente">{{ f.cliente }}</span>
+              <span class="tabla__cliente-ruc">RUC {{ f.ruc }}</span>
+            </div>
+          </td>
+          <td>
+            <div class="col-sede">
+              <span>{{ f.nombreSede }}</span>
+              <small class="chip-recojo" [class.chip-recojo--si]="f.recojoEquipos">
+                <span class="material-symbols-outlined">
+                  {{ f.recojoEquipos ? 'local_shipping' : 'place' }}
+                </span>
+                {{ f.recojoEquipos ? 'Recojo TW' : 'In situ' }}
+              </small>
+            </div>
+          </td>
+          <td class="num"><strong>{{ f.cantidadEquipos }}</strong></td>
+          <td class="col-tecnico">
+            @if (f.tecnico) {
+              <div class="col-tecnico__linea">
+                <span class="avatar">{{ iniciales(f.tecnico) }}</span>
+                <span>{{ f.tecnico }}</span>
+              </div>
+              @if (f.tecnicoApoyo) {
+                <small class="col-tecnico__apoyo">+ {{ f.tecnicoApoyo }}</small>
+              }
+            } @else {
+              <span class="sin-asignar">— sin asignar</span>
+            }
+          </td>
+          <td>{{ f.fechaEvaluacion | date:'dd/MM/yy' }}</td>
+          <td>
+            <span class="badge-estado" [attr.data-variante]="varianteEstado(f.estado)">
+              {{ ESTADO_LABEL[f.estado] }}
+            </span>
+          </td>
+          <td class="acciones" (click)="$event.stopPropagation()">
+            <button class="icon-btn" title="Ver detalle" (click)="abrirDetalle(f)">
+              <span class="material-symbols-outlined">visibility</span>
+            </button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </app-tabla-paginada>
+
+  @if (modalElegirRqAbierto()) {
+    <app-modal-elegir-rq-evaluacion
+      (cerrar)="cerrarModalElegirRq()"
+      (rqElegido)="onRqElegido($event)" />
+  }
+
+  @if (modalDetalleId(); as id) {
+    <app-modal-detalle-evaluacion
+      [idEvaluacion]="id"
+      (cerrar)="cerrarModalDetalle()" />
+  }
+
+</div>
