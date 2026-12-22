@@ -38,3 +38,21 @@ export function breadcrumbSsoma(...cola: Array<string | BreadcrumbItem>): Breadc
     ...cola.map(x => typeof x === 'string' ? { label: x } : x),
   ];
 }
+
+/** M17 Emisión de Certificados · Jefe de Metrología. */
+export function breadcrumbMetrologia(...cola: Array<string | BreadcrumbItem>): BreadcrumbItem[] {
+  return [
+    INICIO,
+    { label: 'Metrología' },
+    ...cola.map(x => typeof x === 'string' ? { label: x } : x),
+  ];
+}
+
+/** M11 Seguimiento Operativo / M12 Revisión / M18 Evaluaciones · área Servicio Técnico. */
+export function breadcrumbServicioTecnico(...cola: Array<string | BreadcrumbItem>): BreadcrumbItem[] {
+  return [
+    INICIO,
+    { label: 'Servicio Técnico' },
+    ...cola.map(x => typeof x === 'string' ? { label: x } : x),
+  ];
+}

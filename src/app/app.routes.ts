@@ -457,6 +457,32 @@ export const routes: Routes = [
             m => m.BandejaSsomaComponent
           ),
       },
+      // M17 Emisión de Certificados — Jefe de Metrología (Sprint 6, HU-98 a HU-101)
+      {
+        path: 'metrologia/emision-certificados',
+        canActivate: [permisoRutaGuard('emision_certificados')],
+        loadComponent: () =>
+          import('./features/metrologia/emision-certificados/lista-emision-certificados/lista-emision-certificados.component').then(
+            m => m.ListaEmisionCertificadosComponent,
+          ),
+      },
+      // M18 Evaluaciones de Servicio Técnico (Sprint 6, HU-102 a HU-104).
+      // El permiso `evaluacion_bandeja` aún no existe en back → ruta sin guard por ahora,
+      // mientras armamos los prototipos con mocks. Se agrega el guard cuando Bryan lo entregue.
+      {
+        path: 'servicio-tecnico/evaluaciones',
+        loadComponent: () =>
+          import('./features/servicio-tecnico/evaluaciones/lista-evaluaciones/lista-evaluaciones.component').then(
+            m => m.ListaEvaluacionesComponent,
+          ),
+      },
+      {
+        path: 'servicio-tecnico/evaluaciones/nueva/:idRq',
+        loadComponent: () =>
+          import('./features/servicio-tecnico/evaluaciones/ficha-registrar-evaluacion/ficha-registrar-evaluacion.component').then(
+            m => m.FichaRegistrarEvaluacionComponent,
+          ),
+      },
       {
         path: 'ssoma/ficha/:idOs',
         loadComponent: () =>
