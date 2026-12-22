@@ -14,6 +14,8 @@ import { HeroHeaderComponent } from '../../../../shared/ui/hero-header/hero-head
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { SeccionComponent } from '../../../../shared/ui/seccion/seccion.component';
 import { ModalAsignarRecursoComponent } from '../modal-asignar-recurso/modal-asignar-recurso.component';
+// #4519 — Modal que confirma la coordinación con Servicio Técnico cuando la OS vende equipos.
+import { ModalConfirmacionSuministrosComponent } from '../modal-confirmacion-suministros/modal-confirmacion-suministros.component';
 
 /** HU-36 — Ficha "Programar Servicio". Crea la Programación activa de una OS. */
 @Component({
@@ -22,6 +24,7 @@ import { ModalAsignarRecursoComponent } from '../modal-asignar-recurso/modal-asi
     CommonModule, FormsModule,
     BreadcrumbComponent, HeroHeaderComponent, ButtonComponent, SeccionComponent,
     ModalAsignarRecursoComponent,
+    ModalConfirmacionSuministrosComponent,
   ],
   templateUrl: './ficha-programar-os.component.html',
   styleUrl: './ficha-programar-os.component.scss',
@@ -192,8 +195,32 @@ export class FichaProgramarOsComponent implements OnInit {
     }
   }
 
+  /** #4519: cuando el back marque la OS con `incluyeVenta=true`, el botón Programar
+   *  abre primero el modal de confirmación de suministros; al confirmar se dispara
+   *  `programarImpl(true)`. Si no hay venta, se programa directo. */
+  readonly modalConfirmacionAbierto = signal(false);
+
   async programar(): Promise<void> {
     if (!this.puedeGuardar() || this.guardando()) return;
+    const orden = this.ficha()?.orden;
+    if (!orden) return;
+    if (orden.incluyeVenta === true) {
+      this.modalConfirmacionAbierto.set(true);
+      return;
+    }
+    await this.programarImpl(false);
+  }
+
+  onConfirmacionSuministros(): void {
+    this.modalConfirmacionAbierto.set(false);
+    void this.programarImpl(true);
+  }
+
+  cerrarConfirmacionSuministros(): void {
+    this.modalConfirmacionAbierto.set(false);
+  }
+
+  private async programarImpl(coordinacionConfirmada: boolean): Promise<void> {
     const idOs = this.ficha()?.orden.idOs;
     if (!idOs) return;
     this.guardando.set(true);
@@ -208,6 +235,7 @@ export class FichaProgramarOsComponent implements OnInit {
         idsEquipos:         this.idsEquipos(),
         observaciones:      this.observaciones() || null,
       };
+      if (coordinacionConfirmada) dto.coordinacionServicioTecnicoConfirmada = true;
       const r = await this.svc.crearProgramacion(dto);
       this.toast.exito(`Programación ${r.codigo} creada.`);
       this.router.navigate(['/operaciones/programacion']);

@@ -1,0 +1,34 @@
+<app-modal
+  titulo="Confirmación de disponibilidad de suministros"
+  ancho="md"
+  icono="fact_check"
+  iconoColor="azul"
+  (cerrar)="onCerrar()">
+
+  <div class="mcs-body">
+    <p class="mcs-mensaje">
+      Esta OS incluye la <strong>venta de equipos, instrumentos o pesas</strong>.
+      Antes de programar, confirme que Servicio Técnico ha validado la
+      habilitación y disponibilidad de los suministros.
+    </p>
+
+    <label class="mcs-check">
+      <input type="checkbox"
+             [ngModel]="confirmado()"
+             (ngModelChange)="confirmado.set($event)" />
+      <span class="mcs-check__box"></span>
+      <span class="mcs-check__texto">
+        Sí, Servicio Técnico confirmó la disponibilidad de los suministros.
+      </span>
+    </label>
+  </div>
+
+  <div modalFooter class="mcs-footer">
+    <app-button variant="ghost" (clic)="onCerrar()">Cancelar</app-button>
+    <app-button variant="primary" icono="check"
+                [disabled]="!puedeContinuar()"
+                (clic)="onConfirmar()">
+      Confirmar y continuar
+    </app-button>
+  </div>
+</app-modal>

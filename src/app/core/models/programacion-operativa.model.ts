@@ -251,6 +251,11 @@ export interface OrdenParaProgramar {
   codigoProgramacionActiva?: string | null;
   puedeProgramar:            boolean;
   motivoNoProgramable?:      string | null;
+  /** #4519: true cuando la OS incluye ítems de clase Equipo / Instrumento / Pesa (venta).
+   *  Si viene true, al "Programar" el front abre el modal de confirmación con Servicio
+   *  Técnico antes de disparar la creación. Pendiente de que Bryan lo exponga —
+   *  mientras tanto es undefined y el modal no se dispara. */
+  incluyeVenta?:             boolean;
 }
 
 export interface EquipoProgramacion {
@@ -369,6 +374,11 @@ export interface CrearProgramacionRequest {
   idsTecnicosApoyo?:  number[];
   idsEquipos?:        number[];
   observaciones?:     string | null;
+  /** #4519: true cuando el asistente de Operaciones marcó el checkbox del modal
+   *  "Confirmación de disponibilidad de suministros". Obligatorio cuando la OS
+   *  tiene `incluyeVenta: true`; el back debe guardarlo en la OS (campos
+   *  `coordinacion_servicio_tecnico_confirmada_en` + `confirmada_por`). */
+  coordinacionServicioTecnicoConfirmada?: boolean;
 }
 
 export interface ProgramacionCreada {
