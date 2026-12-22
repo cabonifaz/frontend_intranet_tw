@@ -32,7 +32,7 @@ export class RecomendacionesComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const r = await this.textosSvc.obtenerTextosBase(undefined, 'recomendaciones', 'Activo', false, 1, 200);
+      const r = await this.textosSvc.obtenerTextosBase(undefined, 'propuesta_recomendaciones', 'Activo', false, 1, 200);
       this.textos.set(r.items.map(t => ({
         id:               t.idTextoBase,
         texto:            t.textoClausula,

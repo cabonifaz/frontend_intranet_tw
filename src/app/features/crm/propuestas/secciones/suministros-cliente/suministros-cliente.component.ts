@@ -32,10 +32,10 @@ export class SuministrosClienteComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      // #4512 — categoria propia 'suministros_cliente' para que la autoinsercion
-      // de predeterminados traiga solo los textos que aplican a esta seccion.
-      // Bryan agrega la fila en tabla_maestra (IdMaestro=70) para el label.
-      const r = await this.textosSvc.obtenerTextosBase(undefined, 'suministros_cliente', 'Activo', false, 1, 200);
+      // #4512 — categoria propia 'propuesta_suministros_cliente' para que la
+      // autoinsercion de predeterminados traiga solo los textos que aplican a
+      // esta seccion.
+      const r = await this.textosSvc.obtenerTextosBase(undefined, 'propuesta_suministros_cliente', 'Activo', false, 1, 200);
       this.textos.set(r.items.map(t => ({
         id:               t.idTextoBase,
         texto:            t.textoClausula,
