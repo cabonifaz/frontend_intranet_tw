@@ -303,12 +303,20 @@ export class ModalDetalleOmComponent implements OnInit, OnDestroy {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = cert.nombreArchivo ?? `${cert.numeroCertificado ?? 'certificado'}.xlsx`;
+      a.download = cert.nombreArchivo ?? `${cert.numeroCertificado ?? 'certificado'}${this.extensionDesdeBlob(blob)}`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (e: unknown) {
       this.toast.error(e instanceof Error ? e.message : 'No se pudo descargar el certificado.');
     }
+  }
+
+  /** Infere `.pdf` / `.xlsx` del MIME del blob cuando el back no mandó el nombreArchivo. */
+  private extensionDesdeBlob(blob: Blob): string {
+    const t = (blob.type ?? '').toLowerCase();
+    if (t.includes('pdf')) return '.pdf';
+    if (t.includes('spreadsheet') || t.includes('excel')) return '.xlsx';
+    return '';
   }
 
   labelSituacion(s: SituacionCertificado): string {
@@ -395,7 +403,7 @@ export class ModalDetalleOmComponent implements OnInit, OnDestroy {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = p.equipo.archivoCertificado ?? `${p.equipo.numeroCertificado ?? 'certificado'}.xlsx`;
+      a.download = p.equipo.archivoCertificado ?? `${p.equipo.numeroCertificado ?? 'certificado'}${this.extensionDesdeBlob(blob)}`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (e: unknown) {

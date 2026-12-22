@@ -67,12 +67,12 @@
 
     <!-- Selector de archivo -->
     <div class="msc-campo">
-      <label>Archivo (.xlsx, máx. 10 MB)</label>
+      <label>Archivo (.xlsx o .pdf, máx. 10 MB)</label>
       <label class="msc-dropzone"
              [class.msc-dropzone--ok]="archivo() && validacion()?.ok !== false"
              [class.msc-dropzone--error]="validacion()?.ok === false || error()">
         <input type="file"
-               accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+               accept=".xlsx,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf"
                (change)="onArchivoChange($event)"
                [disabled]="subiendo()" />
         @if (!archivo()) {
@@ -100,7 +100,7 @@
           <strong>El nombre no coincide</strong>
           <small>{{ validacion()?.motivo }}</small>
           @if (validacion()?.esperado) {
-            <small>Esperado: <code>{{ validacion()?.esperado }}.xlsx</code></small>
+            <small>Esperado: <code>{{ validacion()?.esperado }}.xlsx</code> o <code>{{ validacion()?.esperado }}.pdf</code></small>
           }
         </div>
       </div>

@@ -57,7 +57,7 @@ export class ModalSubirCertificadoComponent {
 
   readonly nombreEsperado = computed(() => {
     const n = this.certificado().numeroCertificado;
-    return n ? `${n}.xlsx` : null;
+    return n ? `${n}.xlsx o ${n}.pdf` : null;
   });
 
   readonly puedeSubir = computed(() => !!this.archivo() && !this.subiendo() && this.validacion()?.ok !== false);
@@ -74,8 +74,8 @@ export class ModalSubirCertificadoComponent {
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
     if (!file) return;
-    if (!/\.xlsx$/i.test(file.name)) {
-      this.error.set('El archivo debe ser un .xlsx');
+    if (!/\.(xlsx|pdf)$/i.test(file.name)) {
+      this.error.set('El archivo debe ser un .xlsx o .pdf');
       this.archivo.set(null);
       return;
     }
@@ -92,7 +92,7 @@ export class ModalSubirCertificadoComponent {
   private async validarNombre(file: File): Promise<void> {
     this.validando.set(true);
     try {
-      const numero = file.name.replace(/\.xlsx$/i, '');
+      const numero = file.name.replace(/\.(xlsx|pdf)$/i, '');
       const r = await this.svc.validarNumeroCertificado(
         this.idOm(),
         this.certificado().idOsEquipo,
