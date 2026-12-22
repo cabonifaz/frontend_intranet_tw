@@ -29,7 +29,8 @@
         <input type="number" min="0" formControlName="plazoEntrega" />
       </app-campo>
       <app-campo label="Días">
-        <select formControlName="plazoEntregaUnidad">
+        <select formControlName="plazoEntregaUnidad"
+                [attr.disabled]="form.controls.plazoEntregaADefinir.value ? '' : null">
           <option value="habiles">Días hábiles</option>
           <option value="calendario">Días calendario</option>
         </select>
@@ -38,6 +39,17 @@
         <input type="number" min="0" formControlName="validezOferta" />
       </app-campo>
     </div>
+
+    <!-- #4511: checkbox que reemplaza al número cuando el plazo aún está por acordar. -->
+    <label class="check-plazo-a-definir">
+      <input type="checkbox" formControlName="plazoEntregaADefinir" />
+      <span class="check-plazo-a-definir__box"></span>
+      <span class="check-plazo-a-definir__texto">
+        <strong>A definir con el cliente</strong>
+        <small>Si lo marcas, en el PDF de la propuesta se imprime el texto
+          <em>"A definir con el cliente"</em> en lugar del número de días.</small>
+      </span>
+    </label>
 
     <div class="toggle-linea">
       <app-toggle formControlName="igvDesagregado" />
