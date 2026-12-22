@@ -1,7 +1,9 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
+import { Subscription } from 'rxjs';
 import { SsomaService } from '../../../core/services/ssoma.service';
+import { NotificacionesRealtimeService } from '../../../core/services/notificaciones-realtime.service';
 import {
   ALERTA_BANDEJA_FILTRO,
   AlertaBandeja,
@@ -60,8 +62,10 @@ const KPI_VACIOS: KpisBandejaSsoma = {
   templateUrl: './bandeja-ssoma.component.html',
   styleUrl: './bandeja-ssoma.component.scss',
 })
-export class BandejaSsomaComponent implements OnInit {
+export class BandejaSsomaComponent implements OnInit, OnDestroy {
   private readonly ssomaSvc = inject(SsomaService);
+  private readonly realtime = inject(NotificacionesRealtimeService);
+  private refrescoSub?: Subscription;
 
   readonly modalIdOs = signal<number | null>(null);
 
@@ -111,6 +115,18 @@ export class BandejaSsomaComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     await this.cargar();
     this.cargarKpisVencimientos();
+    // #4518 — Refresco en vivo: cuando el back emite os.emitida (nueva OS/OM entra a SSOMA)
+    // o cambia estado (habilitación, envío al cliente, respuesta), recarga la bandeja.
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      if (s.tipo === 'os.emitida' || s.tipo === 'os.estado_cambiado') {
+        void this.cargar();
+        void this.cargarKpisVencimientos();
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.refrescoSub?.unsubscribe();
   }
 
   /** Llamada paralela para los KPIs "Docs por vencer" y "Docs vencidos". */

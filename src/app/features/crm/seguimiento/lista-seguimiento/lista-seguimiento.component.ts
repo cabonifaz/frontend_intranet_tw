@@ -2,8 +2,10 @@ import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { SeguimientoService } from '../../../../core/services/seguimiento.service';
 import { OrdenesCompraService } from '../../../../core/services/ordenes-compra.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { ModalClienteEnvioOcComponent } from '../../ordenes-compra/modal-cliente-envio-oc/modal-cliente-envio-oc.component';
 import {
@@ -66,7 +68,9 @@ export class ListaSeguimientoComponent implements OnInit, OnDestroy {
   private readonly ocSvc    = inject(OrdenesCompraService);
   private readonly toastSvc = inject(ToastService);
   private readonly router   = inject(Router);
+  private readonly realtime = inject(NotificacionesRealtimeService);
   private pollingId: ReturnType<typeof setInterval> | null = null;
+  private refrescoSub?: Subscription;
 
   readonly cargando = signal(true);
   readonly error    = signal('');
@@ -112,10 +116,19 @@ export class ListaSeguimientoComponent implements OnInit, OnDestroy {
   async ngOnInit(): Promise<void> {
     await this.cargar();
     this.pollingId = setInterval(() => { void this.cargar(true); }, ListaSeguimientoComponent.POLLING_MS);
+    // #4518 — Refresco en vivo: cuando el back emite vb.resuelto (propuesta enviada al cliente),
+    // oc.registrada/anulada (cambia OC pendientes / Aceptadas mes) o vb.asignado (entra al pipeline).
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      if (s.tipo === 'vb.resuelto' || s.tipo === 'vb.asignado'
+          || s.tipo === 'oc.registrada' || s.tipo === 'oc.anulada') {
+        void this.cargar(true);
+      }
+    });
   }
 
   ngOnDestroy(): void {
     if (this.pollingId !== null) { clearInterval(this.pollingId); this.pollingId = null; }
+    this.refrescoSub?.unsubscribe();
   }
 
   filtrosActivos(): number {
