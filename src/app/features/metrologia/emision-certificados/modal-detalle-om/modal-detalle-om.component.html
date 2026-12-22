@@ -1,0 +1,765 @@
+<app-modal [titulo]="tituloModal()"
+           [subtitulo]="subtitulo()"
+           ancho="xl"
+           icono="description"
+           iconoColor="azul"
+           (cerrar)="onCerrar()">
+
+  <!-- Badges del header: N° OM + estado -->
+  @if (resumen(); as r) {
+    <span modalHeaderBadges class="mdom-header-badges">
+      <span class="mdom-titulo-sep">/</span>
+      <span class="mdom-titulo-num">{{ r.cabecera.numeroOm }}</span>
+      <span class="badge badge--azul">OM</span>
+      <span class="badge badge--verde">● {{ r.cabecera.estadoOm }}</span>
+    </span>
+  }
+
+  @if (cargandoResumen()) {
+    <div class="mdom-loading">
+      <div class="mdom-spinner"></div>
+      <span>Cargando detalle de la OM…</span>
+    </div>
+  } @else if (errorResumen()) {
+    <div class="mdom-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ errorResumen() }}
+    </div>
+  } @else if (resumen(); as r) {
+
+    <!-- Tabs -->
+    <div class="mdom-tabs-wrap">
+      <app-tabs [tabs]="tabsDef()" [activo]="tab()" (cambio)="cambiarTab($event)" />
+    </div>
+
+    <!-- ═══ CONTENIDO ═══ -->
+    <div class="mdom-contenido">
+
+      <!-- ─── Tab Resumen ─── -->
+      @if (tab() === 'resumen') {
+        <section class="mdom-seccion">
+          <header class="mdom-seccion__header">
+            <h3>
+              <span class="material-symbols-outlined mdom-seccion__icono">receipt_long</span>
+              Datos de la Orden
+            </h3>
+          </header>
+          <div class="mdom-grid">
+            <div><label>N° OM</label><span class="mdom-mono">{{ r.cabecera.numeroOm }}</span></div>
+            <div><label>Fecha de Emisión</label><span>{{ r.cabecera.fechaEmision | date:'dd/MM/yyyy' }}</span></div>
+            <div><label>Lugar de Calibración</label>
+              <span>{{ r.cabecera.lugar === 'in_situ' ? 'In situ' : 'Laboratorio' }}</span>
+            </div>
+            <div><label>RQ Origen</label><span>{{ r.cabecera.psmRq ?? '—' }}</span></div>
+            <div><label>Cliente</label><span>{{ r.cabecera.cliente }}</span></div>
+            <div><label>RUC</label><span class="mdom-mono">{{ r.cabecera.ruc }}</span></div>
+            <div><label>Sede</label><span>{{ r.cabecera.sede ?? '—' }}</span></div>
+            <div><label>Contacto</label><span>{{ r.cabecera.contacto ?? '—' }}</span></div>
+            <div><label>Correo / Teléfono</label>
+              <span>{{ r.cabecera.contactoCorreo ?? '—' }}
+                @if (r.cabecera.contactoTelefono) {
+                  <small> · {{ r.cabecera.contactoTelefono }}</small>
+                }
+              </span>
+            </div>
+            <div><label>Metrólogo Responsable</label>
+              @if (r.cabecera.metrologo) {
+                <span class="mdom-tecnico">
+                  <span class="mdom-avatar">{{ iniciales(r.cabecera.metrologo) }}</span>
+                  {{ r.cabecera.metrologo }}
+                </span>
+              } @else {
+                <span class="mdom-sin-asignar">— sin asignar</span>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="mdom-seccion">
+          <header class="mdom-seccion__header">
+            <h3>
+              <span class="material-symbols-outlined mdom-seccion__icono">insights</span>
+              Avance de Calibración
+            </h3>
+          </header>
+          <div class="mdom-kpis">
+            <div class="mdom-kpi mdom-kpi--azul">
+              <div class="mdom-kpi__valor">{{ r.kpis.creados }}</div>
+              <div class="mdom-kpi__label">Creados</div>
+            </div>
+            <div class="mdom-kpi mdom-kpi--morado">
+              <div class="mdom-kpi__valor">{{ r.kpis.enEstadoAsignado }}</div>
+              <div class="mdom-kpi__label">Asignados</div>
+            </div>
+            <div class="mdom-kpi mdom-kpi--ambar">
+              <div class="mdom-kpi__valor">{{ r.kpis.enCalibracion }}</div>
+              <div class="mdom-kpi__label">En calibración</div>
+            </div>
+            <div class="mdom-kpi mdom-kpi--verde">
+              <div class="mdom-kpi__valor">{{ r.kpis.finalizados }}</div>
+              <div class="mdom-kpi__label">Finalizados</div>
+            </div>
+            <div class="mdom-kpi mdom-kpi--azul">
+              <div class="mdom-kpi__valor">{{ r.kpis.enviados }}</div>
+              <div class="mdom-kpi__label">Enviados al cliente</div>
+            </div>
+          </div>
+        </section>
+
+        @if (r.certificadosPorTipo?.length) {
+          <section class="mdom-seccion">
+            <header class="mdom-seccion__header">
+              <h3>
+                <span class="material-symbols-outlined mdom-seccion__icono">verified</span>
+                Certificados por Tipo
+              </h3>
+            </header>
+            <ul class="mdom-tipos">
+              @for (t of r.certificadosPorTipo; track t.idTipoCertificado) {
+                <li class="mdom-tipo">
+                  <strong>{{ t.tipoCertificado }}</strong>
+                  <span class="mdom-tipo__cant">{{ t.cantidad }}</span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        <section class="mdom-seccion">
+          <header class="mdom-seccion__header">
+            <h3>
+              <span class="material-symbols-outlined mdom-seccion__icono">history</span>
+              Actividad Reciente
+            </h3>
+          </header>
+          @if (r.actividadReciente?.length) {
+            <ol class="mdom-timeline">
+              @for (ev of r.actividadReciente; track $index) {
+                <li class="mdom-ev">
+                  <div class="mdom-ev__badge">
+                    <span class="material-symbols-outlined">{{ ICONO_EVENTO[ev.tipo] }}</span>
+                  </div>
+                  <div class="mdom-ev__contenido">
+                    <div class="mdom-ev__fila">
+                      <strong>{{ ev.descripcion }}</strong>
+                      <small>{{ ev.fecha | date:'dd/MM/yyyy HH:mm' }}</small>
+                    </div>
+                    @if (ev.usuario) {
+                      <div class="mdom-ev__usuario">
+                        <span class="mdom-avatar mdom-avatar--sm">{{ iniciales(ev.usuario) }}</span>
+                        <small>{{ ev.usuario }}</small>
+                      </div>
+                    }
+                  </div>
+                </li>
+              }
+            </ol>
+          } @else {
+            <div class="mdom-vacio">
+              <span class="material-symbols-outlined">history_toggle_off</span>
+              <p>Sin actividad registrada.</p>
+            </div>
+          }
+        </section>
+      }
+
+      <!-- ─── Tab Equipos ─── -->
+      @if (tab() === 'equipos') {
+        <section class="mdom-seccion">
+          <header class="mdom-seccion__header mdom-seccion__header--acciones">
+            <h3>
+              <span class="material-symbols-outlined mdom-seccion__icono">precision_manufacturing</span>
+              Equipos de la OM
+            </h3>
+            <div class="mdom-filtros">
+              <div class="mdom-chips">
+                @for (op of [
+                  { codigo: 'todos',      label: 'Todos' },
+                  { codigo: 'creado',     label: 'Creados' },
+                  { codigo: 'asignado',   label: 'Asignados' },
+                  { codigo: 'finalizado', label: 'Finalizados' }
+                ]; track op.codigo) {
+                  <button type="button"
+                          class="mdom-chip"
+                          [class.mdom-chip--activo]="filtroEstadoEquipo() === op.codigo"
+                          (click)="filtroEstadoCambio($any(op.codigo))">
+                    {{ op.label }}
+                  </button>
+                }
+              </div>
+              <div class="mdom-busqueda">
+                <span class="material-symbols-outlined">search</span>
+                <input type="text" placeholder="Buscar por N°, serie, modelo…"
+                       [ngModel]="filtroQ()"
+                       (ngModelChange)="filtroQ.set($event)"
+                       (keyup.enter)="aplicarBusquedaEquipos()" />
+              </div>
+            </div>
+          </header>
+
+          @if (cargandoEquipos()) {
+            <div class="mdom-loading mdom-loading--inline">
+              <div class="mdom-spinner"></div>
+              <span>Cargando equipos…</span>
+            </div>
+          } @else if (errorEquipos()) {
+            <div class="mdom-error mdom-error--inline">
+              <span class="material-symbols-outlined">error</span>
+              {{ errorEquipos() }}
+            </div>
+          } @else if (equipos().length === 0) {
+            <div class="mdom-vacio">
+              <span class="material-symbols-outlined">search_off</span>
+              <p>No hay equipos con los filtros aplicados.</p>
+            </div>
+          } @else {
+            <ul class="mdom-equipos">
+              @for (eq of equipos(); track eq.idOsEquipo) {
+                <li class="mdom-equipo" (click)="verProcesoEquipo(eq)">
+                  <div class="mdom-equipo__head">
+                    <div class="mdom-equipo__codigo">
+                      <strong class="mdom-mono">{{ eq.numero }}</strong>
+                      <span class="badge" [attr.data-variante]="varianteEstadoEquipo(eq.estado)">
+                        ● {{ LABEL_ESTADO_EQUIPO[eq.estado] }}
+                      </span>
+                      @if (eq.resultado) {
+                        <span class="badge"
+                              [attr.data-variante]="eq.resultado === 'conforme' ? 'verde' : 'rojo'">
+                          {{ eq.resultado === 'conforme' ? 'Conforme' : 'No conforme' }}
+                        </span>
+                      }
+                    </div>
+                    <span class="material-symbols-outlined mdom-equipo__arrow">chevron_right</span>
+                  </div>
+                  <div class="mdom-equipo__info">
+                    <strong>{{ eq.nombre }}</strong>
+                    <small>{{ eq.marca }} {{ eq.modelo }} · S/N {{ eq.serie }}</small>
+                  </div>
+                  <div class="mdom-equipo__extra">
+                    @if (eq.metrologo) {
+                      <span class="mdom-tecnico mdom-tecnico--sm">
+                        <span class="mdom-avatar mdom-avatar--sm">{{ iniciales(eq.metrologo) }}</span>
+                        {{ eq.metrologo }}
+                      </span>
+                    } @else {
+                      <span class="mdom-sin-asignar">Sin metrólogo</span>
+                    }
+                    @if (eq.numeroCertificado) {
+                      <span class="mdom-cert">
+                        <span class="material-symbols-outlined">verified</span>
+                        {{ eq.numeroCertificado }}
+                      </span>
+                    } @else if (eq.numeroCertificadoApp) {
+                      <span class="mdom-cert mdom-cert--pendiente" title="N° guardado por el técnico desde la app móvil — pendiente de subir">
+                        <span class="material-symbols-outlined">pending</span>
+                        {{ eq.numeroCertificadoApp }} (pendiente)
+                      </span>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+
+      <!-- ─── Tab Proceso de Calibración (HU-100) ─── -->
+      @if (tab() === 'proceso') {
+        @if (!equipoSeleccionado()) {
+          <section class="mdom-seccion">
+            <header class="mdom-seccion__header">
+              <h3>
+                <span class="material-symbols-outlined mdom-seccion__icono">science</span>
+                Proceso de Calibración
+              </h3>
+            </header>
+            <div class="mdom-vacio">
+              <span class="material-symbols-outlined">science</span>
+              <p><strong>Elegir un equipo primero</strong></p>
+              <small>Desde la pestaña Equipos, haz clic en un equipo para ver su proceso de calibración detallado.</small>
+            </div>
+          </section>
+        } @else if (cargandoProceso()) {
+          <div class="mdom-loading mdom-loading--inline">
+            <div class="mdom-spinner"></div>
+            <span>Cargando proceso del equipo…</span>
+          </div>
+        } @else if (errorProceso()) {
+          <div class="mdom-error mdom-error--inline">
+            <span class="material-symbols-outlined">error</span>
+            {{ errorProceso() }}
+          </div>
+        } @else if (proceso(); as p) {
+          <!-- Datos del equipo -->
+          <section class="mdom-seccion">
+            <header class="mdom-seccion__header mdom-seccion__header--acciones">
+              <h3>
+                <span class="material-symbols-outlined mdom-seccion__icono">precision_manufacturing</span>
+                Equipo en Proceso
+              </h3>
+              <app-button variant="ghost" tamano="sm" icono="arrow_back"
+                          (clic)="tab.set('equipos')">
+                Volver a equipos
+              </app-button>
+            </header>
+            <div class="mdom-grid">
+              <div><label>N° de Equipo</label><span class="mdom-mono">{{ p.equipo.numero }}</span></div>
+              <div><label>Nombre</label><span>{{ p.equipo.nombre }}</span></div>
+              <div><label>Marca / Modelo</label><span>{{ p.equipo.marca }} {{ p.equipo.modelo }}</span></div>
+              <div><label>Serie</label><span class="mdom-mono">{{ p.equipo.serie }}</span></div>
+              <div><label>Alcance / Escala</label>
+                <span>{{ p.equipo.alcance ?? '—' }} @if (p.equipo.escala) { · {{ p.equipo.escala }} }</span>
+              </div>
+              <div><label>Puntos de Calibración</label><span>{{ p.equipo.puntosCalibracion ?? '—' }}</span></div>
+              <div><label>Informe</label>
+                <span>{{ p.equipo.numeroInforme ?? '—' }}</span>
+              </div>
+              <div><label>N° de Certificado (app móvil)</label>
+                <span class="mdom-mono">{{ p.equipo.numeroCertificadoApp ?? '—' }}</span>
+              </div>
+              <div><label>Tipo de Certificado</label>
+                <span>{{ p.equipo.tipoCertificado ?? '—' }}</span>
+              </div>
+              <div><label>Resultado</label>
+                @if (p.equipo.resultado === 'conforme') {
+                  <span class="badge badge--verde">● Conforme</span>
+                } @else if (p.equipo.resultado === 'no_conforme') {
+                  <span class="badge badge--rojo">● No conforme</span>
+                } @else {
+                  <span class="mdom-sin-asignar">— sin resultado</span>
+                }
+              </div>
+              <div><label>Patrón</label><span>{{ p.equipo.patron ?? '—' }}</span></div>
+              <div><label>Método</label><span>{{ p.equipo.metodo ?? '—' }}</span></div>
+              <div><label>Incertidumbre</label><span>{{ p.equipo.incertidumbre ?? '—' }}</span></div>
+              <div><label>Factor K</label><span>{{ p.equipo.factorK ?? '—' }}</span></div>
+              <div><label>Error Máximo</label>
+                <span>{{ p.equipo.errorMaximo ?? '—' }}
+                  @if (p.equipo.errorMaximoDetalle) { <small> · {{ p.equipo.errorMaximoDetalle }}</small> }
+                </span>
+              </div>
+            </div>
+            @if (p.equipo.errorCriticoMotivo) {
+              <div class="mdom-alerta mdom-alerta--rojo">
+                <span class="material-symbols-outlined">error</span>
+                <div>
+                  <strong>Error crítico</strong>
+                  <p>{{ p.equipo.errorCriticoMotivo }}</p>
+                </div>
+              </div>
+            }
+          </section>
+
+          <!-- Etapas del proceso -->
+          <section class="mdom-seccion">
+            <header class="mdom-seccion__header">
+              <h3>
+                <span class="material-symbols-outlined mdom-seccion__icono">timeline</span>
+                Etapas del Proceso
+              </h3>
+            </header>
+            <ol class="mdom-etapas">
+              @for (e of p.etapas; track e.codigo) {
+                <li class="mdom-etapa" [class.mdom-etapa--completada]="e.completada">
+                  <div class="mdom-etapa__badge">
+                    <span class="material-symbols-outlined">
+                      {{ e.completada ? 'check_circle' : ICONO_ETAPA[e.codigo] }}
+                    </span>
+                  </div>
+                  <div class="mdom-etapa__contenido">
+                    <strong>{{ e.nombre }}</strong>
+                    @if (e.fecha) {
+                      <small>{{ e.fecha | date:'dd/MM/yyyy HH:mm' }}</small>
+                    } @else {
+                      <small class="mdom-sin-asignar">Pendiente</small>
+                    }
+                  </div>
+                </li>
+              }
+            </ol>
+          </section>
+
+          <!-- Condiciones ambientales -->
+          @if (p.condicionesAmbientales; as ca) {
+            <section class="mdom-seccion">
+              <header class="mdom-seccion__header">
+                <h3>
+                  <span class="material-symbols-outlined mdom-seccion__icono">thermostat</span>
+                  Condiciones Ambientales
+                </h3>
+              </header>
+              <div class="mdom-grid">
+                <div><label>Temperatura</label>
+                  <span>{{ ca.temperaturaC != null ? ca.temperaturaC + ' °C' : '—' }}</span>
+                </div>
+                <div><label>Humedad</label>
+                  <span>{{ ca.humedadPct != null ? ca.humedadPct + ' %' : '—' }}</span>
+                </div>
+                <div><label>Presión</label>
+                  <span>{{ ca.presionHpa != null ? ca.presionHpa + ' hPa' : '—' }}</span>
+                </div>
+                <div><label>Procedencia</label>
+                  <span>{{ ca.procedencia ?? '—' }}</span>
+                </div>
+              </div>
+              @if (ca.registradoEn) {
+                <small class="mdom-footnote">Registrado el {{ ca.registradoEn | date:'dd/MM/yyyy HH:mm' }}</small>
+              }
+            </section>
+          }
+
+          <!-- Lecturas / Ensayos -->
+          @if (p.lecturas.length) {
+            @for (tipo of tiposLecturaConData(); track tipo) {
+              <section class="mdom-seccion">
+                <header class="mdom-seccion__header">
+                  <h3>
+                    <span class="material-symbols-outlined mdom-seccion__icono">readiness_score</span>
+                    Ensayo de {{ tipo === 'pesaje' ? 'Pesaje' : 'Excentricidad' }}
+                  </h3>
+                </header>
+                <div class="mdom-tabla-wrap">
+                  <table class="mdom-tabla">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Punto</th>
+                        <th class="num">Patrón</th>
+                        <th class="num">Indicación</th>
+                        <th class="num">Error</th>
+                        <th class="num">EMP</th>
+                        <th>Resultado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (l of lecturasDe(tipo); track l.idEnsayo) {
+                        <tr [class.mdom-row-critico]="l.critico">
+                          <td>{{ l.orden }}</td>
+                          <td>{{ l.punto }}</td>
+                          <td class="num">{{ formatearNum(l.patron) }}</td>
+                          <td class="num">{{ formatearNum(l.indicacion) }}</td>
+                          <td class="num">{{ formatearNum(l.error) }}</td>
+                          <td class="num">{{ formatearNum(l.emp) }}</td>
+                          <td>
+                            @if (l.resultado === 'conforme') {
+                              <span class="badge badge--verde">Conforme</span>
+                            } @else if (l.resultado === 'no_conforme') {
+                              <span class="badge badge--rojo">No conforme</span>
+                            } @else {
+                              <span class="mdom-sin-asignar">—</span>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            }
+          }
+
+          <!-- Fotos -->
+          @if (p.fotos.length) {
+            <section class="mdom-seccion">
+              <header class="mdom-seccion__header">
+                <h3>
+                  <span class="material-symbols-outlined mdom-seccion__icono">photo_library</span>
+                  Fotografías ({{ p.fotos.length }})
+                </h3>
+              </header>
+              @if (fotosDe('recepcion').length) {
+                <div class="mdom-fotos-grupo">
+                  <strong>Recepción</strong>
+                  <div class="mdom-fotos">
+                    @for (f of fotosDe('recepcion'); track f.id) {
+                      <div class="mdom-foto">
+                        @if (fotosUrls()[f.id]) {
+                          @if (f.esVideo) {
+                            <video [src]="fotosUrls()[f.id]" controls></video>
+                          } @else {
+                            <img [src]="fotosUrls()[f.id]" [alt]="f.codigo" />
+                          }
+                        } @else {
+                          <div class="mdom-foto__ph">
+                            <span class="material-symbols-outlined">
+                              {{ f.esVideo ? 'play_circle' : 'image' }}
+                            </span>
+                          </div>
+                        }
+                        <small>{{ f.codigo }}</small>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+              @if (fotosDe('calibracion').length) {
+                <div class="mdom-fotos-grupo">
+                  <strong>Calibración</strong>
+                  <div class="mdom-fotos">
+                    @for (f of fotosDe('calibracion'); track f.id) {
+                      <div class="mdom-foto">
+                        @if (fotosUrls()[f.id]) {
+                          @if (f.esVideo) {
+                            <video [src]="fotosUrls()[f.id]" controls></video>
+                          } @else {
+                            <img [src]="fotosUrls()[f.id]" [alt]="f.codigo" />
+                          }
+                        } @else {
+                          <div class="mdom-foto__ph">
+                            <span class="material-symbols-outlined">
+                              {{ f.esVideo ? 'play_circle' : 'image' }}
+                            </span>
+                          </div>
+                        }
+                        <small>{{ f.codigo }}</small>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </section>
+          }
+
+          <!-- Certificado (descarga) -->
+          @if (p.urlCertificado) {
+            <section class="mdom-seccion mdom-seccion--highlight">
+              <header class="mdom-seccion__header mdom-seccion__header--acciones">
+                <h3>
+                  <span class="material-symbols-outlined mdom-seccion__icono">verified</span>
+                  Certificado Emitido
+                </h3>
+                <app-button variant="primary" icono="download" tamano="sm"
+                            (clic)="descargarCertificado()">
+                  Descargar Excel
+                </app-button>
+              </header>
+              <div class="mdom-grid">
+                <div><label>N° de Certificado</label>
+                  <span class="mdom-mono">{{ p.equipo.numeroCertificado ?? '—' }}</span>
+                </div>
+                <div><label>Archivo</label>
+                  <span>{{ p.equipo.archivoCertificado ?? '—' }}</span>
+                </div>
+              </div>
+            </section>
+          }
+        }
+      }
+
+      <!-- ─── Tab Certificados (HU-101) ─── -->
+      @if (tab() === 'certificados') {
+        @if (cargandoCertificados()) {
+          <div class="mdom-loading mdom-loading--inline">
+            <div class="mdom-spinner"></div>
+            <span>Cargando certificados…</span>
+          </div>
+        } @else if (errorCertificados()) {
+          <div class="mdom-error mdom-error--inline">
+            <span class="material-symbols-outlined">error</span>
+            {{ errorCertificados() }}
+          </div>
+        } @else if (certificados(); as cr) {
+
+          <!-- KPIs del tab -->
+          <section class="mdom-seccion">
+            <header class="mdom-seccion__header mdom-seccion__header--acciones">
+              <h3>
+                <span class="material-symbols-outlined mdom-seccion__icono">insights</span>
+                Avance de certificación
+              </h3>
+              @if (certificadosSubidos().length > 0) {
+                <app-button variant="primary" icono="send" tamano="sm"
+                            (clic)="abrirEnviarTodos()">
+                  Enviar todos al cliente ({{ cr.kpis.pendientesEnvio }})
+                </app-button>
+              }
+            </header>
+            <div class="mdom-kpis">
+              <div class="mdom-kpi mdom-kpi--ambar">
+                <div class="mdom-kpi__valor">{{ cr.kpis.enCalibracion }}</div>
+                <div class="mdom-kpi__label">En calibración</div>
+              </div>
+              <div class="mdom-kpi mdom-kpi--morado">
+                <div class="mdom-kpi__valor">{{ cr.kpis.listosParaSubir }}</div>
+                <div class="mdom-kpi__label">Listos para subir</div>
+              </div>
+              <div class="mdom-kpi mdom-kpi--azul">
+                <div class="mdom-kpi__valor">{{ cr.kpis.subidos }}</div>
+                <div class="mdom-kpi__label">Subidos</div>
+              </div>
+              <div class="mdom-kpi mdom-kpi--verde">
+                <div class="mdom-kpi__valor">{{ cr.kpis.enviadosAlCliente }}</div>
+                <div class="mdom-kpi__label">Enviados al cliente</div>
+              </div>
+              <div class="mdom-kpi mdom-kpi--ambar">
+                <div class="mdom-kpi__valor">{{ cr.kpis.pendientesEnvio }}</div>
+                <div class="mdom-kpi__label">Pendientes de envío</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Listado + chips -->
+          <section class="mdom-seccion">
+            <header class="mdom-seccion__header mdom-seccion__header--acciones">
+              <h3>
+                <span class="material-symbols-outlined mdom-seccion__icono">verified</span>
+                Certificados ({{ certificadosFiltrados().length }})
+              </h3>
+              <div class="mdom-chips">
+                @for (op of [
+                  { codigo: 'todos',             label: 'Todos' },
+                  { codigo: 'pendiente',         label: 'Pendientes' },
+                  { codigo: 'en_calibracion',    label: 'En calibración' },
+                  { codigo: 'listo_para_subir',  label: 'Listos para subir' },
+                  { codigo: 'subido',            label: 'Subidos' },
+                  { codigo: 'enviado',           label: 'Enviados' }
+                ]; track op.codigo) {
+                  <button type="button"
+                          class="mdom-chip"
+                          [class.mdom-chip--activo]="filtroSituacion() === op.codigo"
+                          (click)="filtroSituacion.set($any(op.codigo))">
+                    {{ op.label }}
+                  </button>
+                }
+              </div>
+            </header>
+
+            @if (certificadosFiltrados().length === 0) {
+              <div class="mdom-vacio">
+                <span class="material-symbols-outlined">search_off</span>
+                <p>No hay certificados con el filtro aplicado.</p>
+              </div>
+            } @else {
+              <div class="mdom-cert-tabla-wrap">
+                <table class="mdom-cert-tabla">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>EQUIPO</th>
+                      <th>N° CERTIFICADO</th>
+                      <th>TIPO</th>
+                      <th>SITUACIÓN</th>
+                      <th>METRÓLOGO</th>
+                      <th class="acciones">ACCIONES</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (c of certificadosFiltrados(); track c.idOsEquipo) {
+                      <tr>
+                        <td class="num">{{ c.item }}</td>
+                        <td>
+                          <strong>{{ c.equipo }}</strong>
+                          <small class="mdom-cert__serie">S/N {{ c.serie }}</small>
+                        </td>
+                        <td class="mdom-mono">
+                          @if (c.numeroCertificado) {
+                            {{ c.numeroCertificado }}
+                            @if (c.nombreArchivo) {
+                              <small class="mdom-cert__archivo">{{ c.nombreArchivo }}</small>
+                            }
+                          } @else {
+                            <span class="mdom-sin-asignar">—</span>
+                          }
+                        </td>
+                        <td>{{ c.tipoCertificado ?? '—' }}</td>
+                        <td>
+                          <span class="badge" [attr.data-variante]="varianteSituacion(c.situacion)">
+                            ● {{ labelSituacion(c.situacion) }}
+                          </span>
+                          @if (c.enviadoAlClienteEn) {
+                            <small class="mdom-cert__fecha">
+                              Enviado {{ c.enviadoAlClienteEn | date:'dd/MM/yy HH:mm' }}
+                            </small>
+                          } @else if (c.subidoEn) {
+                            <small class="mdom-cert__fecha">
+                              Subido {{ c.subidoEn | date:'dd/MM/yy HH:mm' }}
+                            </small>
+                          }
+                        </td>
+                        <td>
+                          @if (c.metrologo) {
+                            <span class="mdom-tecnico mdom-tecnico--sm">
+                              <span class="mdom-avatar mdom-avatar--sm">{{ iniciales(c.metrologo) }}</span>
+                              {{ c.metrologo }}
+                            </span>
+                          } @else {
+                            <span class="mdom-sin-asignar">— sin asignar</span>
+                          }
+                        </td>
+                        <td class="acciones">
+                          <div class="mdom-cert__acciones">
+
+                            <!-- Subir (listo para subir, sin certificado) -->
+                            @if (c.situacion === 'listo_para_subir' && c.puedeSubirCertificado) {
+                              <app-button variant="primary" tamano="sm" icono="upload"
+                                          title="Subir certificado"
+                                          (clic)="abrirSubir(c)">
+                                Subir
+                              </app-button>
+                            }
+
+                            <!-- Bloqueo -->
+                            @if (c.motivoBloqueo && c.situacion !== 'subido' && c.situacion !== 'enviado') {
+                              <small class="mdom-cert__bloqueo" [title]="c.motivoBloqueo">
+                                <span class="material-symbols-outlined">lock</span>
+                                {{ c.motivoBloqueo }}
+                              </small>
+                            }
+
+                            <!-- Descargar + Reemplazar + Enviar (subido) -->
+                            @if (c.situacion === 'subido' || c.situacion === 'enviado') {
+                              <app-button variant="ghost" tamano="sm" icono="download"
+                                          title="Descargar"
+                                          (clic)="descargarCertificadoListado(c)">
+                                Descargar
+                              </app-button>
+                              <app-button variant="secondary" tamano="sm" icono="swap_horiz"
+                                          title="Reemplazar certificado"
+                                          (clic)="abrirReemplazar(c)">
+                                Reemplazar
+                              </app-button>
+                            }
+                            @if (c.situacion === 'subido') {
+                              <app-button variant="primary" tamano="sm" icono="send"
+                                          title="Enviar al cliente"
+                                          (clic)="abrirEnviarUno(c)">
+                                Enviar
+                              </app-button>
+                            }
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+        }
+      }
+
+    </div>
+  }
+</app-modal>
+
+<!-- ═══ Modal Subir / Reemplazar certificado (HU-101) ═══ -->
+@if (modalSubirAbierto() && certParaSubir(); as c) {
+  <app-modal-subir-certificado
+    [idOm]="idOm()"
+    [certificado]="c"
+    [modo]="modoSubida()"
+    (cerrar)="cerrarModalSubir()"
+    (subido)="onCertificadoSubido($event)" />
+}
+
+<!-- ═══ Modal Enviar al cliente (HU-101) ═══ -->
+@if (modalEnviarAbierto()) {
+  <app-modal-enviar-certificado
+    [idOm]="idOm()"
+    [modo]="modoEnvio()"
+    [certificado]="certParaEnviar()"
+    [certificados]="certificadosSubidos()"
+    [contactoCorreo]="resumen()?.cabecera?.contactoCorreo ?? null"
+    (cerrar)="cerrarModalEnviar()"
+    (enviado)="onCertificadoEnviado($event)" />
+}

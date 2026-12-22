@@ -1,0 +1,167 @@
+<div class="pagina">
+
+  <!-- Header estándar de bandejas (HU-98) con CTA de Exportar -->
+  <app-header-bandeja
+    [breadcrumb]="breadcrumb"
+    titulo="Metrología / Emisión de Certificados"
+    subtitulo="OM emitidas con el avance de calibración y certificación de cada instrumento">
+    <app-button variant="secondary" icono="download" (clic)="exportar()">
+      Exportar (.xlsx)
+    </app-button>
+  </app-header-bandeja>
+
+  <!-- KPIs (4 — sin "Compromiso vencido", eliminado 18-dic) -->
+  <app-kpi-grid [columnas]="4">
+    <app-kpi-card icono="description" etiqueta="OM EMITIDAS"
+                  [valor]="kpis().omEmitidas" subtitulo="este mes" variante="azul" />
+    <app-kpi-card icono="inventory_2" etiqueta="INSTRUMENTOS"
+                  [valor]="kpis().instrumentos" subtitulo="en esas OM" variante="morado" />
+    <app-kpi-card icono="balance" etiqueta="EN CALIBRACIÓN"
+                  [valor]="kpis().enCalibracion" subtitulo="hoy" variante="morado" />
+    <app-kpi-card icono="workspace_premium" etiqueta="POR EMITIR"
+                  [valor]="kpis().sinCertificado" subtitulo="calibrados sin certificado" variante="ambar" />
+  </app-kpi-grid>
+
+  <!-- Chips de estado (filtros rápidos) -->
+  <div class="chips-estado">
+    @for (chip of CHIPS_ESTADO; track chip.codigo) {
+      <button class="chip"
+              [class.chip--activa]="estadoChip() === chip.codigo"
+              (click)="cambiarChipEstado(chip.codigo)">
+        {{ chip.label }}
+        <span class="chip__contador">{{ conteoChip(chip.codigo) }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- Barra de filtros estándar: búsqueda + popover de Metrólogo/Lugar/Fechas -->
+  <app-barra-filtros-bandeja
+    [cantidadActivos]="filtrosActivos()"
+    [(busqueda)]="busqueda"
+    placeholder="Buscar por N° OM, PSM, RQ, cliente o serie..."
+    (aplicar)="cargar(true)"
+    (limpiar)="limpiarFiltros()">
+
+    <div class="col-full">
+      <label>METRÓLOGO</label>
+      <select [ngModel]="idMetrologo()" (ngModelChange)="idMetrologo.set($event)">
+        <option [ngValue]="null">Todos</option>
+        @for (m of metrologosOpciones(); track m.idMetrologo) {
+          <option [ngValue]="m.idMetrologo">{{ m.metrologo }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="col-full">
+      <label>LUGAR</label>
+      <select [ngModel]="lugar()" (ngModelChange)="lugar.set($event)">
+        <option value="">Todos</option>
+        <option value="laboratorio">Laboratorio TW</option>
+        <option value="in_situ">In situ</option>
+      </select>
+    </div>
+
+    <div>
+      <label>DESDE</label>
+      <input type="date" [ngModel]="fechaDesde()" (ngModelChange)="fechaDesde.set($event)" />
+    </div>
+    <div>
+      <label>HASTA</label>
+      <input type="date" [ngModel]="fechaHasta()" (ngModelChange)="fechaHasta.set($event)" />
+    </div>
+  </app-barra-filtros-bandeja>
+
+  <!-- Tabla con paginación -->
+  <app-tabla-paginada
+    [cargando]="cargando()"
+    [vacio]="!cargando() && filas().length === 0"
+    [error]="error()"
+    [total]="total()"
+    [pagina]="pagina()"
+    [porPagina]="porPagina"
+    textoItems="órdenes de metrología"
+    textoVacio="No hay órdenes de metrología con los filtros aplicados."
+    (paginar)="onPaginar($event)">
+    <thead>
+      <tr>
+        <th>N° OM</th>
+        <th>CLIENTE</th>
+        <th>METRÓLOGO</th>
+        <th class="num">EQUIPOS</th>
+        <th>CALIBRACIÓN</th>
+        <th>CERTIFICADOS</th>
+        <th>EMITIDA</th>
+        <th>ESTADO</th>
+        <th class="acciones"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (f of filas(); track f.idOm) {
+        <tr class="fila" (click)="abrirDetalle(f)">
+          <td>
+            <div class="tabla__propuesta-cell">
+              <span class="tabla__codigo">{{ f.numeroOm }}</span>
+              @if (f.psmRq) { <span class="tabla__rq">{{ f.psmRq }}</span> }
+            </div>
+          </td>
+          <td>
+            <div class="tabla__cliente">
+              <span class="tabla__cliente-nombre" [title]="f.cliente">{{ f.cliente }}</span>
+              <span class="tabla__cliente-ruc">RUC {{ f.ruc }}</span>
+            </div>
+          </td>
+          <td class="col-metrologo">
+            @if (f.metrologo) {
+              <span class="avatar">{{ iniciales(f.metrologo) }}</span>
+              <span>{{ f.metrologo }}</span>
+            } @else {
+              <span class="sin-asignar">— sin asignar</span>
+            }
+          </td>
+          <td class="num"><strong>{{ f.nEquipos }}</strong></td>
+          <td class="col-progreso">
+            <div class="progreso">
+              <div class="progreso__barra">
+                <div class="progreso__relleno progreso__relleno--morado"
+                     [style.width.%]="pctCalibrados(f)"></div>
+              </div>
+              <span class="progreso__texto">
+                Calibrados <strong>{{ f.nEquiposCalibrados }}/{{ f.nEquipos }}</strong>
+              </span>
+            </div>
+          </td>
+          <td class="col-progreso">
+            <div class="progreso">
+              <div class="progreso__barra">
+                <div class="progreso__relleno progreso__relleno--verde"
+                     [style.width.%]="pctSubidos(f)"></div>
+              </div>
+              <span class="progreso__texto">
+                Subidos <strong>{{ f.nCertificadosSubidos }}/{{ f.nEquipos }}</strong>
+              </span>
+            </div>
+          </td>
+          <td>{{ f.fechaEmision | date:'dd/MM/yy' }}</td>
+          <td>
+            @let estado = estadoFila(f);
+            <span class="badge-estado" [attr.data-variante]="estado.variante">
+              {{ estado.label }}
+            </span>
+          </td>
+          <td class="acciones" (click)="$event.stopPropagation()">
+            <button class="icon-btn" title="Ver detalle" (click)="abrirDetalle(f)">
+              <span class="material-symbols-outlined">visibility</span>
+            </button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </app-tabla-paginada>
+
+  @if (modalDetalleIdOm(); as id) {
+    <app-modal-detalle-om
+      [idOm]="id"
+      (cerrar)="cerrarModalDetalle()" />
+  }
+
+</div>

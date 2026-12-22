@@ -1,0 +1,126 @@
+<app-modal [titulo]="titulo()"
+           [subtitulo]="subtitulo()"
+           ancho="md"
+           icono="send"
+           iconoColor="azul"
+           (cerrar)="onCerrar()">
+
+  <div class="mec-body">
+
+    <!-- Resumen del envío (modo todos) -->
+    @if (modo() === 'todos') {
+      @if (certificados().length === 0) {
+        <div class="mec-vacio">
+          <span class="material-symbols-outlined">info</span>
+          <strong>No hay certificados listos para enviar</strong>
+          <small>Sube al menos un certificado antes de enviarlos al cliente.</small>
+        </div>
+      } @else {
+        <div class="mec-resumen">
+          <span class="material-symbols-outlined">verified</span>
+          <div>
+            <strong>Vas a enviar {{ certificados().length }} certificado(s)</strong>
+            <ul class="mec-lista">
+              @for (c of certificados(); track c.idOsEquipo) {
+                <li>
+                  <strong>{{ c.numeroCertificado }}</strong>
+                  <small> · {{ c.equipo }} · S/N {{ c.serie }}</small>
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      }
+    } @else if (certificado(); as c) {
+      <!-- Resumen envío uno -->
+      <div class="mec-resumen">
+        <span class="material-symbols-outlined">verified</span>
+        <div>
+          <strong>{{ c.numeroCertificado }}</strong>
+          <small>{{ c.equipo }} · Serie {{ c.serie }}</small>
+        </div>
+      </div>
+    }
+
+    <!-- Destinatarios -->
+    <div class="mec-campo">
+      <label>Destinatarios</label>
+
+      @if (destinatarios().length > 0) {
+        <div class="mec-chips">
+          @for (correo of destinatarios(); track correo) {
+            <span class="mec-chip">
+              <span class="material-symbols-outlined">mail</span>
+              {{ correo }}
+              <button type="button" (click)="quitarDestinatario(correo)" [disabled]="enviando()"
+                      title="Quitar">
+                <span class="material-symbols-outlined">close</span>
+              </button>
+            </span>
+          }
+        </div>
+      }
+
+      <div class="mec-agregar">
+        <input type="email"
+               placeholder="correo@cliente.com"
+               [ngModel]="destinatarioActual()"
+               (ngModelChange)="destinatarioActual.set($event); errorEmail.set(null)"
+               (keyup.enter)="agregarDestinatario()"
+               [disabled]="enviando()" />
+        <app-button variant="secondary" tamano="sm" icono="add"
+                    (clic)="agregarDestinatario()"
+                    [disabled]="!destinatarioActual().trim() || enviando()">
+          Agregar
+        </app-button>
+      </div>
+
+      @if (errorEmail()) {
+        <small class="mec-error-inline">{{ errorEmail() }}</small>
+      }
+
+      @if (destinatarios().length === 0 && contactoCorreo()) {
+        <small class="mec-hint">
+          Si no agregas destinatarios, se usará el correo del contacto de la OM:
+          <strong>{{ contactoCorreo() }}</strong>
+        </small>
+      } @else if (destinatarios().length === 0) {
+        <small class="mec-hint">Agrega al menos un correo electrónico.</small>
+      }
+    </div>
+
+    <!-- Mensaje opcional -->
+    <div class="mec-campo">
+      <label>Mensaje para el correo (opcional)</label>
+      <textarea rows="4"
+                placeholder="Estimado cliente, adjuntamos los certificados de calibración…"
+                [ngModel]="mensaje()"
+                (ngModelChange)="mensaje.set($event)"
+                [disabled]="enviando()"></textarea>
+      <small class="mec-hint">
+        Si lo dejas vacío, se envía con la plantilla estándar de TW.
+      </small>
+    </div>
+
+    @if (error()) {
+      <div class="mec-valid mec-valid--error">
+        <span class="material-symbols-outlined">error</span>
+        <span>{{ error() }}</span>
+      </div>
+    }
+
+  </div>
+
+  <div class="mec-footer">
+    <app-button variant="ghost" (clic)="onCerrar()" [disabled]="enviando()">
+      Cancelar
+    </app-button>
+    <app-button variant="primary" icono="send"
+                [disabled]="!puedeEnviar() || (modo() === 'todos' && certificados().length === 0)"
+                [cargando]="enviando()"
+                (clic)="confirmar()">
+      {{ modo() === 'todos' ? 'Enviar todos' : 'Enviar al cliente' }}
+    </app-button>
+  </div>
+
+</app-modal>

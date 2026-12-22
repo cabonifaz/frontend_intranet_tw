@@ -1,0 +1,138 @@
+<app-modal [titulo]="titulo()"
+           [subtitulo]="subtitulo()"
+           ancho="md"
+           [icono]="modo() === 'reemplazo' ? 'swap_horiz' : 'upload_file'"
+           [iconoColor]="iconoColor()"
+           (cerrar)="onCerrar()">
+
+  <div class="msc-body">
+
+    <!-- Datos del equipo -->
+    <div class="msc-equipo">
+      <span class="material-symbols-outlined">precision_manufacturing</span>
+      <div class="msc-equipo__info">
+        <strong>{{ certificado().equipo }}</strong>
+        <small>
+          Serie <strong>{{ certificado().serie }}</strong>
+          @if (certificado().metrologo) { · Metrólogo <strong>{{ certificado().metrologo }}</strong> }
+        </small>
+      </div>
+    </div>
+
+    <!-- Alerta en modo reemplazo -->
+    @if (modo() === 'reemplazo' && certificado().nombreArchivo) {
+      <div class="msc-alerta msc-alerta--ambar">
+        <span class="material-symbols-outlined">warning</span>
+        <div>
+          <strong>Vas a reemplazar el archivo actual</strong>
+          <small>
+            Archivo actual: <strong>{{ certificado().nombreArchivo }}</strong>
+            @if (certificado().enviadoAlClienteEn) {
+              <br/>Este certificado ya fue enviado al cliente el
+              {{ certificado().enviadoAlClienteEn | date:'dd/MM/yyyy HH:mm' }}.
+              Al reemplazar, quedará pendiente de volver a enviar.
+            }
+          </small>
+        </div>
+      </div>
+    }
+
+    <!-- Tipo de certificado -->
+    <div class="msc-campo">
+      <label>Tipo de certificado</label>
+      <select [ngModel]="idTipoCertificado()"
+              (ngModelChange)="idTipoCertificado.set($event)"
+              [disabled]="subiendo()">
+        <option [ngValue]="null">— Elegir tipo —</option>
+        @for (t of tiposCert(); track t.id) {
+          <option [ngValue]="t.id">{{ t.nombre }}</option>
+        }
+      </select>
+      <small class="msc-hint">
+        Debe coincidir con el tipo que el técnico registró en móvil.
+      </small>
+    </div>
+
+    <!-- Nombre esperado del archivo -->
+    @if (nombreEsperado()) {
+      <div class="msc-esperado">
+        <span class="material-symbols-outlined">info</span>
+        <div>
+          <strong>El archivo debe llamarse:</strong>
+          <code>{{ nombreEsperado() }}</code>
+          <small>El N° proviene del técnico desde la app móvil.</small>
+        </div>
+      </div>
+    }
+
+    <!-- Selector de archivo -->
+    <div class="msc-campo">
+      <label>Archivo (.xlsx, máx. 10 MB)</label>
+      <label class="msc-dropzone"
+             [class.msc-dropzone--ok]="archivo() && validacion()?.ok !== false"
+             [class.msc-dropzone--error]="validacion()?.ok === false || error()">
+        <input type="file"
+               accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+               (change)="onArchivoChange($event)"
+               [disabled]="subiendo()" />
+        @if (!archivo()) {
+          <span class="material-symbols-outlined">cloud_upload</span>
+          <strong>Haz clic para elegir el archivo</strong>
+          <small>o arrástralo aquí</small>
+        } @else {
+          <span class="material-symbols-outlined">description</span>
+          <strong>{{ archivo()!.name }}</strong>
+          <small>{{ (archivo()!.size / 1024).toFixed(0) }} KB — Haz clic para cambiar</small>
+        }
+      </label>
+    </div>
+
+    <!-- Validación del nombre -->
+    @if (validando()) {
+      <div class="msc-valid msc-valid--info">
+        <div class="msc-spinner"></div>
+        <span>Validando el nombre del archivo…</span>
+      </div>
+    } @else if (validacion()?.ok === false) {
+      <div class="msc-valid msc-valid--error">
+        <span class="material-symbols-outlined">error</span>
+        <div>
+          <strong>El nombre no coincide</strong>
+          <small>{{ validacion()?.motivo }}</small>
+          @if (validacion()?.esperado) {
+            <small>Esperado: <code>{{ validacion()?.esperado }}.xlsx</code></small>
+          }
+        </div>
+      </div>
+    } @else if (validacion()?.ok) {
+      <div class="msc-valid msc-valid--ok">
+        <span class="material-symbols-outlined">check_circle</span>
+        <span>El nombre del archivo es válido.</span>
+      </div>
+    }
+
+    <!-- Error de subida -->
+    @if (error()) {
+      <div class="msc-valid msc-valid--error">
+        <span class="material-symbols-outlined">error</span>
+        <span>{{ error() }}</span>
+      </div>
+    }
+
+  </div>
+
+  <!-- Footer -->
+  <div class="msc-footer">
+    <app-button variant="ghost" (clic)="onCerrar()" [disabled]="subiendo()">
+      Cancelar
+    </app-button>
+    <app-button [variant]="modo() === 'reemplazo' ? 'warning' : 'primary'"
+                [icono]="modo() === 'reemplazo' ? 'swap_horiz' : 'upload'"
+                [disabled]="!puedeSubir()"
+                [cargando]="subiendo()"
+                (clic)="confirmar()">
+      {{ textoBotonPrimario() }}
+    </app-button>
+  </div>
+
+</app-modal>

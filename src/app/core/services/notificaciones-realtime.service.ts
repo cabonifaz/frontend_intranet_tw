@@ -9,12 +9,13 @@ import { AutenticacionService } from './autenticacion.service';
 import { NotificacionesService } from './notificaciones.service';
 import {
   EnvolventeEventoNotif, EventoNotifActualizada, EventoNotifCreada,
-  EventoRefrescoComplementario, EventoRefrescoDocumentoExpediente,
+  EventoRefrescoCertificado, EventoRefrescoComplementario,
+  EventoRefrescoDocumentoExpediente, EventoRefrescoEquipoFinalizado,
   EventoRefrescoInformeRecibido, EventoRefrescoInformeRevisado,
-  EventoRefrescoOc, EventoRefrescoOs, EventoRefrescoPrecotizacion,
-  EventoRefrescoProgramacionActualizada, EventoRefrescoProgramacionCreada,
-  EventoRefrescoProgramacionReprogramada, EventoRefrescoRq,
-  EventoRefrescoVb, EventoRefrescoViatico,
+  EventoRefrescoOc, EventoRefrescoOmAvance, EventoRefrescoOs,
+  EventoRefrescoPrecotizacion, EventoRefrescoProgramacionActualizada,
+  EventoRefrescoProgramacionCreada, EventoRefrescoProgramacionReprogramada,
+  EventoRefrescoRq, EventoRefrescoVb, EventoRefrescoViatico,
 } from '../models/notificaciones.model';
 
 /**
@@ -183,11 +184,25 @@ export class NotificacionesRealtimeService {
       this.refrescoSubject.next({ tipo: 'expediente.documento_agregado', datos: e.datos }));
     hub.on('expediente.documento_eliminado', (e: EnvolventeEventoNotif<EventoRefrescoDocumentoExpediente>) =>
       this.refrescoSubject.next({ tipo: 'expediente.documento_eliminado', datos: e.datos }));
+
+    // Mód 17 Emisión de Certificados ───────────────────────────────────
+    hub.on('certificado.subido', (e: EnvolventeEventoNotif<EventoRefrescoCertificado>) =>
+      this.refrescoSubject.next({ tipo: 'certificado.subido', datos: e.datos }));
+    hub.on('certificado.reemplazado', (e: EnvolventeEventoNotif<EventoRefrescoCertificado>) =>
+      this.refrescoSubject.next({ tipo: 'certificado.reemplazado', datos: e.datos }));
+    hub.on('certificado.enviado', (e: EnvolventeEventoNotif<EventoRefrescoCertificado>) =>
+      this.refrescoSubject.next({ tipo: 'certificado.enviado', datos: e.datos }));
+    hub.on('equipo.finalizado', (e: EnvolventeEventoNotif<EventoRefrescoEquipoFinalizado>) =>
+      this.refrescoSubject.next({ tipo: 'equipo.finalizado', datos: e.datos }));
+    hub.on('om.avance', (e: EnvolventeEventoNotif<EventoRefrescoOmAvance>) =>
+      this.refrescoSubject.next({ tipo: 'om.avance', datos: e.datos }));
   }
 }
 
 /** Tipos de entidad soportados por `SuscribirEntidad` / `DesuscribirEntidad` en el hub. */
-export type TipoEntidadRealtime = 'oc' | 'os' | 'propuesta' | 'informe' | 'programacion' | 'rq' | 'expediente';
+export type TipoEntidadRealtime =
+  | 'oc' | 'os' | 'propuesta' | 'informe' | 'programacion' | 'rq' | 'expediente'
+  | 'om';
 
 export type SenalRefresco =
   | { tipo: 'oc.registrada' | 'oc.anulada';              datos: EventoRefrescoOc }
@@ -205,4 +220,9 @@ export type SenalRefresco =
   | { tipo: 'viatico.aprobado' | 'viatico.rechazado';    datos: EventoRefrescoViatico }
   | { tipo: 'rq.creado' | 'rq.actualizado' | 'rq.cerrado'; datos: EventoRefrescoRq }
   | { tipo: 'expediente.documento_agregado'
-         | 'expediente.documento_eliminado';             datos: EventoRefrescoDocumentoExpediente };
+         | 'expediente.documento_eliminado';             datos: EventoRefrescoDocumentoExpediente }
+  | { tipo: 'certificado.subido'
+         | 'certificado.reemplazado'
+         | 'certificado.enviado';                        datos: EventoRefrescoCertificado }
+  | { tipo: 'equipo.finalizado';                         datos: EventoRefrescoEquipoFinalizado }
+  | { tipo: 'om.avance';                                 datos: EventoRefrescoOmAvance };
