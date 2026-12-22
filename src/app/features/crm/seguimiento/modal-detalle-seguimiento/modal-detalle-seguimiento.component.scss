@@ -37,7 +37,20 @@
 .sla-txt--advertencia { color: #D97706; }
 .sla-txt--urgente     { color: #DC2626; }
 
-.tabs-wrap { padding: 0 24px; background: #FFFFFF; }
+.tabs-wrap {
+  padding: 0 24px;
+  background: #FFFFFF;
+
+  // Oculta el scrollbar horizontal del componente de tabs y da un padding compacto
+  // arriba/abajo igual al patrón del M18 Evaluaciones.
+  ::ng-deep app-tabs .tabs {
+    overflow-x: hidden !important;
+    scrollbar-width: none !important;
+    padding: 5px 0 !important;
+    &::-webkit-scrollbar { display: none; }
+  }
+  ::ng-deep app-tabs .tabs__tab { padding: 6px 16px !important; }
+}
 
 .contenido { padding: 24px; display: flex; flex-direction: column; gap: 20px; background: #F8FAFC; }
 .panel {

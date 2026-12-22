@@ -16,6 +16,10 @@ import {
  * Se abre desde el detalle de propuesta en estado 'aprobado'. Permite editar PARA, CC,
  * asunto, cuerpo y aplicar una plantilla. Al enviar: marca la propuesta como 'enviado'
  * (inmutable) + dispara el correo vía Brevo + entra al pipeline de Seguimiento Comercial.
+ *
+ * #4513 — Reenvío: el mismo modal se abre desde el Seguimiento Comercial con `modo="reenvio"`.
+ * En ese caso el back NO cambia el estado (la propuesta ya está en 'enviado' / seguimiento),
+ * solo dispara el correo de nuevo. UX y formulario son idénticos.
  */
 @Component({
   selector: 'app-modal-enviar-cliente',
@@ -28,8 +32,15 @@ export class ModalEnviarClienteComponent {
   private readonly toast = inject(ToastService);
 
   readonly idPropuesta = input.required<number>();
+  /** #4513: 'nuevo' = primer envío (HU-10b original). 'reenvio' = propuesta ya enviada. */
+  readonly modo        = input<'nuevo' | 'reenvio'>('nuevo');
   readonly cerrar      = output<void>();
   readonly enviado     = output<void>();
+
+  readonly esReenvio   = computed(() => this.modo() === 'reenvio');
+  readonly tituloModal = computed(() => this.esReenvio() ? 'Reenviar al cliente' : 'Enviar al cliente');
+  readonly textoBoton  = computed(() => this.esReenvio() ? 'Reenviar correo' : 'Enviar al cliente');
+  readonly iconoBoton  = computed(() => this.esReenvio() ? 'forward_to_inbox' : 'send');
 
   readonly cargandoDatos  = signal(true);
   readonly datos          = signal<PreparacionEnvioCliente | null>(null);
@@ -139,24 +150,31 @@ export class ModalEnviarClienteComponent {
     if (!this.puedeEnviar() || this.enviando()) return;
     this.enviando.set(true);
     try {
-      const r = await this.svc.enviarAlCliente(this.idPropuesta(), {
+      const body = {
         idPlantilla: this.idPlantilla(),
         para:        this.parseDestinatarios(this.para()),
         cc:          this.parseDestinatarios(this.cc()),
         asunto:      this.asunto().trim(),
         cuerpoHtml:  this.cuerpoHtml(),
-      });
+      };
+      // #4513: ruta distinta cuando es reenvío — mismo body, el back decide si transiciona estado.
+      const r = this.esReenvio()
+        ? await this.svc.reenviarAlCliente(this.idPropuesta(), body)
+        : await this.svc.enviarAlCliente(this.idPropuesta(), body);
       if (r.correoEnviado) {
-        this.toast.exito('Propuesta enviada al cliente. Ya aparece en Seguimiento Comercial.');
+        this.toast.exito(this.esReenvio()
+          ? 'Correo reenviado al cliente correctamente.'
+          : 'Propuesta enviada al cliente. Ya aparece en Seguimiento Comercial.');
       } else {
         this.toast.info(
-          'La propuesta se marcó como enviada pero el correo no salió: ' +
-          (r.correoError || 'sin detalle') + '. Puedes reintentar el envío desde Seguimiento.'
+          (this.esReenvio() ? 'El reenvío quedó registrado' : 'La propuesta se marcó como enviada')
+          + ' pero el correo no salió: '
+          + (r.correoError || 'sin detalle') + '.'
         );
       }
       this.enviado.emit();
     } catch (e: unknown) {
-      this.toast.error(e instanceof Error ? e.message : 'No se pudo enviar al cliente.');
+      this.toast.error(e instanceof Error ? e.message : (this.esReenvio() ? 'No se pudo reenviar al cliente.' : 'No se pudo enviar al cliente.'));
     } finally {
       this.enviando.set(false);
     }

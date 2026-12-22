@@ -218,3 +218,13 @@
     (seleccionado)="onCierreSeleccionado($event)"
   />
 }
+
+<!-- #4513 — Reenvío al cliente: reutiliza el modal del envío original en modo "reenvio". -->
+@if (reenviarIdPropuesta(); as id) {
+  <app-modal-enviar-cliente
+    [idPropuesta]="id"
+    modo="reenvio"
+    (cerrar)="cerrarReenvio()"
+    (enviado)="reenvioOk()"
+  />
+}

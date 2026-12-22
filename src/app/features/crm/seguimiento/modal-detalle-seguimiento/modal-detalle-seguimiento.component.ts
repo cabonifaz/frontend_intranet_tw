@@ -12,7 +12,8 @@ import { TabsComponent, Tab as TabDef } from '../../../../shared/ui/tabs/tabs.co
 import { CatalogoEstadosService } from '../../../../core/services/catalogo-estados.service';
 
 type Tab = 'resumen' | 'timeline' | 'contactos' | 'proximas_acciones' | 'documentos';
-type AccionDetalle = 'registrar' | 'ejecutar_pendiente' | 'reprogramar' | 'cerrar_seguimiento' | 'aceptar' | 'rechazar';
+// #4513: 'reenviar' abre el mismo modal de envío al cliente con los datos del envío original.
+type AccionDetalle = 'registrar' | 'ejecutar_pendiente' | 'reprogramar' | 'cerrar_seguimiento' | 'aceptar' | 'rechazar' | 'reenviar';
 
 @Component({
   selector: 'app-modal-detalle-seguimiento',

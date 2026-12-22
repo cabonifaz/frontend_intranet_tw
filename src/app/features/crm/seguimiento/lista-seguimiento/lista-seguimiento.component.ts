@@ -30,6 +30,8 @@ import { ModalAceptacionSeguimientoComponent } from '../modal-aceptacion-seguimi
 import { ModalRechazoSeguimientoComponent } from '../modal-rechazo-seguimiento/modal-rechazo-seguimiento.component';
 import { ModalSelectorCierreComponent } from '../modal-selector-cierre/modal-selector-cierre.component';
 import { ModalDecidirPendienteComponent, DecisionPendiente } from '../modal-decidir-pendiente/modal-decidir-pendiente.component';
+// #4513 — reutilizamos el modal de envío al cliente en modo "reenvío".
+import { ModalEnviarClienteComponent } from '../../propuestas/modal-enviar-cliente/modal-enviar-cliente.component';
 
 const ESTADOS: { codigo: string; label: string }[] = [
   { codigo: '',                label: 'Todos (abiertos)' },
@@ -52,6 +54,7 @@ const ESTADOS: { codigo: string; label: string }[] = [
     ModalAceptacionSeguimientoComponent, ModalRechazoSeguimientoComponent,
     ModalSelectorCierreComponent, ModalDecidirPendienteComponent,
     ModalClienteEnvioOcComponent,
+    ModalEnviarClienteComponent,
   ],
   templateUrl: './lista-seguimiento.component.html',
   styleUrl: './lista-seguimiento.component.scss',
@@ -103,6 +106,8 @@ export class ListaSeguimientoComponent implements OnInit, OnDestroy {
   readonly selectorCierreCtx   = signal<ItemBandejaSeguimiento | null>(null);
   /** HU-27 — Después de aceptar, pregunta si el cliente ya envió la OC o autogeneramos. */
   readonly clienteEnvioOcCtx   = signal<{ idPropuesta: number; numero: string; razonSocial: string } | null>(null);
+  /** #4513 — id de la propuesta a reenviar al cliente desde el seguimiento. */
+  readonly reenviarIdPropuesta = signal<number | null>(null);
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
@@ -162,7 +167,7 @@ export class ListaSeguimientoComponent implements OnInit, OnDestroy {
   cerrarDetalle(): void { this.idDetalleAbierto.set(null); }
 
   onAccionDetalle(
-    evt: 'registrar' | 'ejecutar_pendiente' | 'reprogramar' | 'cerrar_seguimiento' | 'aceptar' | 'rechazar',
+    evt: 'registrar' | 'ejecutar_pendiente' | 'reprogramar' | 'cerrar_seguimiento' | 'aceptar' | 'rechazar' | 'reenviar',
     item?: ItemBandejaSeguimiento,
   ): void {
     const propId = this.idDetalleAbierto();
@@ -176,7 +181,16 @@ export class ListaSeguimientoComponent implements OnInit, OnDestroy {
       case 'cerrar_seguimiento': this.selectorCierreCtx.set(target); break;
       case 'aceptar':            this.aceptacionCtx.set(target); break;
       case 'rechazar':           this.rechazoCtx.set(target); break;
+      case 'reenviar':           this.reenviarIdPropuesta.set(target.idPropuesta); break;
     }
+  }
+
+  // #4513 — Handlers del modal de reenvío al cliente.
+  cerrarReenvio(): void { this.reenviarIdPropuesta.set(null); }
+  reenvioOk(): void {
+    this.reenviarIdPropuesta.set(null);
+    this.toastSvc.exito('Propuesta reenviada al cliente.');
+    void this.cargar(true);
   }
 
   /** HU-19 — Si hay pendiente, abre el decider; si no, abre registrar normal. */

@@ -231,6 +231,14 @@
     @if (datos(); as d) {
       <div class="mds__footer-der">
         <!-- HU-21 — Un solo botón de cierre; abre el selector con las 3 opciones (aceptación/rechazo/sin venta). -->
+        <!-- #4513: reenviar la propuesta al cliente mientras el seguimiento esté abierto.
+             Reutiliza el mismo modal del envío original, ahora en modo "reenvío". -->
+        @if (d.cabecera.puedeRegistrarSeguimiento) {
+          <app-button *twSiPermiso="'propuesta_enviar_cliente'"
+                      variant="ghost" icono="forward_to_inbox" (clic)="emitirAccion('reenviar')">
+            Reenviar al cliente
+          </app-button>
+        }
         @if (d.cabecera.puedeRegistrarAceptacion || d.cabecera.puedeRegistrarRechazo) {
           <app-button *twSiPermiso="'propuesta_seguimiento_cerrar'"
                       variant="secondary" icono="stop_circle" (clic)="emitirAccion('cerrar_seguimiento')">
