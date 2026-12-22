@@ -4,22 +4,16 @@ import {
 } from '@angular/core';
 import * as L from 'leaflet';
 // #4521 — Clusters de pines + modo pantalla completa.
-// Side-effect import: registra `L.markerClusterGroup` en runtime.
-// En v2.x la hoja base vino consolidada dentro de `MarkerCluster.Default.css`.
-import 'leaflet.markercluster';
+// `leaflet.markercluster` v2 ya no extiende `L` como side-effect: exporta la clase
+// `MarkerClusterGroup` como ESM y la instanciamos con `new`. El CSS sí es estático.
+import { MarkerClusterGroup } from 'leaflet.markercluster';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 
-/** Forma mínima del cluster group que usamos. El augment de `@types/leaflet.markercluster`
- *  no lo levanta el Angular compiler por el `types: []` de `tsconfig.app.json`, así que
- *  tipamos localmente lo que tocamos — es una capa Leaflet común con addLayer/removeLayer. */
+/** Forma mínima del cluster group que usamos. Es una capa Leaflet con addLayer/removeLayer. */
 type MarkerClusterLayer = L.Layer & {
   addLayer:    (layer: L.Marker) => MarkerClusterLayer;
   removeLayer: (layer: L.Marker) => MarkerClusterLayer;
 };
-interface LeafletConCluster {
-  markerClusterGroup: (opts?: Record<string, unknown>) => MarkerClusterLayer;
-}
-const LC = L as unknown as LeafletConCluster;
 
 /** Un marcador del mapa. Todos los textos son planos (se insertan con textContent, nunca como HTML). */
 export interface MarcadorMapa {
@@ -325,12 +319,12 @@ export class MapaSeguimientoComponent implements OnDestroy {
 
       // #4521 — Grupo de clusters. Siempre lo creamos; los marcadores se agregan a él
       // o directo al mapa según el input `clustering`.
-      this.clusterCapa = LC.markerClusterGroup({
+      this.clusterCapa = new MarkerClusterGroup({
         showCoverageOnHover: false,
         spiderfyOnMaxZoom: true,
         disableClusteringAtZoom: 17,
         maxClusterRadius: 50,
-      });
+      }) as unknown as MarkerClusterLayer;
       if (this.clustering()) mapa.addLayer(this.clusterCapa);
 
       document.addEventListener('fullscreenchange', this.manejarFullscreenChange);
