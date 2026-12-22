@@ -3,6 +3,23 @@ import {
   input, output, signal, untracked, viewChild,
 } from '@angular/core';
 import * as L from 'leaflet';
+// #4521 — Clusters de pines + modo pantalla completa.
+// Side-effect import: registra `L.markerClusterGroup` en runtime.
+// En v2.x la hoja base vino consolidada dentro de `MarkerCluster.Default.css`.
+import 'leaflet.markercluster';
+import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
+
+/** Forma mínima del cluster group que usamos. El augment de `@types/leaflet.markercluster`
+ *  no lo levanta el Angular compiler por el `types: []` de `tsconfig.app.json`, así que
+ *  tipamos localmente lo que tocamos — es una capa Leaflet común con addLayer/removeLayer. */
+type MarkerClusterLayer = L.Layer & {
+  addLayer:    (layer: L.Marker) => MarkerClusterLayer;
+  removeLayer: (layer: L.Marker) => MarkerClusterLayer;
+};
+interface LeafletConCluster {
+  markerClusterGroup: (opts?: Record<string, unknown>) => MarkerClusterLayer;
+}
+const LC = L as unknown as LeafletConCluster;
 
 /** Un marcador del mapa. Todos los textos son planos (se insertan con textContent, nunca como HTML). */
 export interface MarcadorMapa {
@@ -84,6 +101,14 @@ const TAMANO_PIN: Record<MarcadorMapa['tipo'], number> = {
           Centrar
         </button>
       }
+      <!-- #4521 — Modo pantalla completa. Usa la Fullscreen API nativa del navegador. -->
+      <button type="button" class="mapa-seg__expandir"
+              [title]="enPantallaCompleta() ? 'Salir de pantalla completa' : 'Expandir el mapa'"
+              (click)="alternarPantallaCompleta()">
+        <span class="material-symbols-outlined">
+          {{ enPantallaCompleta() ? 'close_fullscreen' : 'open_in_full' }}
+        </span>
+      </button>
     </div>
   `,
   styles: [`
@@ -113,6 +138,42 @@ const TAMANO_PIN: Record<MarcadorMapa['tipo'], number> = {
     }
     .mapa-seg__centrar:hover { background: #EFF6FF; }
     .mapa-seg__centrar .material-symbols-outlined { font-size: 16px; }
+
+    /* #4521 — Botón expandir / colapsar pantalla completa */
+    .mapa-seg__expandir {
+      position: absolute; top: 10px; right: 10px; z-index: 1100;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; padding: 0;
+      background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 6px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.2);
+      color: #1D4ED8; cursor: pointer;
+    }
+    .mapa-seg__expandir:hover { background: #EFF6FF; }
+    .mapa-seg__expandir .material-symbols-outlined { font-size: 18px; }
+
+    /* Cuando hay botón Centrar + Expandir, el Expandir se corre a la izquierda para no chocar. */
+    .mapa-seg:has(.mapa-seg__centrar) .mapa-seg__expandir { right: 110px; }
+
+    /* Ajustes cuando el contenedor entra en Fullscreen API nativo. */
+    .mapa-seg:fullscreen,
+    .mapa-seg:-webkit-full-screen {
+      border-radius: 0; border: 0; background: #0F172A;
+    }
+
+    /* #4521 — Clusters: reemplazo visual de los íconos por defecto con los colores TW. */
+    .marker-cluster { background-clip: padding-box; border-radius: 50%; }
+    .marker-cluster div {
+      width: 34px; height: 34px; margin: 3px;
+      display: grid; place-items: center;
+      border-radius: 50%; color: #FFFFFF; font: 700 13px/1 Inter, system-ui, sans-serif;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+    }
+    .marker-cluster-small       { background: rgba(37, 99, 235, 0.25); }
+    .marker-cluster-small div   { background: #2563EB; }
+    .marker-cluster-medium      { background: rgba(217, 119, 6, 0.25); }
+    .marker-cluster-medium div  { background: #D97706; }
+    .marker-cluster-large       { background: rgba(220, 38, 38, 0.3); }
+    .marker-cluster-large div   { background: #DC2626; }
 
     /* ── Pines (L.divIcon) ───────────────────────────────────────────── */
     .mapa-seg-icono { background: transparent; border: 0; }
@@ -164,20 +225,35 @@ export class MapaSeguimientoComponent implements OnDestroy {
   readonly altura       = input<string>('380px');
   /** Cuando cambia, el próximo refresco vuelve a ajustar el zoom a los puntos (ej. al abrir otro servicio). */
   readonly claveAjuste  = input<string | number | null>(null);
+  /** #4521 — Agrupar pines cercanos en clusters. Se desactiva en la vista GPS de un
+   *  solo servicio porque ahí los pines son ruta + hitos y no hay "muchos cerca". */
+  readonly clustering   = input<boolean>(true);
 
   readonly marcadorClic = output<string | number>();
 
   readonly hayDatos = signal(false);
   readonly mostrarAviso = computed(() => this.sinPosiciones() ?? !this.hayDatos());
+  /** #4521 — true mientras el contenedor esté en Fullscreen API. */
+  readonly enPantallaCompleta = signal(false);
 
   private readonly listo = signal(false);
   private mapa: L.Map | null = null;
   private observador: ResizeObserver | null = null;
   private fotogramaResize = 0;
+  // #4521 — Capa de clusters. Cuando clustering=true, los marcadores se agregan acá en lugar del mapa.
+  private clusterCapa: MarkerClusterLayer | null = null;
 
   private readonly capaMarcadores = new Map<string | number, { marcador: L.Marker; firma: string }>();
   private polilinea: L.Polyline | null = null;
   private circuloCapa: L.Circle | null = null;
+
+  // Listener para detectar salida de Fullscreen (ESC).
+  private readonly manejarFullscreenChange = () => {
+    const activo = document.fullscreenElement === this.lienzo().nativeElement.parentElement;
+    this.zona.run(() => this.enPantallaCompleta.set(activo));
+    // Leaflet necesita recalcular tamaño cuando el contenedor cambia de dimensiones.
+    setTimeout(() => this.mapa?.invalidateSize(), 50);
+  };
 
   /** Qué marcadores/ruta había la última vez que se encuadró la vista (null = aún no se encuadró). */
   private firmaEncuadre: string | null = null;
@@ -208,6 +284,8 @@ export class MapaSeguimientoComponent implements OnDestroy {
     this.capaMarcadores.clear();
     this.polilinea = null;
     this.circuloCapa = null;
+    this.clusterCapa = null;
+    document.removeEventListener('fullscreenchange', this.manejarFullscreenChange);
     this.mapa?.remove();   // libera el mapa, sus capas y los listeners del DOM
     this.mapa = null;
   }
@@ -215,6 +293,17 @@ export class MapaSeguimientoComponent implements OnDestroy {
   /** Botón "Centrar": vuelve a encuadrar todos los puntos. */
   centrar(): void {
     this.ajustarVista();
+  }
+
+  /** #4521 — Alterna el modo pantalla completa sobre el contenedor del mapa. */
+  alternarPantallaCompleta(): void {
+    const contenedor = this.lienzo().nativeElement.parentElement;
+    if (!contenedor) return;
+    if (document.fullscreenElement === contenedor) {
+      void document.exitFullscreen();
+    } else {
+      void contenedor.requestFullscreen().catch(() => { /* algunos navegadores lo bloquean */ });
+    }
   }
 
   // ─── Creación (una sola vez) ──────────────────────────────────────────────
@@ -233,6 +322,18 @@ export class MapaSeguimientoComponent implements OnDestroy {
       mapa.getContainer().addEventListener('mouseleave', () => mapa.scrollWheelZoom.disable());
 
       this.mapa = mapa;
+
+      // #4521 — Grupo de clusters. Siempre lo creamos; los marcadores se agregan a él
+      // o directo al mapa según el input `clustering`.
+      this.clusterCapa = LC.markerClusterGroup({
+        showCoverageOnHover: false,
+        spiderfyOnMaxZoom: true,
+        disableClusteringAtZoom: 17,
+        maxClusterRadius: 50,
+      });
+      if (this.clustering()) mapa.addLayer(this.clusterCapa);
+
+      document.addEventListener('fullscreenchange', this.manejarFullscreenChange);
 
       // El contenedor puede medir 0 al crearse (modal animándose, pestaña que recién aparece):
       // cada cambio de tamaño recalcula el mapa
@@ -280,6 +381,13 @@ export class MapaSeguimientoComponent implements OnDestroy {
   }
 
   private sincronizarMarcadores(mapa: L.Map, marcadores: MarcadorMapa[]): void {
+    // #4521 — Asegura que la capa correcta esté montada según el input `clustering`.
+    const usaCluster = this.clustering() && !!this.clusterCapa;
+    if (this.clusterCapa) {
+      if (usaCluster && !mapa.hasLayer(this.clusterCapa)) mapa.addLayer(this.clusterCapa);
+      if (!usaCluster && mapa.hasLayer(this.clusterCapa)) mapa.removeLayer(this.clusterCapa);
+    }
+
     const vigentes = new Set<string | number>();
     for (const m of marcadores) {
       if (!Number.isFinite(m.lat) || !Number.isFinite(m.lng)) continue;
@@ -312,13 +420,15 @@ export class MapaSeguimientoComponent implements OnDestroy {
         zIndexOffset: m.prioridad ?? 0,
       });
       if (m.popup?.length) marcador.bindPopup(this.crearContenidoPopup(m), this.opcionesPopup());
-      marcador.addTo(mapa);
+      if (usaCluster) this.clusterCapa!.addLayer(marcador);
+      else            marcador.addTo(mapa);
       this.capaMarcadores.set(m.id, { marcador, firma });
     }
 
     for (const [id, capa] of this.capaMarcadores) {
       if (!vigentes.has(id)) {
-        capa.marcador.remove();
+        if (usaCluster) this.clusterCapa!.removeLayer(capa.marcador);
+        else            capa.marcador.remove();
         this.capaMarcadores.delete(id);
       }
     }

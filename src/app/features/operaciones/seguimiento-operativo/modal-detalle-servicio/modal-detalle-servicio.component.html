@@ -466,13 +466,15 @@
           </div>
           <small class="mapa-panel__resumen">{{ d.gps.resumenRuta }}</small>
 
-          <!-- Mapa real (Leaflet + OpenStreetMap): ruta recorrida, posición actual, planta con su radio, hitos y demoras -->
+          <!-- Mapa real (Leaflet + OpenStreetMap): ruta recorrida, posición actual, planta con su radio, hitos y demoras.
+               #4521: clustering=false — en esta vista los pines son hitos/demoras sobre la ruta GPS, no "muchos técnicos cerca". -->
           <app-mapa-seguimiento
             [marcadores]="marcadoresGps()"
             [ruta]="rutaGps()"
             [circulo]="circuloGps()"
             [claveAjuste]="d.cabecera.idServicio"
             [sinPosiciones]="!d.gps.tienePosiciones"
+            [clustering]="false"
             altura="440px"
             mensajeVacio="Sin posiciones GPS hoy" />
 
