@@ -82,6 +82,15 @@ export class TextosBaseService {
       propuesta_recomendaciones:      'TXT-PROP-REC',
       propuesta_condiciones:          'TXT-PROP-COND',
       propuesta_suministros_cliente:  'TXT-PROP-SUM',
+      propuesta_saludo:               'TXT-PROP-SAL',
+      propuesta_correo_envio:         'TXT-PROP-CORR-ENV',
+      propuesta_correo_reenvio:       'TXT-PROP-CORR-REE',
+      certificado_correo_envio:       'TXT-CERT-CORR-ENV',
+      ssoma_correo_envio:             'TXT-SSOMA-CORR-ENV',
+      ssoma_correo_vencimiento:       'TXT-SSOMA-CORR-VEN',
+      constancia_correo_envio:        'TXT-CONS-CORR-ENV',
+      constancia_pdf_cuerpo:          'TXT-CONS-PDF',
+      recepcion_om_correo:            'TXT-RECOM-CORR',
     };
     const prefijo = prefijos[tipoCategoria] ?? 'TXT-BASE';
     const num = String(Math.floor(Math.random() * 99) + 1).padStart(2, '0');
@@ -259,6 +268,15 @@ export class TextosBaseService {
       propuesta_recomendaciones:      'Propuesta · Recomendaciones',
       propuesta_condiciones:          'Propuesta · Condiciones Comerciales',
       propuesta_suministros_cliente:  'Propuesta · Suministros a cargo del Cliente',
+      propuesta_saludo:               'Propuesta · Saludo (PDF)',
+      propuesta_correo_envio:         'Propuesta · Correo de envío',
+      propuesta_correo_reenvio:       'Propuesta · Correo de reenvío',
+      certificado_correo_envio:       'Certificado · Correo de envío al cliente',
+      ssoma_correo_envio:             'SSOMA · Correo de envío de expediente',
+      ssoma_correo_vencimiento:       'SSOMA · Correo de recordatorio de vencimiento',
+      constancia_correo_envio:        'Móvil · Correo de constancia de servicio',
+      constancia_pdf_cuerpo:          'Móvil · Cuerpo PDF de constancia de servicio',
+      recepcion_om_correo:            'Móvil · Correo de recepción de equipo OM',
     };
     return labels[value] ?? value;
   }

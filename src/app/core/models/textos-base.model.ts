@@ -79,10 +79,24 @@ export interface CategoriaTextoBase {
 }
 
 export const CATEGORIAS_TEXTO_BASE: CategoriaTextoBase[] = [
+  // Propuesta — ya en uso
   { value: 'propuesta_detalle',              label: 'Propuesta · Detalle' },
   { value: 'propuesta_recomendaciones',      label: 'Propuesta · Recomendaciones' },
   { value: 'propuesta_condiciones',          label: 'Propuesta · Condiciones Comerciales' },
   { value: 'propuesta_suministros_cliente',  label: 'Propuesta · Suministros a cargo del Cliente' },
+  // Propuesta — Fase A (saludo PDF + correos envío/reenvío al cliente)
+  { value: 'propuesta_saludo',               label: 'Propuesta · Saludo (PDF)' },
+  { value: 'propuesta_correo_envio',         label: 'Propuesta · Correo de envío' },
+  { value: 'propuesta_correo_reenvio',       label: 'Propuesta · Correo de reenvío' },
+  // M17 Certificados Metrología — Fase B
+  { value: 'certificado_correo_envio',       label: 'Certificado · Correo de envío al cliente' },
+  // M10 SSOMA — Fase C
+  { value: 'ssoma_correo_envio',             label: 'SSOMA · Correo de envío de expediente' },
+  { value: 'ssoma_correo_vencimiento',       label: 'SSOMA · Correo de recordatorio de vencimiento' },
+  // Móvil — Fase D (constancia de servicio + recepción OM)
+  { value: 'constancia_correo_envio',        label: 'Móvil · Correo de constancia de servicio' },
+  { value: 'constancia_pdf_cuerpo',          label: 'Móvil · Cuerpo PDF de constancia de servicio' },
+  { value: 'recepcion_om_correo',            label: 'Móvil · Correo de recepción de equipo OM' },
 ];
 
 export interface SeccionDossier {
