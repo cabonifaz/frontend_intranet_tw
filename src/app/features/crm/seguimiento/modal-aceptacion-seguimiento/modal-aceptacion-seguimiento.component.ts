@@ -40,12 +40,12 @@ export class ModalAceptacionSeguimientoComponent {
         && !!this.fecha()
         && this.archivos().length > 0;
     if (!basico) return false;
-    // Mientras la IA está analizando la evidencia, no permitimos confirmar: evita
-    // que el usuario avance antes de que el dictamen llegue y lo rechace al final.
+    // Mientras la IA está analizando la evidencia, no permitimos confirmar.
     if (this.validandoIa()) return false;
-    // Si la IA ya respondió y rechazó, bloqueamos hasta que adjunten otra evidencia.
-    if (this.dictamenIa()?.estado === 'rechazada') return false;
-    return true;
+    // #4516 — el cliente exige que la IA valide SIEMPRE antes de permitir
+    // registrar: ya no se permite "sin validar". Solo avanzamos si el dictamen
+    // llegó y resultó aprobada; cualquier otro caso (rechazada u omitida) bloquea.
+    return this.dictamenIa()?.estado === 'aprobada';
   });
 
   readonly subtitulo = computed(() => {
@@ -77,11 +77,28 @@ export class ModalAceptacionSeguimientoComponent {
 
   onCerrar(): void { this.cerrar.emit(); }
 
+  // #4516 — formatos aceptados (ampliado): imágenes + archivos de correo
+  private static readonly EXT_PERMITIDAS = ['.jpg', '.jpeg', '.png', '.webp', '.eml', '.msg'];
+  readonly formatosAceptadosTexto = ModalAceptacionSeguimientoComponent.EXT_PERMITIDAS.join(', ');
+  readonly formatosAceptadosAccept = ModalAceptacionSeguimientoComponent.EXT_PERMITIDAS.join(',');
+
   onArchivosSeleccionados(e: Event): void {
     const input = e.target as HTMLInputElement;
     if (!input.files) return;
     const nuevos = Array.from(input.files);
-    this.archivos.update(prev => [...prev, ...nuevos].slice(0, 5));
+    const permitidas = ModalAceptacionSeguimientoComponent.EXT_PERMITIDAS;
+    const validos: File[] = [];
+    const rechazados: string[] = [];
+    for (const f of nuevos) {
+      const ext = f.name.toLowerCase().substring(f.name.lastIndexOf('.'));
+      if (permitidas.includes(ext)) validos.push(f);
+      else                           rechazados.push(f.name);
+    }
+    if (rechazados.length > 0) {
+      this.toast.error(`Formato no permitido: ${rechazados.join(', ')}. Permitidos: ${this.formatosAceptadosTexto}.`);
+    }
+    if (validos.length === 0) { input.value = ''; return; }
+    this.archivos.update(prev => [...prev, ...validos].slice(0, 5));
     input.value = '';
     void this.revalidarIa();
   }
