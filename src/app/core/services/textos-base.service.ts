@@ -78,15 +78,10 @@ export class TextosBaseService {
 
   generarCodigoCorto(tipoCategoria: string): string {
     const prefijos: Record<string, string> = {
-      servicio_saludo:                'TXT-SVC-SAL',
-      comercial_saludo:               'TXT-COM-SAL',
       propuesta_detalle:              'TXT-PROP-DET',
       propuesta_recomendaciones:      'TXT-PROP-REC',
       propuesta_condiciones:          'TXT-PROP-COND',
       propuesta_suministros_cliente:  'TXT-PROP-SUM',
-      garantia:                       'TXT-GAR',
-      legal:                          'TXT-LEG',
-      firma_pie:                      'TXT-FIRMA',
     };
     const prefijo = prefijos[tipoCategoria] ?? 'TXT-BASE';
     const num = String(Math.floor(Math.random() * 99) + 1).padStart(2, '0');
@@ -96,20 +91,6 @@ export class TextosBaseService {
   // ─── MOCK ────────────────────────────────────────────────────────────────
 
   private static mockData: TextoBaseDetalle[] = [
-    { idTextoBase: 1,  codigoCorto: 'TXT-SVC-SAL-01',  tipoCategoria: 'servicio_saludo',  tipoCategoriaLabel: 'Servicio · Saludo',  nombre: 'Saludo',
-      textoClausula: 'Estimados Señores,\nPor medio de la presente reciban el cordial saludo de TOTAL WEIGHT & SYSTEMS S.A.C. y permítannos de acuerdo a su requerimiento, presentarles nuestra propuesta comercial.',
-      estado: 'Activo', esPredeterminado: true, esNegritaPorDefecto: false, fechaCreacion: '2025-01-15T10:00:00Z', usuarioCreador: 'Ana Torres',
-      seccionDossier: 'cap1', ordenAparicion: 1, nivelSangria: 'estandar',
-      aplicaTodosServicios: true, aplicaCalibracionLab: true, aplicaCalibracionPlanta: true, aplicaMantenimiento: true, aplicaVentaSuministros: true,
-      visibleGestoresComerciales: true, visibleTecnicosMetrologos: true, visibleSupervisores: true,
-      propuestasAsociadas: 245 },
-    { idTextoBase: 2,  codigoCorto: 'TXT-COM-SAL-01',  tipoCategoria: 'comercial_saludo', tipoCategoriaLabel: 'Comercial · Saludo', nombre: 'Saludo',
-      textoClausula: 'Estimados Señores,\nPor medio de la presente reciban el cordial saludo de TOTAL WEIGHT & SYSTEMS S.A.C. y a su vez permítanos hacerles llegar nuestra cotización de acuerdo a su siguiente pedido.',
-      estado: 'Activo', esPredeterminado: true, esNegritaPorDefecto: false, fechaCreacion: '2025-01-20T09:30:00Z', usuarioCreador: 'Ana Torres',
-      seccionDossier: 'cap1', ordenAparicion: 2, nivelSangria: 'estandar',
-      aplicaTodosServicios: false, aplicaCalibracionLab: false, aplicaCalibracionPlanta: false, aplicaMantenimiento: false, aplicaVentaSuministros: true,
-      visibleGestoresComerciales: true, visibleTecnicosMetrologos: false, visibleSupervisores: true,
-      propuestasAsociadas: 128 },
     { idTextoBase: 3,  codigoCorto: 'TXT-PROP-LOG-01', tipoCategoria: 'propuesta_detalle',             tipoCategoriaLabel: 'Propuesta · Detalle',           nombre: 'Calibración',
       textoClausula: 'Servicio de calibración por nuestro laboratorio acreditado TW SAC.',
       estado: 'Activo', esPredeterminado: false, esNegritaPorDefecto: true,  fechaCreacion: '2025-02-01T09:00:00Z', usuarioCreador: 'Carlos Mendoza',
@@ -166,20 +147,6 @@ export class TextosBaseService {
       aplicaTodosServicios: false, aplicaCalibracionLab: false, aplicaCalibracionPlanta: true, aplicaMantenimiento: false, aplicaVentaSuministros: true,
       visibleGestoresComerciales: true, visibleTecnicosMetrologos: true, visibleSupervisores: true,
       propuestasAsociadas: 22 },
-    { idTextoBase: 13, codigoCorto: 'TXT-GAR-01',      tipoCategoria: 'garantia',         tipoCategoriaLabel: 'Garantía',            nombre: 'Garantía Estándar 12 meses',
-      textoClausula: 'La presente propuesta incluye garantía de fábrica por 12 meses contra defectos de fabricación, contados desde la fecha de puesta en marcha.',
-      estado: 'Activo', esPredeterminado: true, esNegritaPorDefecto: true, fechaCreacion: '2025-03-20T09:00:00Z', usuarioCreador: 'Admin TW',
-      seccionDossier: 'cap4', ordenAparicion: 1, nivelSangria: 'estandar',
-      aplicaTodosServicios: true, aplicaCalibracionLab: true, aplicaCalibracionPlanta: true, aplicaMantenimiento: true, aplicaVentaSuministros: true,
-      visibleGestoresComerciales: true, visibleTecnicosMetrologos: true, visibleSupervisores: true,
-      propuestasAsociadas: 178 },
-    { idTextoBase: 14, codigoCorto: 'TXT-LEG-01',      tipoCategoria: 'legal',            tipoCategoriaLabel: 'Cláusula Legal',      nombre: 'Confidencialidad',
-      textoClausula: 'Ambas partes se comprometen a mantener en estricta confidencialidad la información técnica y comercial intercambiada durante la ejecución del presente contrato.',
-      estado: 'Inactivo', esPredeterminado: false, esNegritaPorDefecto: false, fechaCreacion: '2025-04-01T09:00:00Z', usuarioCreador: 'Admin TW',
-      seccionDossier: 'cap4', ordenAparicion: 2, nivelSangria: 'estandar',
-      aplicaTodosServicios: true, aplicaCalibracionLab: true, aplicaCalibracionPlanta: true, aplicaMantenimiento: true, aplicaVentaSuministros: true,
-      visibleGestoresComerciales: false, visibleTecnicosMetrologos: false, visibleSupervisores: true,
-      propuestasAsociadas: 12 },
   ];
 
   private static nextId = 15;
@@ -288,15 +255,10 @@ export class TextosBaseService {
 
   private labelDeCategoria(value: string): string {
     const labels: Record<string, string> = {
-      servicio_saludo:                'Servicio · Saludo',
-      comercial_saludo:               'Comercial · Saludo',
       propuesta_detalle:              'Propuesta · Detalle',
       propuesta_recomendaciones:      'Propuesta · Recomendaciones',
       propuesta_condiciones:          'Propuesta · Condiciones Comerciales',
       propuesta_suministros_cliente:  'Propuesta · Suministros a cargo del Cliente',
-      garantia:                       'Garantía',
-      legal:                          'Cláusula Legal',
-      firma_pie:                      'Firma / Pie de página',
     };
     return labels[value] ?? value;
   }

@@ -79,15 +79,10 @@ export interface CategoriaTextoBase {
 }
 
 export const CATEGORIAS_TEXTO_BASE: CategoriaTextoBase[] = [
-  { value: 'servicio_saludo',                label: 'Servicio · Saludo' },
-  { value: 'comercial_saludo',               label: 'Comercial · Saludo' },
   { value: 'propuesta_detalle',              label: 'Propuesta · Detalle' },
   { value: 'propuesta_recomendaciones',      label: 'Propuesta · Recomendaciones' },
   { value: 'propuesta_condiciones',          label: 'Propuesta · Condiciones Comerciales' },
   { value: 'propuesta_suministros_cliente',  label: 'Propuesta · Suministros a cargo del Cliente' },
-  { value: 'garantia',                       label: 'Garantía' },
-  { value: 'legal',                          label: 'Cláusula Legal' },
-  { value: 'firma_pie',                      label: 'Firma / Pie de página' },
 ];
 
 export interface SeccionDossier {
