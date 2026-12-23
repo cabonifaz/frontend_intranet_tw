@@ -45,6 +45,19 @@
         border-color: #93C5FD;
         box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
       }
+
+      // Deshabilitado: fondo gris claro + texto atenuado + cursor bloqueado.
+      // Aplica también cuando Angular pone el control en disabled via reactive forms
+      // (ej. input de "Plazo de Entrega" cuando se marca "A definir con el cliente").
+      &:disabled,
+      &[disabled],
+      &[readonly] {
+        background: #F1F5F9;
+        color: #94A3B8;
+        border-color: #E2E8F0;
+        cursor: not-allowed;
+        box-shadow: none;
+      }
     }
 
     textarea {
