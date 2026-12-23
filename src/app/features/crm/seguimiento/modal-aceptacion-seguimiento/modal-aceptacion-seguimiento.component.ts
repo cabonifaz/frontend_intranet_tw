@@ -30,6 +30,7 @@ export class ModalAceptacionSeguimientoComponent {
   readonly fecha            = signal<string>('');
   readonly comentario       = signal<string>('');
   readonly archivos         = signal<File[]>([]);
+  readonly arrastrando      = signal(false);
 
   // #4480 — Validación IA de la evidencia (se dispara al adjuntar).
   readonly validandoIa = signal(false);
@@ -85,7 +86,28 @@ export class ModalAceptacionSeguimientoComponent {
   onArchivosSeleccionados(e: Event): void {
     const input = e.target as HTMLInputElement;
     if (!input.files) return;
-    const nuevos = Array.from(input.files);
+    this.recibirArchivos(Array.from(input.files));
+    input.value = '';
+  }
+
+  // #4516 — Soporte drag & drop (mismo patrón que `registrar-oc`).
+  onDragOver(ev: DragEvent): void {
+    ev.preventDefault(); ev.stopPropagation();
+    this.arrastrando.set(true);
+  }
+  onDragLeave(ev: DragEvent): void {
+    ev.preventDefault(); ev.stopPropagation();
+    this.arrastrando.set(false);
+  }
+  onDrop(ev: DragEvent): void {
+    ev.preventDefault(); ev.stopPropagation();
+    this.arrastrando.set(false);
+    const files = ev.dataTransfer?.files;
+    if (!files || files.length === 0) return;
+    this.recibirArchivos(Array.from(files));
+  }
+
+  private recibirArchivos(nuevos: File[]): void {
     const permitidas = ModalAceptacionSeguimientoComponent.EXT_PERMITIDAS;
     const validos: File[] = [];
     const rechazados: string[] = [];
@@ -97,9 +119,8 @@ export class ModalAceptacionSeguimientoComponent {
     if (rechazados.length > 0) {
       this.toast.error(`Formato no permitido: ${rechazados.join(', ')}. Permitidos: ${this.formatosAceptadosTexto}.`);
     }
-    if (validos.length === 0) { input.value = ''; return; }
+    if (validos.length === 0) return;
     this.archivos.update(prev => [...prev, ...validos].slice(0, 5));
-    input.value = '';
     void this.revalidarIa();
   }
   quitarArchivo(i: number): void {
