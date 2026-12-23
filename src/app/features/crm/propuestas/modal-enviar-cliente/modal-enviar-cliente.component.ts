@@ -81,13 +81,26 @@ export class ModalEnviarClienteComponent {
     try {
       const d = await this.svc.prepararEnvioCliente(id);
       this.datos.set(d);
-      // Prefill: PARA con contacto principal/propuesta del cliente
-      const principal = d.contactos.find(c => c.esContactoPropuesta)
-                     ?? d.contactos.find(c => c.esContactoPrincipal)
-                     ?? d.contactos[0];
-      if (principal?.correo) this.para.set(principal.correo);
-      // Si hay plantilla, la aplico por defecto (la primera)
-      if (d.plantillas.length > 0) this.aplicarPlantilla(d.plantillas[0].idPlantilla);
+      // #4513 — Si viene un último envío (reenvío), precargamos el form con esos
+      // valores exactos para que el comercial parta del envío anterior y pueda
+      // editarlo. Si no hay ultimoEnvio, caemos al flujo normal (contacto por
+      // defecto + primera plantilla).
+      if (d.ultimoEnvio) {
+        const u = d.ultimoEnvio;
+        this.para.set(u.para.map(p => p.correo).filter(Boolean).join(', '));
+        this.cc.set(u.cc.map(p => p.correo).filter(Boolean).join(', '));
+        this.asunto.set(u.asunto ?? '');
+        this.cuerpoHtml.set(u.cuerpoHtml ?? '');
+        this.idPlantilla.set(u.idPlantilla ?? null);
+      } else {
+        // Prefill: PARA con contacto principal/propuesta del cliente
+        const principal = d.contactos.find(c => c.esContactoPropuesta)
+                       ?? d.contactos.find(c => c.esContactoPrincipal)
+                       ?? d.contactos[0];
+        if (principal?.correo) this.para.set(principal.correo);
+        // Si hay plantilla, la aplico por defecto (la primera)
+        if (d.plantillas.length > 0) this.aplicarPlantilla(d.plantillas[0].idPlantilla);
+      }
     } catch (e: unknown) {
       this.toast.error(e instanceof Error ? e.message : 'No se pudo preparar el envío.');
     } finally {
