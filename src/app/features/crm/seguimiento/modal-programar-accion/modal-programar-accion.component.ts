@@ -97,17 +97,15 @@ export class ModalProgramarAccionComponent {
     if (!this.puedeGuardar()) return;
     this.enviando.set(true);
     try {
-      await this.svc.registrarSeguimiento(this.idPropuesta(), {
-        programarProximaAccion: true,
-        ejecutaAccionPendiente: false,
-        proximaAccion: {
-          idTipoAccion:          this.idTipoAccion(),
-          fecha:                 this.fechaProgramada(),
-          idResponsable:         this.idResponsable(),
-          idPrioridad:           this.idPrioridad(),
-          detalle:               this.detalle().trim() || null,
-          minutosAntesNotificar: this.minutosAntesNotificar(),
-        },
+      // #4515 extra — endpoint dedicado del back (24-dic): agenda la acción manual
+      // sin requerir canal/resultado/notas como lo exige `registrarSeguimiento`.
+      await this.svc.programarAccion(this.idPropuesta(), {
+        idTipoAccion:          this.idTipoAccion(),
+        fecha:                 this.fechaProgramada(),
+        idResponsable:         this.idResponsable(),
+        idPrioridad:           this.idPrioridad(),
+        detalle:               this.detalle().trim() || null,
+        minutosAntesNotificar: this.minutosAntesNotificar(),
       });
       this.toast.exito('Acción programada.');
       this.programada.emit();

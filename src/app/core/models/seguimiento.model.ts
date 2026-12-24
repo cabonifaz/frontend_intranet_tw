@@ -371,6 +371,21 @@ export interface AdjuntoSeguimiento {
 
 // ══════════════════════ HU-20 — Reprogramación ══════════════════════
 
+/** #4515 extra — Payload del modal "Programar acción". El back tiene endpoint
+ *  dedicado `POST /{idPropuesta}/acciones/programar`, sin canal/resultado/notas. */
+export interface ProgramarAccionSeguimientoRequest {
+  idTipoAccion?:          number | null;
+  fecha?:                 string | null;
+  idResponsable?:         number | null;
+  idPrioridad?:           number | null;
+  detalle?:               string | null;
+  minutosAntesNotificar?: number | null;
+}
+
+export interface ResultadoProgramarAccion {
+  idSeguimiento: number;
+}
+
 export interface ReprogramarAccionRequest {
   idTipoAccion?:  number | null;
   fecha?:         string | null;

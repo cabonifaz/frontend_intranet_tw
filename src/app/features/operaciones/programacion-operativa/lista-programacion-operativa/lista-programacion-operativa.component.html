@@ -470,6 +470,7 @@
   @if (osPendienteConfirmacion(); as itemOs) {
     <app-modal-confirmacion-suministros
       [codigoOs]="itemOs.numero"
+      [codigoOc]="itemOs.numeroOc ?? null"
       [codigoPropuesta]="itemOs.numeroPropuesta ?? null"
       (confirmar)="onConfirmacionSuministros()"
       (cerrar)="cerrarConfirmacionSuministros()" />

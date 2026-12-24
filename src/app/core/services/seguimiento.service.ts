@@ -19,6 +19,8 @@ import {
   ResultadoCierreSeguimiento,
   ResultadoRegistroSeguimiento,
   ResultadoReprogramacion,
+  ProgramarAccionSeguimientoRequest,
+  ResultadoProgramarAccion,
   DictamenAceptacionIa,
 } from '../models/seguimiento.model';
 
@@ -131,6 +133,19 @@ export class SeguimientoService {
       this.http.post<RespuestaApi<ResultadoReprogramacion>>(`${this.base}/${idPropuesta}/reprogramar`, dto)
     );
     if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje || 'No se pudo reprogramar.');
+    return r.datos;
+  }
+
+  /** #4515 extra — "Programar acción" del Detalle de Seguimiento: agenda una acción manual
+   *  sin registrar interacción (sin canal/resultado/notas). Fecha futura; `detalle` opcional. */
+  async programarAccion(
+    idPropuesta: number,
+    dto: ProgramarAccionSeguimientoRequest,
+  ): Promise<ResultadoProgramarAccion> {
+    const r = await firstValueFrom(
+      this.http.post<RespuestaApi<ResultadoProgramarAccion>>(`${this.base}/${idPropuesta}/acciones/programar`, dto)
+    );
+    if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje || 'No se pudo programar la acción.');
     return r.datos;
   }
 

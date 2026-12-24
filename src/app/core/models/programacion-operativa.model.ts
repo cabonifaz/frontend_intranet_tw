@@ -140,6 +140,8 @@ export interface ItemProgramacion {
   numeroPropuesta?:         string | null;
   versionPropuesta?:        number | null;
   numeroRequerimiento?:     string | null;
+  /** #4519 — Nº(s) de OC del cliente vinculadas a la propuesta (separadas por coma). */
+  numeroOc?:                string | null;
   idArea?:                  number | null;
   area?:                    string | null;
   idTecnico?:               number | null;
@@ -241,6 +243,8 @@ export interface OrdenParaProgramar {
   idTipoServicio?:           number | null;
   tipoServicio?:             string | null;
   numeroRequerimiento?:      string | null;
+  /** #4519 — Nº(s) de OC del cliente vinculadas a la propuesta (separadas por coma). */
+  numeroOc?:                 string | null;
   idArea?:                   number | null;
   area?:                     string | null;
   fechaProgramadaDesde?:     string | null;

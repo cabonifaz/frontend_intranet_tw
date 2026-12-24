@@ -267,6 +267,7 @@
   @if (modalConfirmacionAbierto()) {
     <app-modal-confirmacion-suministros
       [codigoOs]="orden()?.numero ?? null"
+      [codigoOc]="orden()?.numeroOc ?? null"
       [codigoPropuesta]="orden()?.numeroPropuesta ?? null"
       (cerrar)="cerrarConfirmacionSuministros()"
       (confirmar)="onConfirmacionSuministros()" />
