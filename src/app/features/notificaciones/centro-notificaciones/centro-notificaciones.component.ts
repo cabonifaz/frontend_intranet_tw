@@ -4,8 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NotificacionesService } from '../../../core/services/notificaciones.service';
 import {
-  DetalleNotificacion, EstadoFiltro, GrupoNotificaciones, ModuloCodigo, NotificacionBandeja,
-  RangoFecha, TipoNotificacion,
+  AprobacionNotificacion, DetalleNotificacion, EstadoFiltro, GrupoNotificaciones, ModuloCodigo,
+  NotificacionBandeja, RangoFecha, TipoNotificacion,
 } from '../../../core/models/notificaciones.model';
 import { HeaderBandejaComponent } from '../../../shared/ui/header-bandeja/header-bandeja.component';
 import { ButtonComponent } from '../../../shared/ui/button/button.component';
@@ -46,6 +46,12 @@ export class CentroNotificacionesComponent implements OnInit {
   readonly noLeidas  = computed(() => this.svc.estado().noLeidas);
   readonly seleccion = signal<NotificacionBandeja | null>(null);
   readonly detalle   = signal<DetalleNotificacion | null>(null);
+
+  // Aprobación asociada a la notificación seleccionada (reprogramación / cierre).
+  readonly aprobacion          = signal<AprobacionNotificacion | null>(null);
+  readonly aprobacionCargando  = signal(false);
+  readonly comentarioAprobacion = signal('');
+  readonly resolviendo         = signal<'aprobar' | 'rechazar' | null>(null);
 
   readonly grupos = computed<GrupoNotificaciones[]>(() => this.svc.agrupar(this.items()));
 
@@ -111,6 +117,9 @@ export class CentroNotificacionesComponent implements OnInit {
 
   async abrir(n: NotificacionBandeja): Promise<void> {
     this.seleccion.set(n);
+    // Reseteo cualquier aprobación cargada para la notificación anterior.
+    this.aprobacion.set(null);
+    this.comentarioAprobacion.set('');
     try {
       // GET /{id} abre la notif → el back la marca como leída y devuelve mensaje completo.
       const det = await this.svc.obtenerDetalle(n.idNotificacion);
@@ -120,9 +129,85 @@ export class CentroNotificacionesComponent implements OnInit {
         i.idNotificacion === n.idNotificacion ? { ...i, leida: true } : i,
       ));
       this.seleccion.update(s => s ? { ...s, leida: true } : s);
+      if (n.tipo === 'aprobacion_pendiente') await this.cargarAprobacion(n.idNotificacion);
     } catch (e: unknown) {
       this.toast.error(e instanceof Error ? e.message : 'No se pudo abrir la notificación.');
     }
+  }
+
+  /** Trae los datos de la solicitud (reprogramación/cierre) para mostrar el bloque + botones. */
+  private async cargarAprobacion(idNotificacion: number): Promise<void> {
+    this.aprobacionCargando.set(true);
+    try {
+      const a = await this.svc.obtenerAprobacion(idNotificacion);
+      this.aprobacion.set(a);
+    } catch (e: unknown) {
+      // Fallo real del back (no "no es aprobación"): solo lo registramos, no spameamos con toast.
+      console.warn('No se pudo cargar la aprobación.', e);
+      this.aprobacion.set(null);
+    } finally {
+      this.aprobacionCargando.set(false);
+    }
+  }
+
+  async aprobar(): Promise<void> {
+    const n = this.seleccion();
+    if (!n || this.resolviendo() != null) return;
+    const texto = this.comentarioAprobacion().trim();
+    if (texto.length > 500) { this.toast.error('El comentario no puede superar los 500 caracteres.'); return; }
+    this.resolviendo.set('aprobar');
+    try {
+      const actualizada = await this.svc.resolverAprobacion(n.idNotificacion, true, texto || null);
+      this.aprobacion.set(actualizada);
+      this.comentarioAprobacion.set('');
+      this.toast.exito('Solicitud aprobada.');
+      await this.cargar();
+    } catch (e: unknown) {
+      this.toast.error(e instanceof Error ? e.message : 'No se pudo aprobar la solicitud.');
+    } finally {
+      this.resolviendo.set(null);
+    }
+  }
+
+  async rechazar(): Promise<void> {
+    const n = this.seleccion();
+    if (!n || this.resolviendo() != null) return;
+    const texto = this.comentarioAprobacion().trim();
+    if (!texto) { this.toast.error('Escribí el motivo del rechazo.'); return; }
+    if (texto.length > 500) { this.toast.error('El comentario no puede superar los 500 caracteres.'); return; }
+    this.resolviendo.set('rechazar');
+    try {
+      const actualizada = await this.svc.resolverAprobacion(n.idNotificacion, false, texto);
+      this.aprobacion.set(actualizada);
+      this.comentarioAprobacion.set('');
+      this.toast.exito('Solicitud rechazada.');
+      await this.cargar();
+    } catch (e: unknown) {
+      this.toast.error(e instanceof Error ? e.message : 'No se pudo rechazar la solicitud.');
+    } finally {
+      this.resolviendo.set(null);
+    }
+  }
+
+  /** Para el chip/texto del estado resuelto en el detalle. */
+  labelEstadoAprobacion(estado: AprobacionNotificacion['estado']): string {
+    switch (estado) {
+      case 'aprobada':  return 'Aprobada';
+      case 'rechazada': return 'Rechazada';
+      default:          return 'Pendiente';
+    }
+  }
+
+  claseEstadoAprobacion(estado: AprobacionNotificacion['estado']): string {
+    switch (estado) {
+      case 'aprobada':  return 'chip chip--verde';
+      case 'rechazada': return 'chip chip--rojo';
+      default:          return 'chip chip--ambar';
+    }
+  }
+
+  labelTipoAprobacion(tipo: AprobacionNotificacion['tipo']): string {
+    return tipo === 'cierre' ? 'Cierre de orden' : 'Reprogramación';
   }
 
   async marcarTodasLeidas(): Promise<void> {

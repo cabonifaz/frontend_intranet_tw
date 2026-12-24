@@ -179,6 +179,16 @@ export interface ItemProgramacion {
   pendienteParcial?:        boolean;
   /** #4509: el back lo pone en `true` si el flag `PROGRAMACION_PARCIAL` está habilitado. */
   programacionParcialHabilitada?: boolean;
+  // ─── Reprogramación aprobada desde la app móvil (pedido Cristopher 24-dic) ───
+  /** True si la fila viene de una reprogramación aprobada: la OS/OM volvió a
+   *  Pendientes para que Operaciones arme una nueva visita manualmente.
+   *  `fecha`, `horaInicio` y `horaFin` vienen de la propuesta del técnico — son
+   *  una referencia sugerida, NO una programación activa. */
+  reprogramacionPendiente?: boolean | null;
+  /** Motivo que escribió el técnico al pedir la reprogramación desde móvil. */
+  reprogramacionMotivo?:    string | null;
+  /** Equipos de la OS/OM que quedaron sin atender y hay que volver a programar. */
+  equiposPorProgramar?:     number | null;
   // #14-dic (bloque #1 Ops↔SSOMA): pre-asignación antes de que la OS pase a SSOMA
   idPreasignacion?:         number | null;
   fechaTentativa?:          string | null;    // yyyy-MM-dd

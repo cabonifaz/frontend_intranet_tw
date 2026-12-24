@@ -3,9 +3,10 @@ import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  BandejaNotificaciones, DetalleNotificacion, DestinoNotif, FiltrosBandejaNotif,
-  GrupoNotifClave, GrupoNotificaciones, ModuloCodigo, NotificacionBandeja,
-  OpcionesFiltroNotif, ResumenNotificaciones, RutaDestinoNotif, TipoNotificacion,
+  AprobacionNotificacion, BandejaNotificaciones, DetalleNotificacion, DestinoNotif,
+  FiltrosBandejaNotif, GrupoNotifClave, GrupoNotificaciones, ModuloCodigo,
+  NotificacionBandeja, OpcionesFiltroNotif, ResumenNotificaciones, RutaDestinoNotif,
+  TipoNotificacion,
 } from '../models/notificaciones.model';
 
 /**
@@ -115,6 +116,63 @@ export class NotificacionesService {
       return r.noLeidas;
     } catch (e) {
       throw this.comoError(e, 'No se pudo archivar la notificación.');
+    }
+  }
+
+  // ─── Aprobaciones desde la bandeja (reprogramación / cierre de orden) ──
+  //
+  // El back expone estos dos endpoints solo para notificaciones de tipo
+  // `aprobacion_pendiente` emitidas desde la app móvil del técnico. Las
+  // notificaciones viejas (sin clave_alerta) devuelven idTipoMensaje=1 y
+  // esta llamada regresa `null` sin romper — el componente debe tratar eso
+  // como "no se puede resolver desde acá" y ocultar los botones.
+
+  /** GET /{id}/aprobacion → datos de la solicitud o null si la notificación no es aprobable. */
+  async obtenerAprobacion(id: number): Promise<AprobacionNotificacion | null> {
+    if (!Number.isInteger(id) || id <= 0) throw new Error('Notificación inválida.');
+    try {
+      const r = await firstValueFrom(
+        this.http.get<{ idTipoMensaje: number; mensaje: string; datos: AprobacionNotificacion | null }>(
+          `${this.base}/${id}/aprobacion`,
+        ),
+      );
+      if (r.idTipoMensaje === 2 && r.datos) return r.datos;
+      // 1 = regla ("no es una aprobación", notificación vieja sin clave_alerta): devolvemos null sin alerta.
+      if (r.idTipoMensaje === 1) return null;
+      throw new Error(r.mensaje || 'No se pudo cargar la aprobación.');
+    } catch (e) {
+      if (e instanceof HttpErrorResponse && e.status === 404) return null;
+      throw this.comoError(e, 'No se pudo cargar la aprobación.');
+    }
+  }
+
+  /** PUT /{id}/aprobacion → aprueba o rechaza y devuelve el estado actualizado. */
+  async resolverAprobacion(
+    id: number,
+    aprobar: boolean,
+    comentario: string | null,
+  ): Promise<AprobacionNotificacion> {
+    if (!Number.isInteger(id) || id <= 0) throw new Error('Notificación inválida.');
+    const texto = (comentario ?? '').trim();
+    if (!aprobar && !texto) throw new Error('Escribí el motivo del rechazo.');
+    if (texto.length > 500) throw new Error('El comentario no puede superar los 500 caracteres.');
+    try {
+      const r = await firstValueFrom(
+        this.http.put<{ idTipoMensaje: number; mensaje: string; datos: AprobacionNotificacion | null }>(
+          `${this.base}/${id}/aprobacion`,
+          { aprobar, comentario: texto || null },
+        ),
+      );
+      if (r.idTipoMensaje === 2 && r.datos) {
+        // El back deja la notificación como leída → refresco el badge pidiendo el resumen al back
+        // (la bandeja hace su propio refetch, así no pierdo exactitud en el contador).
+        void this.obtenerResumen().catch(() => { /* badge queda como estaba hasta próximo ciclo */ });
+        return r.datos;
+      }
+      // idTipoMensaje=1 (regla: ya resuelta / no es aprobador / falta comentario) → mensaje tal cual.
+      throw new Error(r.mensaje || 'No se pudo registrar la respuesta.');
+    } catch (e) {
+      throw this.comoError(e, 'No se pudo registrar la respuesta.');
     }
   }
 
@@ -258,6 +316,7 @@ export class NotificacionesService {
       ultimas: s.ultimas.filter(n => n.idNotificacion !== id),
     }));
   }
+
 
   private aQueryParams(f: FiltrosBandejaNotif): HttpParams {
     let p = new HttpParams();

@@ -201,6 +201,91 @@
           <p class="cn-mensaje__body">{{ detalle()?.mensaje ?? n.resumen }}</p>
         </div>
 
+        <!-- ── Bloque aprobación (reprogramación / cierre de orden) ─────── -->
+        @if (n.tipo === 'aprobacion_pendiente') {
+          @if (aprobacionCargando()) {
+            <div class="cn-aprob cn-aprob--cargando">
+              <span class="material-symbols-outlined spin">progress_activity</span>
+              Cargando solicitud…
+            </div>
+          } @else if (aprobacion(); as a) {
+            <section class="cn-aprob">
+              <header class="cn-aprob__head">
+                <span class="material-symbols-outlined">task_alt</span>
+                <strong>{{ labelTipoAprobacion(a.tipo) }}</strong>
+                <span [class]="claseEstadoAprobacion(a.estado)">{{ labelEstadoAprobacion(a.estado) }}</span>
+              </header>
+
+              <div class="cn-aprob__datos">
+                <div><small>ORDEN</small><strong>{{ a.numeroOs }}</strong></div>
+                <div><small>TÉCNICO</small><strong>{{ a.tecnico }}</strong></div>
+              </div>
+
+              <div class="cn-aprob__bloque">
+                <small>TÍTULO</small>
+                <p>{{ a.titulo }}</p>
+              </div>
+
+              @if (a.motivo) {
+                <div class="cn-aprob__bloque">
+                  <small>MOTIVO</small>
+                  <p>{{ a.motivo }}</p>
+                </div>
+              }
+
+              @if (a.detalle) {
+                <div class="cn-aprob__bloque">
+                  <small>DETALLE</small>
+                  <p>{{ a.detalle }}</p>
+                </div>
+              }
+
+              @if (a.puedeResolver) {
+                <div class="cn-aprob__form">
+                  <label>
+                    <span>
+                      Comentario
+                      <small class="muted">(obligatorio para rechazar · máx. 500)</small>
+                    </span>
+                    <textarea rows="3" maxlength="500"
+                              [ngModel]="comentarioAprobacion()"
+                              (ngModelChange)="comentarioAprobacion.set($event)"
+                              [disabled]="resolviendo() != null"
+                              placeholder="Escribí el motivo…"></textarea>
+                  </label>
+                  <div class="cn-aprob__acciones">
+                    <app-button variant="danger" icono="close"
+                                [disabled]="resolviendo() != null || !comentarioAprobacion().trim()"
+                                (clic)="rechazar()">
+                      {{ resolviendo() === 'rechazar' ? 'Rechazando…' : 'Rechazar' }}
+                    </app-button>
+                    <app-button variant="primary" icono="check"
+                                [disabled]="resolviendo() != null"
+                                (clic)="aprobar()">
+                      {{ resolviendo() === 'aprobar' ? 'Aprobando…' : 'Aprobar' }}
+                    </app-button>
+                  </div>
+                </div>
+              } @else if (a.estado !== 'pendiente') {
+                <div class="cn-aprob__resuelta">
+                  <div><small>RESUELTO POR</small><strong>{{ a.resueltoPor ?? '—' }}</strong></div>
+                  @if (a.comentario) {
+                    <div class="cn-aprob__bloque">
+                      <small>COMENTARIO</small>
+                      <p>{{ a.comentario }}</p>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="cn-aprob__nota muted">
+                  <span class="material-symbols-outlined">info</span>
+                  Solo el encargado del área puede resolver esta solicitud.
+                </p>
+              }
+            </section>
+          }
+        }
+
         <footer class="cn-detalle__footer">
           @if (!n.archivada && (detalle()?.puedeArchivar ?? true)) {
             <app-button variant="secondary" icono="archive" (clic)="archivar(n)">Archivar</app-button>

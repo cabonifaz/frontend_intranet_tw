@@ -113,6 +113,41 @@ export interface GrupoNotificaciones {
   items: NotificacionBandeja[];
 }
 
+// ─── Aprobaciones desde la bandeja (reprogramación / cierre de orden) ─────────
+
+/** Tipo de solicitud que respalda la notificación de tipo `aprobacion_pendiente`. */
+export type TipoAprobacionNotif = 'reprogramacion' | 'cierre';
+
+/** Estado del flujo de aprobación. */
+export type EstadoAprobacionNotif = 'pendiente' | 'aprobada' | 'rechazada';
+
+/**
+ * Datos para resolver una aprobación desde el detalle de una notificación.
+ * Hoy el back cubre solo reprogramación y cierre de orden; los demás tipos
+ * de aprobación siguen resolviéndose desde la app móvil.
+ */
+export interface AprobacionNotificacion {
+  tipo:          TipoAprobacionNotif;
+  idSolicitud:   number;
+  estado:        EstadoAprobacionNotif;
+  /** true solo si la solicitud sigue pendiente y el usuario es el aprobador del área. */
+  puedeResolver: boolean;
+  idOs:          number;
+  numeroOs:      string;
+  tecnico:       string;
+  titulo:        string;
+  detalle:       string;
+  motivo:        string;
+  comentario:    string | null;
+  resueltoPor:   string | null;
+}
+
+/** Body del PUT /{id}/aprobacion. */
+export interface ResolverAprobacionPayload {
+  aprobar:     boolean;
+  comentario?: string | null;
+}
+
 /** Resultado de mapear destino del back → ruta Angular. */
 export interface RutaDestinoNotif {
   rutaDestino:  string[];
