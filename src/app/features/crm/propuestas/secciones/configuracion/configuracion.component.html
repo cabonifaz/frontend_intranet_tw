@@ -217,10 +217,10 @@
 
     <div class="grid-cols-2">
       <app-campo label="Cliente">
-        <input type="text" [value]="draftSvc.draft().razonSocial" readonly />
+        <input type="text" [value]="draftSvc.draft().razonSocial" readonly class="input-visual-normal" />
       </app-campo>
       <app-campo label="Dirigido a"
-                 [hint]="correoDirigidoA() ? ('✉️ ' + correoDirigidoA()) : 'Elige el contacto del cliente a quien va dirigida la propuesta.'">
+                 [hint]="correoDirigidoA() ? ('✉️ ' + correoDirigidoA()) : 'Elige el contacto a quien va dirigida la propuesta.'">
         <select formControlName="dirigidoA">
           <option value="">Selecciona un contacto...</option>
           @for (c of contactosCliente(); track c.idContacto) {
@@ -234,16 +234,19 @@
 
     <app-campo label="Referencia / Asunto"
                hint="Se precarga con el detalle del requerimiento. No editable.">
-      <input type="text" formControlName="referencia" readonly
+      <input type="text" formControlName="referencia" readonly class="input-visual-normal"
              placeholder="(Se carga desde el requerimiento)" />
     </app-campo>
 
     <app-campo label="Introducción / Saludo"
                hint="Texto fijo generado a partir del requerimiento. No editable.">
+      <!-- #4512: visualmente normal (fondo blanco) pero no editable, para que se lea
+           como texto renderizado y no como campo deshabilitado. -->
       <textarea
         formControlName="textoIntroduccion"
         rows="4"
         readonly
+        class="input-visual-normal"
         placeholder="Estimado..."
       ></textarea>
     </app-campo>

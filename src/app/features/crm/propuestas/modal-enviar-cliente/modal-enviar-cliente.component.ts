@@ -5,6 +5,7 @@ import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { EditorCorreoComponent } from '../../../../shared/ui/editor-correo/editor-correo.component';
 import { PropuestasService } from '../../../../core/services/propuestas.service';
+import { TextosBaseService } from '../../../../core/services/textos-base.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
   PreparacionEnvioCliente,
@@ -28,8 +29,9 @@ import {
   styleUrl: './modal-enviar-cliente.component.scss',
 })
 export class ModalEnviarClienteComponent {
-  private readonly svc   = inject(PropuestasService);
-  private readonly toast = inject(ToastService);
+  private readonly svc       = inject(PropuestasService);
+  private readonly textosSvc = inject(TextosBaseService);
+  private readonly toast     = inject(ToastService);
 
   readonly idPropuesta = input.required<number>();
   /** #4513: 'nuevo' = primer envío (HU-10b original). 'reenvio' = propuesta ya enviada. */
@@ -81,25 +83,32 @@ export class ModalEnviarClienteComponent {
     try {
       const d = await this.svc.prepararEnvioCliente(id);
       this.datos.set(d);
-      // #4513 — Si viene un último envío (reenvío), precargamos el form con esos
-      // valores exactos para que el comercial parta del envío anterior y pueda
-      // editarlo. Si no hay ultimoEnvio, caemos al flujo normal (contacto por
-      // defecto + primera plantilla).
+      // Destinatarios: en reenvío usamos los del último envío; en nuevo, el contacto
+      // principal/propuesta del cliente.
       if (d.ultimoEnvio) {
         const u = d.ultimoEnvio;
         this.para.set(u.para.map(p => p.correo).filter(Boolean).join(', '));
         this.cc.set(u.cc.map(p => p.correo).filter(Boolean).join(', '));
-        this.asunto.set(u.asunto ?? '');
-        this.cuerpoHtml.set(u.cuerpoHtml ?? '');
-        this.idPlantilla.set(u.idPlantilla ?? null);
       } else {
-        // Prefill: PARA con contacto principal/propuesta del cliente
         const principal = d.contactos.find(c => c.esContactoPropuesta)
                        ?? d.contactos.find(c => c.esContactoPrincipal)
                        ?? d.contactos[0];
         if (principal?.correo) this.para.set(principal.correo);
-        // Si hay plantilla, la aplico por defecto (la primera)
-        if (d.plantillas.length > 0) this.aplicarPlantilla(d.plantillas[0].idPlantilla);
+      }
+
+      // #4512 Fase A (nuevo y reenvío): prioridad al texto base predeterminado
+      // categoría `propuesta_correo_envio` con variables sustituidas. Si no existe,
+      // caemos al `ultimoEnvio` (#4513), y si tampoco hay, a la primera plantilla.
+      const aplicado = await this.aplicarTextoBaseCorreoEnvio(d);
+      if (!aplicado) {
+        if (d.ultimoEnvio) {
+          const u = d.ultimoEnvio;
+          this.asunto.set(u.asunto ?? '');
+          this.cuerpoHtml.set(u.cuerpoHtml ?? '');
+          this.idPlantilla.set(u.idPlantilla ?? null);
+        } else if (d.plantillas.length > 0) {
+          this.aplicarPlantilla(d.plantillas[0].idPlantilla);
+        }
       }
     } catch (e: unknown) {
       this.toast.error(e instanceof Error ? e.message : 'No se pudo preparar el envío.');
@@ -138,6 +147,40 @@ export class ModalEnviarClienteComponent {
     this.idPlantilla.set(idPlantilla);
     this.asunto.set(p.asunto);
     this.cuerpoHtml.set(p.cuerpoHtml);
+  }
+
+  /** #4512 Fase A — Si existe un texto base predeterminado de categoría
+   *  `propuesta_correo_envio`, lo usamos como cuerpo del correo (primer envío),
+   *  sustituyendo las variables con los datos de la propuesta. Devuelve `true`
+   *  si se aplicó (para que el caller no caiga al fallback de plantillas). */
+  private async aplicarTextoBaseCorreoEnvio(d: PreparacionEnvioCliente): Promise<boolean> {
+    try {
+      const r = await this.textosSvc.obtenerTextosBase(undefined, 'propuesta_correo_envio', 'activo', true, 1, 1);
+      const item = r.items?.[0];
+      if (!item?.textoClausula) return false;
+      const principal = d.contactos.find(c => c.esContactoPropuesta)
+                     ?? d.contactos.find(c => c.esContactoPrincipal)
+                     ?? d.contactos[0];
+      const hoy = new Date();
+      const dd = String(hoy.getDate()).padStart(2, '0');
+      const mm = String(hoy.getMonth() + 1).padStart(2, '0');
+      const vars: Record<string, string> = {
+        '{Cliente}':   d.cabecera.razonSocial ?? '',
+        '{RUC}':       d.cabecera.ruc ?? '',
+        '{Contacto}':  principal?.nombres ?? '',
+        '{Propuesta}': `${d.cabecera.numero}-${d.cabecera.version}`,
+        '{Fecha}':     `${dd}/${mm}/${hoy.getFullYear()}`,
+      };
+      const cuerpo = item.textoClausula
+        .replace(/\{Cliente\}|\{RUC\}|\{Contacto\}|\{Propuesta\}|\{Fecha\}/g, m => vars[m] ?? m)
+        .replace(/\n/g, '<br>');
+      this.asunto.set(`Propuesta ${d.cabecera.numero} — ${d.cabecera.razonSocial}`);
+      this.cuerpoHtml.set(cuerpo);
+      this.idPlantilla.set(null);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   usarContacto(correo?: string | null): void {
