@@ -102,37 +102,39 @@
           </div>
         </div>
 
-        @if (d.cabecera.proximaAccion) {
+        @if (proximaAccionEfectiva(); as prox) {
           <div class="panel panel--accion">
             <div class="accion-hdr">
               <span class="material-symbols-outlined accion-hdr__icono">task</span>
               <div class="accion-hdr__texto">
                 <div class="accion-hdr__label">PRÓXIMA ACCIÓN</div>
-                <h3 class="accion-hdr__titulo">{{ d.cabecera.proximaAccion }}</h3>
+                <h3 class="accion-hdr__titulo">{{ prox.titulo }}</h3>
               </div>
-              @if (d.cabecera.prioridadAccion) {
-                <span class="prio-pill prio-pill--{{ d.cabecera.prioridadAccionCodigo?.toLowerCase() }}">
-                  PRIORIDAD {{ d.cabecera.prioridadAccion.toUpperCase() }}
+              @if (prox.prioridad) {
+                <span class="prio-pill prio-pill--{{ prox.prioridadCod?.toLowerCase() }}">
+                  PRIORIDAD {{ prox.prioridad.toUpperCase() }}
                 </span>
               }
             </div>
             <div class="accion-info">
               <div class="accion-info__item">
                 <span class="material-symbols-outlined">event</span>
-                <span>{{ d.cabecera.proximaAccionFecha ? (d.cabecera.proximaAccionFecha | date:'dd/MM/yyyy HH:mm') : 'Sin fecha' }}</span>
+                <span>{{ prox.fecha ? (prox.fecha | date:'dd/MM/yyyy HH:mm') : 'Sin fecha' }}</span>
               </div>
               <div class="accion-info__item">
                 <span class="material-symbols-outlined">person</span>
-                <span>{{ d.cabecera.asignado ?? d.cabecera.responsable ?? '—' }}</span>
+                <span>{{ prox.asignado }}</span>
               </div>
               <div class="accion-info__botones">
-                @if (d.cabecera.puedeReprogramar && d.cabecera.proximaAccionCodigo !== 'PRIMER_SEGUIMIENTO') {
+                <!-- #4515: Reprogramar NO está disponible para acciones automáticas (romperían el ciclo semanal). -->
+                @if (d.cabecera.puedeReprogramar && prox.codigo !== 'PRIMER_SEGUIMIENTO' && prox.origen !== 'automatica') {
                   <app-button *twSiPermiso="'propuesta_seguimiento_reprogramar'"
                               variant="ghost" tamano="md" icono="schedule" (clic)="emitirAccion('reprogramar')">
                     Reprogramar
                   </app-button>
                 }
-                @if (d.cabecera.puedeRegistrarSeguimiento) {
+                <!-- #4515: Ejecutar ahora solo aparece a partir de la fecha programada. Antes no tiene sentido ejecutar una acción futura. -->
+                @if (d.cabecera.puedeRegistrarSeguimiento && prox.puedeEjecutar) {
                   <app-button *twSiPermiso="'propuesta_seguimiento_registrar'"
                               variant="primary" tamano="md" (clic)="emitirAccion('ejecutar_pendiente')">
                     Ejecutar ahora
@@ -184,7 +186,18 @@
           <tbody>
             @for (a of d.proximasAcciones; track a.idSeguimiento) {
               <tr>
-                <td>{{ a.tipo }}</td>
+                <td>
+                  <!-- #4515: la columna Tipo muestra el badge Auto/Manual + semana. -->
+                  <div class="accion-tipo">
+                    <span>{{ a.tipo }}</span>
+                    @if (a.origen === 'automatica') {
+                      <span class="badge-auto" [title]="'Acción automática generada por el sistema'">
+                        <span class="material-symbols-outlined">bolt</span>
+                        Auto@if (a.semana) { · S{{ a.semana }} }
+                      </span>
+                    }
+                  </div>
+                </td>
                 <td>{{ a.fecha ? (a.fecha | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
                 <td>{{ a.prioridad ?? '—' }}</td>
                 <td>{{ a.asignado ?? '—' }}</td>
@@ -229,20 +242,30 @@
 
   <div modalFooter class="mds__footer">
     @if (datos(); as d) {
-      <div class="mds__footer-der">
-        <!-- HU-21 — Un solo botón de cierre; abre el selector con las 3 opciones (aceptación/rechazo/sin venta). -->
-        <!-- #4513: reenviar la propuesta al cliente mientras el seguimiento esté abierto.
-             Reutiliza el mismo modal del envío original, ahora en modo "reenvío". -->
+      <!-- Izquierda: acción lateral (reenviar propuesta al cliente). -->
+      <div class="mds__footer-izq">
         @if (d.cabecera.puedeRegistrarSeguimiento) {
           <app-button *twSiPermiso="'propuesta_enviar_cliente'"
                       variant="ghost" icono="forward_to_inbox" (clic)="emitirAccion('reenviar')">
             Reenviar al cliente
           </app-button>
         }
+      </div>
+      <!-- Derecha: cierre + acciones de seguimiento. -->
+      <div class="mds__footer-der">
         @if (d.cabecera.puedeRegistrarAceptacion || d.cabecera.puedeRegistrarRechazo) {
           <app-button *twSiPermiso="'propuesta_seguimiento_cerrar'"
                       variant="secondary" icono="stop_circle" (clic)="emitirAccion('cerrar_seguimiento')">
             Cerrar Seguimiento
+          </app-button>
+        }
+        <!-- #4515: el comercial puede agendar acciones adicionales (recordatorios manuales).
+             Se guardan con `origen='manual'`, suben al array de proximasAcciones y aparecen
+             en la tarjeta "Próxima acción" cuando sean la más cercana por fecha. -->
+        @if (d.cabecera.puedeRegistrarSeguimiento) {
+          <app-button *twSiPermiso="'propuesta_seguimiento_registrar'"
+                      variant="ghost" icono="event_upcoming" (clic)="emitirAccion('programar_accion')">
+            Programar acción
           </app-button>
         }
         @if (d.cabecera.puedeRegistrarSeguimiento) {

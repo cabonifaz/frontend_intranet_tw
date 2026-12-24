@@ -27,6 +27,7 @@ import { MonedaPipe } from '../../../../shared/pipes/moneda.pipe';
 import { InicialesPipe } from '../../../../shared/pipes/iniciales.pipe';
 import { ModalDetalleSeguimientoComponent } from '../modal-detalle-seguimiento/modal-detalle-seguimiento.component';
 import { ModalRegistrarSeguimientoComponent } from '../modal-registrar-seguimiento/modal-registrar-seguimiento.component';
+import { ModalProgramarAccionComponent } from '../modal-programar-accion/modal-programar-accion.component';
 import { ModalReprogramarAccionComponent } from '../modal-reprogramar-accion/modal-reprogramar-accion.component';
 import { ModalAceptacionSeguimientoComponent } from '../modal-aceptacion-seguimiento/modal-aceptacion-seguimiento.component';
 import { ModalRechazoSeguimientoComponent } from '../modal-rechazo-seguimiento/modal-rechazo-seguimiento.component';
@@ -52,7 +53,7 @@ const ESTADOS: { codigo: string; label: string }[] = [
   imports: [
     FormsModule, DatePipe, HeaderBandejaComponent, KpiCardComponent, KpiGridComponent, ButtonComponent,
     BarraFiltrosBandejaComponent, TablaPaginadaComponent, MonedaPipe, InicialesPipe,
-    ModalDetalleSeguimientoComponent, ModalRegistrarSeguimientoComponent, ModalReprogramarAccionComponent,
+    ModalDetalleSeguimientoComponent, ModalRegistrarSeguimientoComponent, ModalReprogramarAccionComponent, ModalProgramarAccionComponent,
     ModalAceptacionSeguimientoComponent, ModalRechazoSeguimientoComponent,
     ModalSelectorCierreComponent, ModalDecidirPendienteComponent,
     ModalClienteEnvioOcComponent,
@@ -105,6 +106,7 @@ export class ListaSeguimientoComponent implements OnInit, OnDestroy {
   /** HU-19 — selector que pregunta qué hacer con la pendiente antes de abrir registrar. */
   readonly decidirPendienteCtx = signal<ItemBandejaSeguimiento | null>(null);
   readonly reprogramarCtx      = signal<ItemBandejaSeguimiento | null>(null);
+  readonly programarAccionCtx  = signal<ItemBandejaSeguimiento | null>(null);
   readonly aceptacionCtx       = signal<ItemBandejaSeguimiento | null>(null);
   readonly rechazoCtx          = signal<ItemBandejaSeguimiento | null>(null);
   readonly selectorCierreCtx   = signal<ItemBandejaSeguimiento | null>(null);
@@ -180,7 +182,7 @@ export class ListaSeguimientoComponent implements OnInit, OnDestroy {
   cerrarDetalle(): void { this.idDetalleAbierto.set(null); }
 
   onAccionDetalle(
-    evt: 'registrar' | 'ejecutar_pendiente' | 'reprogramar' | 'cerrar_seguimiento' | 'aceptar' | 'rechazar' | 'reenviar',
+    evt: 'registrar' | 'ejecutar_pendiente' | 'reprogramar' | 'cerrar_seguimiento' | 'aceptar' | 'rechazar' | 'reenviar' | 'programar_accion',
     item?: ItemBandejaSeguimiento,
   ): void {
     const propId = this.idDetalleAbierto();
@@ -195,6 +197,9 @@ export class ListaSeguimientoComponent implements OnInit, OnDestroy {
       case 'aceptar':            this.aceptacionCtx.set(target); break;
       case 'rechazar':           this.rechazoCtx.set(target); break;
       case 'reenviar':           this.reenviarIdPropuesta.set(target.idPropuesta); break;
+      // #4515: Programar acción manual. Abre un modal dedicado con solo los
+      //  campos del agendamiento (tipo, fecha, notificación, prioridad, responsable).
+      case 'programar_accion':   this.programarAccionCtx.set(target); break;
     }
   }
 

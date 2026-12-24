@@ -181,6 +181,12 @@ export interface ProximaAccionSeguimiento {
   asignado?:      string | null;
   estado:         string;   // pendiente | vencida | realizada | reprogramada | cancelada
   programadaEn?:  string | null;
+  /** #4515 — "automatica" cuando la acción fue generada por el back (4 por envío,
+   *  1 por semana) o "manual" cuando la registró el comercial. Si viene nulo se
+   *  asume manual por compatibilidad con registros previos al deploy del 23-dic. */
+  origen?:        'automatica' | 'manual' | null;
+  /** #4515 — Semana (1-4) dentro del ciclo de seguimiento automático. */
+  semana?:        number | null;
 }
 
 export interface ContactoSeguimiento {

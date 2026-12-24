@@ -182,6 +182,15 @@
   />
 }
 
+<!-- #4515 — Programar acción manual (nuevo recordatorio futuro del comercial). -->
+@if (programarAccionCtx(); as ctx) {
+  <app-modal-programar-accion
+    [idPropuesta]="ctx.idPropuesta"
+    (cerrar)="programarAccionCtx.set(null)"
+    (programada)="programarAccionCtx.set(null); onConfirmadoCambio()"
+  />
+}
+
 @if (aceptacionCtx(); as ctx) {
   <app-modal-aceptacion-seguimiento
     [idPropuesta]="ctx.idPropuesta"
