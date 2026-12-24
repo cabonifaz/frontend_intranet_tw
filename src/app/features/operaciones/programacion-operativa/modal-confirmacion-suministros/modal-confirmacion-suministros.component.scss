@@ -1,7 +1,10 @@
 :host { display: contents; }
 
 .mcs-body {
-  padding: 20px 24px;
+  // Margen negativo para contrarrestar el padding del .modal__body (20px 22px)
+  // y que el fondo gris llegue hasta los bordes del modal sin franja blanca.
+  margin: -20px -22px;
+  padding: 20px 22px;
   display: flex;
   flex-direction: column;
   gap: 16px;

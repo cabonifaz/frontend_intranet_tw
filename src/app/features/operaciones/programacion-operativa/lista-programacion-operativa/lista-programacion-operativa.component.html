@@ -465,4 +465,14 @@
       (preasignado)="onPreasignado()" />
   }
 
+  <!-- #4519: Modal confirmación coordinación con Servicio Técnico antes de entrar a la ficha de programar.
+       Se dispara cuando la OS tiene incluyeVenta=true (venta de equipo/instrumento/pesa). -->
+  @if (osPendienteConfirmacion(); as itemOs) {
+    <app-modal-confirmacion-suministros
+      [codigoOs]="itemOs.numero"
+      [codigoPropuesta]="itemOs.numeroPropuesta ?? null"
+      (confirmar)="onConfirmacionSuministros()"
+      (cerrar)="cerrarConfirmacionSuministros()" />
+  }
+
 </div>

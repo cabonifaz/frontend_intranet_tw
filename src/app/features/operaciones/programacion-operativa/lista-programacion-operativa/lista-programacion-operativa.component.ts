@@ -27,6 +27,7 @@ import { ModalCancelarProgramacionComponent } from '../modal-cancelar-programaci
 import { ModalGestionarViaticosComponent } from '../modal-gestionar-viaticos/modal-gestionar-viaticos.component';
 import { ModalResolverSolicitudComponent } from '../modal-resolver-solicitud/modal-resolver-solicitud.component';
 import { ModalPreasignarComponent } from '../modal-preasignar/modal-preasignar.component';
+import { ModalConfirmacionSuministrosComponent } from '../modal-confirmacion-suministros/modal-confirmacion-suministros.component';
 
 type Tab = 'vista_principal' | 'pendientes' | 'por_confirmar' | 'programados';
 
@@ -59,6 +60,7 @@ const RANGOS: { codigo: NonNullable<FiltrosProgramacionOperativa['rango']>; labe
     ModalGestionarViaticosComponent,
     ModalResolverSolicitudComponent,
     ModalPreasignarComponent,
+    ModalConfirmacionSuministrosComponent,
   ],
   templateUrl: './lista-programacion-operativa.component.html',
   styleUrl: './lista-programacion-operativa.component.scss',
@@ -343,8 +345,45 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
 
   // ─── Acciones por fila ───────────────────────────────────────────────────
 
-  programarOs(item: ItemProgramacion): void {
-    this.router.navigate(['/operaciones/programacion/ordenes', item.idOs, 'programar']);
+  // #4519: la OS pendiente de confirmar coordinación con Servicio Técnico antes
+  // de entrar a la ficha de programación. Si el back marca la OS como
+  // `incluyeVenta=true`, el modal se abre acá (antes de perder tiempo llenando
+  // técnicos y fechas). Al confirmar, la navegación a la ficha va con el flag
+  // en query param para que la ficha no vuelva a preguntar.
+  readonly osPendienteConfirmacion = signal<ItemProgramacion | null>(null);
+
+  async programarOs(item: ItemProgramacion): Promise<void> {
+    // El listado del back todavía no expone `incluyeVenta` por fila; consultamos
+    // el endpoint `preparar` que sí lo trae en `orden.incluyeVenta`. Si falla la
+    // consulta, el fallback es ir directo a la ficha (comportamiento previo).
+    try {
+      const prep = await this.svc.prepararProgramacion(item.idOs);
+      if (prep.orden.incluyeVenta === true) {
+        this.osPendienteConfirmacion.set(item);
+        return;
+      }
+    } catch {
+      // Silencioso: si el back no responde, caemos al flujo normal — la ficha
+      // mantiene su propio guard interno como cinturón adicional.
+    }
+    this.irAFichaProgramar(item, false);
+  }
+
+  private irAFichaProgramar(item: ItemProgramacion, coordinacionConfirmada: boolean): void {
+    this.router.navigate(
+      ['/operaciones/programacion/ordenes', item.idOs, 'programar'],
+      coordinacionConfirmada ? { queryParams: { coordinacionConfirmada: '1' } } : undefined,
+    );
+  }
+
+  onConfirmacionSuministros(): void {
+    const item = this.osPendienteConfirmacion();
+    this.osPendienteConfirmacion.set(null);
+    if (item) this.irAFichaProgramar(item, true);
+  }
+
+  cerrarConfirmacionSuministros(): void {
+    this.osPendienteConfirmacion.set(null);
   }
 
   /**

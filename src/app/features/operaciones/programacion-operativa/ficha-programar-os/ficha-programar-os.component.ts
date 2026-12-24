@@ -131,6 +131,12 @@ export class FichaProgramarOsComponent implements OnInit {
       this.router.navigate(['/operaciones/programacion']);
       return;
     }
+    // #4519 — si la bandeja ya mostró el modal de confirmación con Servicio
+    // Técnico y el asistente confirmó, lo pasa por query param para evitar
+    // volver a mostrarlo acá.
+    if (this.route.snapshot.queryParamMap.get('coordinacionConfirmada') === '1') {
+      this.coordinacionYaConfirmada.set(true);
+    }
     await this.cargarFicha(idOs);
   }
 
@@ -195,24 +201,28 @@ export class FichaProgramarOsComponent implements OnInit {
     }
   }
 
-  /** #4519: cuando el back marque la OS con `incluyeVenta=true`, el botón Programar
-   *  abre primero el modal de confirmación de suministros; al confirmar se dispara
-   *  `programarImpl(true)`. Si no hay venta, se programa directo. */
+  /** #4519: la coordinación con Servicio Técnico se confirma en la bandeja de
+   *  Programación (antes de entrar a esta ficha). Cuando la bandeja confirma,
+   *  llega el query param `coordinacionConfirmada=1` y lo guardamos acá para
+   *  que el POST de crear programación lo incluya. Si alguien entra a la ficha
+   *  por URL directa y la OS tiene venta, abrimos el modal como cinturón. */
+  readonly coordinacionYaConfirmada = signal(false);
   readonly modalConfirmacionAbierto = signal(false);
 
   async programar(): Promise<void> {
     if (!this.puedeGuardar() || this.guardando()) return;
     const orden = this.ficha()?.orden;
     if (!orden) return;
-    if (orden.incluyeVenta === true) {
+    if (orden.incluyeVenta === true && !this.coordinacionYaConfirmada()) {
       this.modalConfirmacionAbierto.set(true);
       return;
     }
-    await this.programarImpl(false);
+    await this.programarImpl(orden.incluyeVenta === true || this.coordinacionYaConfirmada());
   }
 
   onConfirmacionSuministros(): void {
     this.modalConfirmacionAbierto.set(false);
+    this.coordinacionYaConfirmada.set(true);
     void this.programarImpl(true);
   }
 
