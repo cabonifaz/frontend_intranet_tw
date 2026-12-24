@@ -22,11 +22,8 @@ export class ModalConfirmacionSuministrosComponent {
 
   /** Códigos mostrados en el subtítulo de la cabecera.
    *  - `codigoOs`: número de la orden que se va a programar (ej. "OS-000025").
-   *  - `codigoOc`: Orden de Compra del cliente (ej. "OC-123"), si existe. Pendiente de
-   *     que Bryan lo exponga en el DTO de programación.
    *  - `codigoPropuesta`: propuesta origen (ej. "PC-0025-1-2026"). */
   readonly codigoOs        = input<string | null>(null);
-  readonly codigoOc        = input<string | null>(null);
   readonly codigoPropuesta = input<string | null>(null);
 
   readonly cerrar     = output<void>();
@@ -35,7 +32,6 @@ export class ModalConfirmacionSuministrosComponent {
   readonly subtituloModal = computed(() => {
     const partes: string[] = [];
     if (this.codigoOs())        partes.push(this.codigoOs()!);
-    if (this.codigoOc())        partes.push(`OC ${this.codigoOc()}`);
     if (this.codigoPropuesta()) partes.push(this.codigoPropuesta()!);
     return partes.length ? partes.join(' · ') : null;
   });

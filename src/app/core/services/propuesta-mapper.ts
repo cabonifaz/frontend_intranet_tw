@@ -293,7 +293,7 @@ export function mapDraftToGuardarDto(draft: PropuestaDraft): GuardarPropuestaDto
     idRequerimiento: draft.idRequerimiento ?? 0,
 
     idSede:        null,            // TODO: cuando tengamos selector de sede
-    idContacto:    null,            // TODO: cuando tengamos selector de contacto
+    idContacto:    draft.idContacto ?? null,
     idResponsable: null,            // null → back usa el usuario logueado
     tipoServicio:  draft.tipoPropuesta || null,
     seccionesActivas,
