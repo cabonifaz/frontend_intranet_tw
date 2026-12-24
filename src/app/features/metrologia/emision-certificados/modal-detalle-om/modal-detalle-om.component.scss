@@ -482,14 +482,14 @@
     letter-spacing: 0.3px;
     white-space: nowrap;
     &.num { text-align: right; }
-    &.acciones { text-align: right; min-width: 120px; }
+    &.acciones { text-align: center; min-width: 120px; }
   }
   td {
     padding: 10px 12px;
     border-bottom: 1px solid #F3F4F6;
     vertical-align: top;
     &.num { text-align: right; font-variant-numeric: tabular-nums; }
-    &.acciones { text-align: right; }
+    &.acciones { text-align: center; }
 
     strong { display: block; color: #111827; font-size: 13px; }
   }
@@ -513,9 +513,10 @@
 
 .mdom-cert__acciones {
   display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
 }
 
 .mdom-cert__bloqueo {

@@ -697,10 +697,8 @@
                             <!-- Subir (listo para subir, sin certificado) -->
                             @if (c.situacion === 'listo_para_subir' && c.puedeSubirCertificado) {
                               <app-button variant="primary" tamano="sm" icono="upload"
-                                          title="Subir certificado"
-                                          (clic)="abrirSubir(c)">
-                                Subir
-                              </app-button>
+                                          [soloIcon]="true" title="Subir certificado" ariaLabel="Subir certificado"
+                                          (clic)="abrirSubir(c)" />
                             }
 
                             <!-- Bloqueo -->
@@ -711,25 +709,19 @@
                               </small>
                             }
 
-                            <!-- Descargar + Reemplazar + Enviar (subido) -->
+                            <!-- #4512: acciones como iconos en una sola fila. El texto queda en el tooltip. -->
                             @if (c.situacion === 'subido' || c.situacion === 'enviado') {
                               <app-button variant="ghost" tamano="sm" icono="download"
-                                          title="Descargar"
-                                          (clic)="descargarCertificadoListado(c)">
-                                Descargar
-                              </app-button>
+                                          [soloIcon]="true" title="Descargar" ariaLabel="Descargar certificado"
+                                          (clic)="descargarCertificadoListado(c)" />
                               <app-button variant="secondary" tamano="sm" icono="swap_horiz"
-                                          title="Reemplazar certificado"
-                                          (clic)="abrirReemplazar(c)">
-                                Reemplazar
-                              </app-button>
+                                          [soloIcon]="true" title="Reemplazar certificado" ariaLabel="Reemplazar certificado"
+                                          (clic)="abrirReemplazar(c)" />
                             }
                             @if (c.situacion === 'subido') {
                               <app-button variant="primary" tamano="sm" icono="send"
-                                          title="Enviar al cliente"
-                                          (clic)="abrirEnviarUno(c)">
-                                Enviar
-                              </app-button>
+                                          [soloIcon]="true" title="Enviar al cliente" ariaLabel="Enviar al cliente"
+                                          (clic)="abrirEnviarUno(c)" />
                             }
                           </div>
                         </td>
