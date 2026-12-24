@@ -181,6 +181,12 @@ export interface ProximaAccionSeguimiento {
   asignado?:      string | null;
   estado:         string;   // pendiente | vencida | realizada | reprogramada | cancelada
   programadaEn?:  string | null;
+  /** #4515 — "automatica" cuando la acción fue generada por el back (4 por envío,
+   *  1 por semana) o "manual" cuando la registró el comercial. Si viene nulo se
+   *  asume manual por compatibilidad con registros previos al deploy del 23-dic. */
+  origen?:        'automatica' | 'manual' | null;
+  /** #4515 — Semana (1-4) dentro del ciclo de seguimiento automático. */
+  semana?:        number | null;
 }
 
 export interface ContactoSeguimiento {
@@ -364,6 +370,21 @@ export interface AdjuntoSeguimiento {
 }
 
 // ══════════════════════ HU-20 — Reprogramación ══════════════════════
+
+/** #4515 extra — Payload del modal "Programar acción". El back tiene endpoint
+ *  dedicado `POST /{idPropuesta}/acciones/programar`, sin canal/resultado/notas. */
+export interface ProgramarAccionSeguimientoRequest {
+  idTipoAccion?:          number | null;
+  fecha?:                 string | null;
+  idResponsable?:         number | null;
+  idPrioridad?:           number | null;
+  detalle?:               string | null;
+  minutosAntesNotificar?: number | null;
+}
+
+export interface ResultadoProgramarAccion {
+  idSeguimiento: number;
+}
 
 export interface ReprogramarAccionRequest {
   idTipoAccion?:  number | null;

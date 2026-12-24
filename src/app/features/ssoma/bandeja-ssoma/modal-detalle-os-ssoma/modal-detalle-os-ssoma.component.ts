@@ -13,6 +13,7 @@ import {
 } from '../../../../core/models/ssoma.model';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
+import { TabsComponent, Tab as TabDef } from '../../../../shared/ui/tabs/tabs.component';
 
 type TabId = 'resumen' | 'detallado' | 'historial';
 type ChipEvento = 'EMISIÓN' | 'ASIGNACIÓN' | 'DOC' | 'ESTADO' | 'ENVÍO' | 'ALERTA';
@@ -40,7 +41,7 @@ export interface PedidoRegistrarRespuesta {
  */
 @Component({
   selector: 'app-modal-detalle-os-ssoma',
-  imports: [DatePipe, ModalComponent, ButtonComponent],
+  imports: [DatePipe, ModalComponent, ButtonComponent, TabsComponent],
   templateUrl: './modal-detalle-os-ssoma.component.html',
   styleUrl: './modal-detalle-os-ssoma.component.scss',
 })
@@ -89,6 +90,29 @@ export class ModalDetalleOsSsomaComponent implements OnInit {
   );
 
   readonly ultimos3Eventos = computed(() => this.eventos().slice(0, 3));
+
+  /** Subtítulo del modal: Cliente · Tipo de servicio (datos del sub-header que movimos al header). */
+  readonly subtituloModal = computed(() => {
+    const c = this.cabecera();
+    if (!c) return null;
+    const partes = [c.razonSocial, c.tipoServicio].filter(Boolean);
+    return partes.length ? partes.join(' · ') : null;
+  });
+
+  /** Definición de tabs para el componente compartido app-tabs. */
+  readonly tabsDef = computed<TabDef[]>(() => {
+    const faltantes = this.totalFaltantes();
+    return [
+      { codigo: 'resumen',    label: 'Resumen SSOMA',       icono: 'dashboard'   },
+      {
+        codigo: 'detallado',
+        label: faltantes > 0 ? `Requisitos detallados (${faltantes})` : 'Requisitos detallados',
+        icono: 'fact_check',
+        alerta: faltantes > 0,
+      },
+      { codigo: 'historial',  label: 'Historial SSOMA',     icono: 'history'     },
+    ];
+  });
 
   readonly diasEsperando = computed(() => {
     const c = this.cabecera();

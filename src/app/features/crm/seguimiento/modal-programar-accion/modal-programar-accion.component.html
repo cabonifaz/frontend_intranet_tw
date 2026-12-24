@@ -1,0 +1,85 @@
+<app-modal
+  titulo="Programar acción"
+  [subtitulo]="subtitulo()"
+  ancho="md"
+  icono="event_upcoming"
+  iconoColor="azul"
+  (cerrar)="onCerrar()">
+
+  @if (cargandoDatos()) {
+    <div class="mpa-loading">Cargando catálogos…</div>
+  } @else if (datos(); as d) {
+    <div class="mpa-body">
+      <p class="mpa-hint">
+        Agenda una tarea de seguimiento. El sistema te la recordará cuando llegue
+        la fecha, y aparecerá como "Próxima acción" si es la más cercana.
+      </p>
+
+      <div class="mpa-grid">
+        <div class="mpa-campo">
+          <label>TIPO DE TAREA *</label>
+          <select [ngModel]="idTipoAccion()"
+                  (ngModelChange)="idTipoAccion.set($event != null ? +$event : null)">
+            <option [ngValue]="null">Seleccione...</option>
+            @for (t of d.tiposTarea; track t.id) {
+              <option [ngValue]="t.id">{{ t.nombre }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="mpa-campo">
+          <label>FECHA Y HORA PROGRAMADA *</label>
+          <input type="datetime-local"
+                 [ngModel]="fechaProgramada()"
+                 (ngModelChange)="fechaProgramada.set($event)" />
+        </div>
+
+        <div class="mpa-campo">
+          <label>NOTIFICAR ANTES *</label>
+          <select [ngModel]="minutosAntesNotificar()"
+                  (ngModelChange)="minutosAntesNotificar.set(+$event)">
+            @for (m of opcionesMinutos; track m.valor) {
+              <option [ngValue]="m.valor">{{ m.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="mpa-campo">
+          <label>PRIORIDAD *</label>
+          <select [ngModel]="idPrioridad()"
+                  (ngModelChange)="idPrioridad.set($event != null ? +$event : null)">
+            <option [ngValue]="null">Seleccione...</option>
+            @for (p of d.prioridades; track p.id) {
+              <option [ngValue]="p.id">{{ p.nombre }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="mpa-campo mpa-campo--span2">
+          <label>RESPONSABLE</label>
+          <input type="text" readonly [value]="nombreResponsableActual()" />
+        </div>
+
+        <div class="mpa-campo mpa-campo--span2">
+          <label>DETALLE (opcional)</label>
+          <textarea rows="2"
+                    placeholder="Notas internas sobre esta tarea..."
+                    [ngModel]="detalle()"
+                    (ngModelChange)="detalle.set($event)"></textarea>
+        </div>
+      </div>
+    </div>
+  }
+
+  <div modalFooter class="mpa-footer">
+    <app-button variant="ghost" (clic)="onCerrar()" [disabled]="enviando()">
+      Cancelar
+    </app-button>
+    <app-button variant="primary" icono="event_available"
+                [disabled]="!puedeGuardar()"
+                [cargando]="enviando()"
+                (clic)="guardar()">
+      Programar acción
+    </app-button>
+  </div>
+</app-modal>

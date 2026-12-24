@@ -104,6 +104,9 @@ export function mapDetalleToDraft(d: PropuestaDetalleApi): PropuestaDraft {
     garantiaEquipos:    d.garantiaMeses ?? 12,
     plazoEntrega:       d.plazoEntregaDias ?? 15,
     plazoEntregaUnidad: PLAZO_UNIDAD_API[d.plazoEntregaUnidad ?? 'dias_habiles'] ?? 'habiles',
+    // #4511: si el back trae `plazoEntregaCondicion`, la propuesta tenía marcada
+    // "A definir con el cliente". Recuperamos el checkbox desde ese flag.
+    plazoEntregaADefinir: !!d.plazoEntregaCondicion,
     validezOferta:      d.vigenciaDias ?? 30,
     igvDesagregado:     d.aplicaIgv && !d.preciosIncluyenIgv,
     cuotas:             d.formasPago
@@ -290,7 +293,7 @@ export function mapDraftToGuardarDto(draft: PropuestaDraft): GuardarPropuestaDto
     idRequerimiento: draft.idRequerimiento ?? 0,
 
     idSede:        null,            // TODO: cuando tengamos selector de sede
-    idContacto:    null,            // TODO: cuando tengamos selector de contacto
+    idContacto:    draft.idContacto ?? null,
     idResponsable: null,            // null → back usa el usuario logueado
     tipoServicio:  draft.tipoPropuesta || null,
     seccionesActivas,
@@ -308,10 +311,13 @@ export function mapDraftToGuardarDto(draft: PropuestaDraft): GuardarPropuestaDto
     idMoneda:              MONEDA_CODIGO_A_ID[draft.tipoMoneda] ?? 2,
     tipoCambio:            draft.tipoCambio,
     garantiaMeses:         draft.garantiaEquipos,
-    mostrarGarantia:       true,
-    plazoEntregaDias:      draft.plazoEntrega,
+    // #4510: si garantía = 0, el back debe omitirla del PDF.
+    mostrarGarantia:       (draft.garantiaEquipos ?? 0) > 0,
+    // #4511: si el usuario marcó "A definir con el cliente", mandamos la condición
+    // como texto y dejamos el plazo numérico en null. Si no, va el número y sin condición.
+    plazoEntregaDias:      draft.plazoEntregaADefinir ? null : draft.plazoEntrega,
     plazoEntregaUnidad:    PLAZO_UNIDAD_DRAFT[draft.plazoEntregaUnidad] ?? 'dias_habiles',
-    plazoEntregaCondicion: null,
+    plazoEntregaCondicion: draft.plazoEntregaADefinir ? 'A definir con el cliente' : null,
     vigenciaDias:          draft.validezOferta,
     aplicaIgv:             true,
     preciosIncluyenIgv:    !draft.igvDesagregado,

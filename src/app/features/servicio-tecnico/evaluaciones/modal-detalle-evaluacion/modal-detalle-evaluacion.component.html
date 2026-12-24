@@ -1,0 +1,328 @@
+<app-modal [titulo]="'Detalle de Evaluación'"
+           [subtitulo]="subtitulo()"
+           ancho="xl"
+           icono="description"
+           iconoColor="azul"
+           (cerrar)="onCerrar()">
+
+  <!-- Badges al lado del título: "/ EV-#### · estado" -->
+  @if (detalle(); as d) {
+    <span modalHeaderBadges class="mde-header-badges">
+      <span class="mde-titulo-sep">/</span>
+      <span class="mde-titulo-num">{{ d.resumen.numeroEvaluacion }}</span>
+      <span class="badge badge--azul">EV</span>
+      <span class="badge" [attr.data-variante]="varianteEstado(d.resumen.estado)">
+        ● {{ ESTADO_LABEL[d.resumen.estado] }}
+      </span>
+    </span>
+  }
+
+  @if (cargando()) {
+    <div class="mde-loading">
+      <div class="mde-spinner"></div>
+      <span>Cargando detalle de la Evaluación…</span>
+    </div>
+  } @else if (error()) {
+    <div class="mde-error">
+      <span class="material-symbols-outlined">error</span>
+      {{ error() }}
+    </div>
+  } @else if (detalle(); as d) {
+
+    <!-- ═══ TABS ═══ -->
+    <app-tabs [tabs]="tabs()" [activo]="tab()" (cambio)="cambiarTab($event)" />
+
+    <!-- ═══ CONTENIDO ═══ -->
+    <div class="mde-contenido">
+
+      <!-- ─── Tab Resumen ─── -->
+      @if (tab() === 'resumen') {
+        <section class="mde-seccion">
+          <header class="mde-seccion__header">
+            <h3>
+              <span class="material-symbols-outlined mde-seccion__icono">receipt_long</span>
+              Datos Generales de la Evaluación
+            </h3>
+          </header>
+          <div class="mde-grid">
+            <div><label>N° Evaluación</label><span class="mde-mono">{{ d.resumen.numeroEvaluacion }}</span></div>
+            <div><label>Fecha de Emisión</label><span>{{ d.resumen.fechaEmision | date:'dd/MM/yyyy' }}</span></div>
+            <div><label>Modalidad</label>
+              <span>
+                <span class="material-symbols-outlined mde-inline-icon">
+                  {{ d.resumen.recojoEquipos ? 'local_shipping' : 'place' }}
+                </span>
+                {{ d.resumen.recojoEquipos ? 'Recojo por TW (Laboratorio TW)' : 'In situ (técnico va al cliente)' }}
+              </span>
+            </div>
+            <div><label>Cantidad de Equipos</label><span>{{ d.equipos.length }}</span></div>
+            <div><label>Responsable Comercial</label><span>{{ d.resumen.comercial ?? '—' }}</span></div>
+          </div>
+        </section>
+
+        <section class="mde-seccion">
+          <header class="mde-seccion__header">
+            <h3>
+              <span class="material-symbols-outlined mde-seccion__icono">business</span>
+              Cliente y Contacto
+            </h3>
+          </header>
+          <div class="mde-grid">
+            <div><label>Cliente</label><span>{{ d.resumen.cliente }}</span></div>
+            <div><label>RUC</label><span class="mde-mono">{{ d.resumen.ruc }}</span></div>
+            <div><label>Sede</label><span>{{ d.resumen.sede ?? '—' }}</span></div>
+            <div><label>Dirección</label><span>{{ d.resumen.direccionSede ?? '—' }}</span></div>
+            <div><label>Contacto</label><span>{{ d.resumen.contacto ?? '—' }}</span></div>
+            <div><label>Correo</label><span>{{ d.resumen.contactoCorreo ?? '—' }}</span></div>
+            <div><label>Teléfono</label><span>{{ d.resumen.contactoTelefono ?? '—' }}</span></div>
+          </div>
+        </section>
+
+        <section class="mde-seccion">
+          <header class="mde-seccion__header">
+            <h3>
+              <span class="material-symbols-outlined mde-seccion__icono">event</span>
+              Fechas Clave
+            </h3>
+          </header>
+          <div class="mde-grid">
+            <div><label>Fecha Programada</label>
+              <span>{{ d.resumen.fechaEvaluacion | date:'dd/MM/yyyy' }}</span>
+            </div>
+            <div><label>Inicio de Ejecución</label>
+              <span>{{ d.resumen.fechaInicioEjecucion ? (d.resumen.fechaInicioEjecucion | date:'dd/MM/yyyy HH:mm') : '—' }}</span>
+            </div>
+            <div><label>Finalización</label>
+              <span>{{ d.resumen.fechaFinalizada ? (d.resumen.fechaFinalizada | date:'dd/MM/yyyy') : '—' }}</span>
+            </div>
+          </div>
+        </section>
+
+        @if (d.observacionesInternas) {
+          <section class="mde-seccion">
+            <header class="mde-seccion__header">
+              <h3>
+                <span class="material-symbols-outlined mde-seccion__icono">notes</span>
+                Observaciones Internas
+              </h3>
+            </header>
+            <p class="mde-texto-largo">{{ d.observacionesInternas }}</p>
+          </section>
+        }
+      }
+
+      <!-- ─── Tab RQ Origen ─── -->
+      @if (tab() === 'rq') {
+        <section class="mde-seccion">
+          <header class="mde-seccion__header">
+            <h3>
+              <span class="material-symbols-outlined mde-seccion__icono">inventory_2</span>
+              Requerimiento Origen
+            </h3>
+          </header>
+          <div class="mde-grid">
+            <div><label>N° RQ</label><span class="mde-mono">{{ d.rqOrigen.numeroRq }}</span></div>
+            <div><label>Fecha del RQ</label><span>{{ d.rqOrigen.fechaRq | date:'dd/MM/yyyy' }}</span></div>
+            <div><label>Responsable Comercial</label><span>{{ d.rqOrigen.comercial ?? '—' }}</span></div>
+            <div><label>Fecha Solicitada por el Cliente</label>
+              <span>{{ d.rqOrigen.fechaSolicitadaCliente ? (d.rqOrigen.fechaSolicitadaCliente | date:'dd/MM/yyyy') : 'Lo antes posible' }}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="mde-seccion">
+          <header class="mde-seccion__header">
+            <h3>
+              <span class="material-symbols-outlined mde-seccion__icono">chat_bubble</span>
+              Descripción del Requerimiento
+            </h3>
+          </header>
+          <p class="mde-texto-largo">{{ d.rqOrigen.descripcionCliente }}</p>
+        </section>
+      }
+
+      <!-- ─── Tab Equipos ─── -->
+      @if (tab() === 'equipos') {
+        <section class="mde-seccion">
+          <header class="mde-seccion__header">
+            <h3>
+              <span class="material-symbols-outlined mde-seccion__icono">precision_manufacturing</span>
+              Equipos a Evaluar ({{ d.equipos.length }})
+            </h3>
+          </header>
+          @if (d.equipos.length === 0) {
+            <div class="mde-vacio">
+              <span class="material-symbols-outlined">inventory_2</span>
+              <p>No hay equipos registrados en la Evaluación.</p>
+            </div>
+          } @else {
+            <ul class="mde-equipos">
+              @for (eq of d.equipos; track eq.idEquipo) {
+                <li class="mde-equipo">
+                  <div class="mde-equipo__cabecera">
+                    <strong class="mde-mono">{{ eq.numero }}</strong>
+                    <span class="mde-equipo__nombre">{{ eq.nombre }}</span>
+                  </div>
+                  <small>
+                    {{ eq.marca }} {{ eq.modelo }} · S/N {{ eq.serie }} · {{ eq.tipo }}
+                  </small>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+
+      <!-- ─── Tab Programación ─── -->
+      @if (tab() === 'programacion') {
+        <section class="mde-seccion">
+          <header class="mde-seccion__header">
+            <h3>
+              <span class="material-symbols-outlined mde-seccion__icono">event_available</span>
+              Programación
+            </h3>
+          </header>
+          <div class="mde-grid">
+            <div><label>Fecha Programada</label>
+              <span>{{ d.programacion.fechaEvaluacion | date:'EEEE dd/MM/yyyy' }}</span>
+            </div>
+            <div><label>Técnico Responsable</label>
+              <span class="mde-tecnico">
+                <span class="mde-avatar">{{ iniciales(d.programacion.tecnico) }}</span>
+                {{ d.programacion.tecnico }}
+              </span>
+            </div>
+            <div><label>Técnico de Apoyo</label>
+              @if (d.programacion.tecnicoApoyo) {
+                <span class="mde-tecnico">
+                  <span class="mde-avatar">{{ iniciales(d.programacion.tecnicoApoyo) }}</span>
+                  {{ d.programacion.tecnicoApoyo }}
+                </span>
+              } @else {
+                <span class="mde-sin-asignar">— sin apoyo</span>
+              }
+            </div>
+          </div>
+
+          <div class="mde-caja mde-caja--azul">
+            <span class="material-symbols-outlined">info</span>
+            <div>
+              <strong>Programación integrada</strong>
+              <p>
+                Al emitir la Evaluación, el servicio quedó directamente en la cola del
+                técnico en la app móvil. No pasa por Mód 8 Programación Operativa.
+              </p>
+            </div>
+          </div>
+        </section>
+      }
+
+      <!-- ─── Tab Informe ─── -->
+      @if (tab() === 'informe') {
+        <section class="mde-seccion">
+          <header class="mde-seccion__header">
+            <h3>
+              <span class="material-symbols-outlined mde-seccion__icono">assignment</span>
+              Informe de Evaluación
+            </h3>
+          </header>
+          @if (!d.informe.disponible) {
+            <div class="mde-vacio">
+              <span class="material-symbols-outlined">assignment_late</span>
+              <p><strong>Informe pendiente</strong></p>
+              <small>{{ d.informe.mensaje ?? 'El informe estará disponible una vez el técnico cierre la visita en la app móvil.' }}</small>
+            </div>
+          } @else {
+            <div class="mde-caja mde-caja--azul">
+              <span class="material-symbols-outlined">info</span>
+              <div>
+                <strong>Estructura pendiente de refinamiento</strong>
+                <p>La estructura exacta del Informe de Evaluación se refinará con el cliente junto al Mód 12 Revisión de Informes.</p>
+              </div>
+            </div>
+            <div class="mde-grid">
+              <div><label>Estado del Informe</label>
+                <span class="badge badge--verde">● Disponible</span>
+              </div>
+              <div><label>Subido por</label>
+                <span>{{ d.programacion.tecnico ?? '—' }}</span>
+              </div>
+            </div>
+          }
+        </section>
+      }
+
+      <!-- ─── Tab Documentos ─── -->
+      @if (tab() === 'documentos') {
+        <section class="mde-seccion">
+          <header class="mde-seccion__header">
+            <h3>
+              <span class="material-symbols-outlined mde-seccion__icono">folder_open</span>
+              Documentos Anexos ({{ d.documentos.length }})
+            </h3>
+          </header>
+          @if (d.documentos.length === 0) {
+            <div class="mde-vacio">
+              <span class="material-symbols-outlined">folder_off</span>
+              <p>No hay documentos anexos.</p>
+            </div>
+          } @else {
+            <ul class="mde-docs">
+              @for (doc of d.documentos; track doc.idDoc) {
+                <li class="mde-doc">
+                  <span class="mde-doc__icono material-symbols-outlined" [attr.data-tipo]="doc.tipo">
+                    {{ doc.tipo === 'foto' ? 'image' : doc.tipo === 'pdf' ? 'picture_as_pdf' : doc.tipo === 'manual' ? 'menu_book' : 'draft' }}
+                  </span>
+                  <div class="mde-doc__info">
+                    <strong>{{ doc.nombre }}</strong>
+                    <small>
+                      {{ formatearPeso(doc.tamanoBytes) }} · subido por {{ doc.subidoPor }} ·
+                      {{ doc.subidoEn | date:'dd/MM/yyyy HH:mm' }}
+                    </small>
+                  </div>
+                  <button type="button" class="mde-icon-btn" title="Descargar" (click)="descargar(doc.nombre)">
+                    <span class="material-symbols-outlined">download</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+
+      <!-- ─── Tab Historial ─── -->
+      @if (tab() === 'historial') {
+        <section class="mde-seccion">
+          <header class="mde-seccion__header">
+            <h3>
+              <span class="material-symbols-outlined mde-seccion__icono">history</span>
+              Historial de Eventos
+            </h3>
+          </header>
+          <ol class="mde-timeline">
+            @for (ev of d.historial; track $index) {
+              <li class="mde-ev">
+                <div class="mde-ev__badge">
+                  <span class="material-symbols-outlined">{{ ICONO_EVENTO[ev.tipo] }}</span>
+                </div>
+                <div class="mde-ev__contenido">
+                  <div class="mde-ev__fila">
+                    <strong>{{ ev.descripcion }}</strong>
+                    <small>{{ ev.fecha | date:'dd/MM/yyyy HH:mm' }}</small>
+                  </div>
+                  @if (ev.usuario) {
+                    <div class="mde-ev__usuario">
+                      <span class="mde-avatar mde-avatar--sm">{{ iniciales(ev.usuario) }}</span>
+                      <small>{{ ev.usuario }}</small>
+                    </div>
+                  }
+                </div>
+              </li>
+            }
+          </ol>
+        </section>
+      }
+
+    </div>
+  }
+</app-modal>

@@ -252,3 +252,31 @@ export interface EventoRefrescoDocumentoExpediente {
   origen:       OrigenDocumentoExpediente;
   idEntidad:    number;
 }
+
+// Mód 17 Emisión de Certificados ──────────────────────────────────────────────
+
+/** Avance agregado de la OM que emite el back cuando cambia el conteo
+ *  de calibrados / subidos / enviados en el detalle. */
+export interface EventoRefrescoOmAvance {
+  idOm:         number;
+  numeroOm:     string;
+  nEquipos:     number;
+  nCalibrados?: number;
+  nSubidos?:    number;
+  nEnviados?:   number;
+}
+
+/** Eventos de ciclo de vida de un certificado por equipo de la OM. */
+export interface EventoRefrescoCertificado {
+  idOm:              number;
+  idOsEquipo:        number;
+  numeroCertificado?: string | null;
+  idCertificadoOm?:  number | null;
+}
+
+/** Cuando el técnico cierra ensayos en móvil y el equipo pasa a `listo_para_subir`. */
+export interface EventoRefrescoEquipoFinalizado {
+  idOm:        number;
+  idOsEquipo:  number;
+  resultado?:  'conforme' | 'no_conforme' | null;
+}

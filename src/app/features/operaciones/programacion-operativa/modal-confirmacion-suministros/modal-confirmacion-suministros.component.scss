@@ -1,0 +1,89 @@
+:host { display: contents; }
+
+.mcs-body {
+  // Margen negativo para contrarrestar el padding del .modal__body (20px 22px)
+  // y que el fondo gris llegue hasta los bordes del modal sin franja blanca.
+  margin: -20px -22px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #F9FAFB;
+}
+
+.mcs-mensaje {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #334155;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  padding: 14px 16px;
+
+  strong { color: #0F172A; font-weight: 600; }
+}
+
+.mcs-check {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  cursor: pointer;
+  align-items: center;
+  transition: border-color .15s, background .15s;
+
+  > input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &__box {
+    width: 20px; height: 20px;
+    border: 2px solid #CBD5E1;
+    border-radius: 4px;
+    display: grid;
+    place-items: center;
+    background: #FFFFFF;
+    transition: all .15s;
+
+    &::after {
+      content: 'check';
+      font-family: 'Material Symbols Outlined';
+      font-size: 16px;
+      color: #FFFFFF;
+      opacity: 0;
+      transition: opacity .15s;
+    }
+  }
+
+  &__texto {
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: #0F172A;
+    font-weight: 500;
+  }
+
+  &:has(> input:checked) {
+    background: #EFF6FF;
+    border-color: #2563EB;
+  }
+  &:has(> input:checked) .mcs-check__box {
+    background: #2563EB;
+    border-color: #2563EB;
+    &::after { opacity: 1; }
+  }
+}
+
+.mcs-footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 14px 24px;
+  background: #FFFFFF;
+  border-top: 1px solid #E5E7EB;
+}

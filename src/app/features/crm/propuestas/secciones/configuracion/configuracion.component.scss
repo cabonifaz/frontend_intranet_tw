@@ -6,6 +6,18 @@
   gap: 16px;
 }
 
+// #4512: textarea/input "lectura" visualmente normal (fondo blanco) pero no editable.
+// El estilo base de app-campo pinta gris cualquier [readonly]; acá lo anulamos.
+:host ::ng-deep {
+  textarea.input-visual-normal[readonly],
+  input.input-visual-normal[readonly] {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    border-color: #E2E8F0 !important;
+    cursor: default;
+  }
+}
+
 // ── Grids reutilizables (coinciden con las otras fichas) ────────────────────
 .grid-cols-2 {
   display: grid;

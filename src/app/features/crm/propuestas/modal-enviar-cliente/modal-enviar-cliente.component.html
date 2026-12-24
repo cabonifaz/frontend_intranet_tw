@@ -1,7 +1,7 @@
 <app-modal
-  titulo="Enviar Propuesta al Cliente"
+  [titulo]="tituloModal()"
   [subtitulo]="subtitulo()"
-  icono="send"
+  [icono]="iconoBoton()"
   iconoColor="azul"
   ancho="lg"
   (cerrar)="onCerrar()">
@@ -122,9 +122,9 @@
 
   <div modalFooter class="mec-footer">
     <app-button variant="ghost" (clic)="onCerrar()">Cancelar</app-button>
-    <app-button variant="primary" icono="send"
+    <app-button variant="primary" [icono]="iconoBoton()"
                 [disabled]="!puedeEnviar()" [cargando]="enviando()" (clic)="enviarCorreo()">
-      {{ enviando() ? 'Enviando...' : 'Enviar al Cliente' }}
+      {{ enviando() ? (esReenvio() ? 'Reenviando...' : 'Enviando...') : textoBoton() }}
     </app-button>
   </div>
 </app-modal>

@@ -1,0 +1,533 @@
+// Mismo patrón visual que M18 Detalle de Evaluación y Detalle de OS/OM:
+// header blanco, tabs blancos pegados, contenido gris con cards blancas.
+
+// #4512: cuando hay un modal hijo abierto encima (subir/enviar certificado),
+// ocultamos este padre con display:none. Mantener Angular viva la instancia
+// (no @if) preserva tab activo, scroll, estado del formulario.
+.mdom-oculto-por-hijo {
+  display: none;
+}
+
+// ── Header: compactamos y añadimos badges ────────────────────────────────────
+:host ::ng-deep .modal__header--rico {
+  padding-top: 22px !important;
+  padding-bottom: 16px !important;
+}
+:host ::ng-deep .modal__body {
+  background: #FFFFFF !important;
+  padding: 0 !important;
+  overflow-x: hidden;
+}
+
+.mdom-header-badges {
+  display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.mdom-titulo-sep { color: #CBD5E1; font-weight: 400; margin: 0 2px; }
+.mdom-titulo-num {
+  font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+  font-size: 15px;
+  font-weight: 700;
+  color: #2563EB;
+}
+
+// ── Estados de carga / error ─────────────────────────────────────────────────
+.mdom-loading, .mdom-error {
+  display: flex; align-items: center; justify-content: center;
+  gap: 12px; padding: 48px 32px;
+  color: #64748B; font-size: 14px;
+
+  .material-symbols-outlined { font-size: 24px; color: #DC2626; }
+
+  &--inline { padding: 32px 0; }
+}
+.mdom-spinner {
+  width: 20px; height: 20px;
+  border: 2px solid #E2E8F0; border-top-color: #2563EB;
+  border-radius: 50%; animation: mdom-rot 0.8s linear infinite;
+}
+@keyframes mdom-rot { to { transform: rotate(360deg); } }
+
+// ── Tabs (patrón Propuesta: padding en el botón, no en el contenedor) ────────
+.mdom-tabs-wrap {
+  padding: 0 32px;
+  background: #FFFFFF;
+
+  ::ng-deep app-tabs .tabs {
+    overflow-x: hidden !important;
+    scrollbar-width: none !important;
+    padding: 0 !important;
+    &::-webkit-scrollbar { display: none; }
+  }
+  ::ng-deep app-tabs .tabs__tab {
+    padding: 10px 0 !important;
+    margin-right: 32px !important;
+    border-bottom-width: 2px !important;
+  }
+}
+
+// ── Contenido general (fondo gris con cards) ─────────────────────────────────
+.mdom-contenido {
+  background: #F8FAFC;
+  padding: 18px 32px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// ── Secciones tipo card ──────────────────────────────────────────────────────
+.mdom-seccion {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 20px 22px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+
+  &__header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 14px;
+
+    h3 {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 14px; font-weight: 700;
+      color: #0F172A; margin: 0;
+      text-transform: uppercase; letter-spacing: 0.3px;
+    }
+
+    &--acciones {
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+  }
+
+  &__icono { font-size: 20px !important; color: #1D4ED8; }
+}
+
+// ── Grid de datos (patrón OS/M18) ────────────────────────────────────────────
+.mdom-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+
+  > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+  label {
+    font-size: 11px; font-weight: 400; color: #94A3B8;
+    text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  span { font-size: 14px; font-weight: 600; color: #111827; }
+
+  small { color: #94A3B8; font-size: 11.5px; font-weight: 400; }
+}
+
+.mdom-mono {
+  font-family: 'SF Mono', 'Monaco', 'Consolas', monospace !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #2563EB !important;
+}
+
+// ── KPIs ──────────────────────────────────────────────────────────────────────
+.mdom-kpis {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;
+
+  @media (max-width: 900px) { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 600px) { grid-template-columns: repeat(2, 1fr); }
+}
+.mdom-kpi {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+  text-align: center;
+
+  &__valor { font-size: 24px; font-weight: 700; color: #0F172A; line-height: 1.1; }
+  &__label { font-size: 11px; font-weight: 600; color: #64748B;
+             text-transform: uppercase; letter-spacing: 0.3px; margin-top: 4px; }
+
+  &--azul   { background: #EFF6FF; border-color: #BFDBFE; .mdom-kpi__valor { color: #1D4ED8; } }
+  &--morado { background: #F5F3FF; border-color: #DDD6FE; .mdom-kpi__valor { color: #6D28D9; } }
+  &--ambar  { background: #FFFBEB; border-color: #FDE68A; .mdom-kpi__valor { color: #D97706; } }
+  &--verde  { background: #F0FDF4; border-color: #BBF7D0; .mdom-kpi__valor { color: #059669; } }
+}
+
+// ── Certificados por tipo ────────────────────────────────────────────────────
+.mdom-tipos {
+  list-style: none; padding: 0; margin: 0;
+  display: flex; flex-wrap: wrap; gap: 10px;
+}
+.mdom-tipo {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 10px 14px;
+  background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;
+
+  strong { font-size: 13px; color: #0F172A; }
+  &__cant {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 24px; height: 24px; padding: 0 8px;
+    background: #DBEAFE; color: #1D4ED8;
+    border-radius: 999px; font-size: 12px; font-weight: 700;
+  }
+}
+
+// ── Badges ───────────────────────────────────────────────────────────────────
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 9999px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.3px; text-transform: uppercase;
+
+  &--azul    { background: #DBEAFE; color: #1D4ED8; }
+  &--verde   { background: #D1FAE5; color: #059669; }
+  &--morado  { background: #EDE9FE; color: #6D28D9; }
+  &--ambar   { background: #FEF3C7; color: #D97706; }
+  &--rojo    { background: #FEE2E2; color: #B91C1C; }
+
+  &[data-variante="azul"]    { background: #DBEAFE; color: #1D4ED8; }
+  &[data-variante="verde"]   { background: #D1FAE5; color: #059669; }
+  &[data-variante="morado"]  { background: #EDE9FE; color: #6D28D9; }
+  &[data-variante="ambar"]   { background: #FEF3C7; color: #D97706; }
+  &[data-variante="rojo"]    { background: #FEE2E2; color: #B91C1C; }
+  &[data-variante="default"] { background: #F1F5F9; color: #475569; }
+}
+
+// ── Vacío contextual ─────────────────────────────────────────────────────────
+.mdom-vacio {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 6px;
+  padding: 32px 16px;
+  color: #64748B; text-align: center;
+
+  .material-symbols-outlined { font-size: 36px; color: #CBD5E1; }
+  p { margin: 0; font-size: 13px; }
+  small { font-size: 12px; max-width: 440px; line-height: 1.5; }
+}
+
+// ── Avatar / Técnico ────────────────────────────────────────────────────────
+.mdom-tecnico { display: inline-flex; align-items: center; gap: 8px; font-weight: 500 !important; }
+.mdom-tecnico--sm { font-size: 12.5px !important; }
+.mdom-avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: #2563EB; color: #FFFFFF;
+  font-size: 11px; font-weight: 700; flex-shrink: 0;
+
+  &--sm { width: 22px; height: 22px; font-size: 10px; }
+}
+.mdom-sin-asignar { color: #94A3B8; font-style: italic; font-weight: 400 !important; }
+
+// ── Timeline ─────────────────────────────────────────────────────────────────
+.mdom-timeline {
+  list-style: none; padding: 0; margin: 0;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.mdom-ev {
+  display: grid; grid-template-columns: 40px 1fr; gap: 12px;
+  padding: 12px;
+  background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;
+
+  &__badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; border-radius: 50%;
+    background: #DBEAFE; color: #1D4ED8;
+
+    .material-symbols-outlined { font-size: 18px; }
+  }
+
+  &__contenido { display: flex; flex-direction: column; gap: 6px; }
+
+  &__fila {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 12px;
+    strong { font-size: 13px; color: #0F172A; font-weight: 600; }
+    small  { font-size: 11px; color: #94A3B8; white-space: nowrap; }
+  }
+
+  &__usuario {
+    display: inline-flex; align-items: center; gap: 6px;
+    small { font-size: 12px; color: #475569; }
+  }
+}
+
+// ── Filtros del tab Equipos ──────────────────────────────────────────────────
+.mdom-filtros {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.mdom-chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.mdom-chip {
+  padding: 5px 12px;
+  background: #F1F5F9; color: #475569;
+  border: 1px solid transparent;
+  border-radius: 999px; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all 0.15s;
+
+  &:hover { background: #E2E8F0; }
+  &--activo { background: #DBEAFE; color: #1D4ED8; border-color: #93C5FD; }
+}
+.mdom-busqueda {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px;
+  background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;
+  min-width: 260px;
+
+  .material-symbols-outlined { font-size: 16px; color: #94A3B8; }
+  input {
+    flex: 1; border: none; outline: none; background: transparent;
+    font-size: 13px; color: #0F172A;
+    &::placeholder { color: #94A3B8; }
+  }
+}
+
+// ── Lista de Equipos ─────────────────────────────────────────────────────────
+.mdom-equipos {
+  list-style: none; padding: 0; margin: 0;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.mdom-equipo {
+  padding: 14px 16px;
+  background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+
+  &:hover {
+    border-color: #93C5FD;
+    background: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.08);
+  }
+
+  &__head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 8px;
+  }
+  &__codigo { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  &__arrow { color: #94A3B8; font-size: 20px; }
+
+  &__info {
+    display: flex; flex-direction: column; gap: 2px;
+    margin-bottom: 6px;
+    strong { font-size: 14px; color: #0F172A; }
+    small  { font-size: 12px; color: #64748B; }
+  }
+  &__extra {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding-top: 8px; border-top: 1px dashed #E2E8F0;
+  }
+}
+
+.mdom-cert {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12px; font-weight: 600; color: #059669;
+  font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+
+  .material-symbols-outlined { font-size: 14px; }
+
+  &--pendiente { color: #D97706; }
+}
+
+// ── HU-100 Proceso de Calibración ────────────────────────────────────────────
+
+.mdom-seccion--highlight {
+  border-color: #BFDBFE;
+  background: linear-gradient(to bottom, #EFF6FF 0%, #FFFFFF 50%);
+}
+
+.mdom-alerta {
+  display: grid; grid-template-columns: 24px 1fr; gap: 12px;
+  padding: 12px 14px; border-radius: 8px; margin-top: 12px;
+
+  .material-symbols-outlined { font-size: 20px; }
+  strong { display: block; font-size: 13px; font-weight: 600; }
+  p { margin: 4px 0 0; font-size: 12px; line-height: 1.5; }
+
+  &--rojo { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA;
+    .material-symbols-outlined { color: #DC2626; }
+    strong { color: #7F1D1D; }
+    p { color: #991B1B; }
+  }
+}
+
+.mdom-footnote {
+  display: block; margin-top: 10px;
+  font-size: 11.5px; color: #94A3B8; font-style: italic;
+}
+
+// ── Etapas del proceso (timeline vertical) ──────────────────────────────────
+.mdom-etapas {
+  list-style: none; padding: 0; margin: 0;
+  display: flex; flex-direction: column; gap: 0;
+}
+.mdom-etapa {
+  display: grid; grid-template-columns: 40px 1fr; gap: 12px;
+  padding: 10px 0;
+  position: relative;
+
+  // Línea conectora
+  &:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 19px;
+    top: 42px;
+    bottom: -4px;
+    width: 2px;
+    background: #E2E8F0;
+  }
+
+  &__badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; border-radius: 50%;
+    background: #F1F5F9; color: #94A3B8;
+    z-index: 1;
+
+    .material-symbols-outlined { font-size: 18px; }
+  }
+
+  &__contenido {
+    display: flex; flex-direction: column; justify-content: center;
+    gap: 2px;
+
+    strong { font-size: 13px; color: #475569; font-weight: 600; }
+    small  { font-size: 12px; color: #94A3B8; }
+  }
+
+  &--completada {
+    .mdom-etapa__badge { background: #DCFCE7; color: #059669; }
+    .mdom-etapa__contenido strong { color: #0F172A; }
+    .mdom-etapa__contenido small  { color: #475569; }
+    &:not(:last-child)::after { background: #86EFAC; }
+  }
+}
+
+// ── Tabla de lecturas ────────────────────────────────────────────────────────
+.mdom-tabla-wrap { overflow-x: auto; }
+.mdom-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid #F1F5F9;
+  }
+  th {
+    font-size: 11px; font-weight: 700;
+    color: #64748B;
+    text-transform: uppercase; letter-spacing: 0.3px;
+    background: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+  }
+  td { color: #0F172A; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; font-family: 'SF Mono', 'Monaco', 'Consolas', monospace; }
+}
+.mdom-row-critico {
+  background: #FEF2F2;
+  td { color: #991B1B; font-weight: 600; }
+}
+
+// ── Fotos ────────────────────────────────────────────────────────────────────
+.mdom-fotos-grupo {
+  margin-top: 14px;
+  &:first-child { margin-top: 0; }
+
+  > strong {
+    display: block; margin-bottom: 8px;
+    font-size: 12px; font-weight: 700; color: #475569;
+    text-transform: uppercase; letter-spacing: 0.3px;
+  }
+}
+.mdom-fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+.mdom-foto {
+  display: flex; flex-direction: column; gap: 4px;
+  background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;
+  padding: 6px;
+
+  img, video {
+    width: 100%; aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 6px;
+    background: #F1F5F9;
+  }
+
+  &__ph {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; aspect-ratio: 4 / 3;
+    background: #F1F5F9; border-radius: 6px;
+
+    .material-symbols-outlined { font-size: 36px; color: #CBD5E1; }
+  }
+
+  small {
+    font-size: 11px; color: #64748B; text-align: center;
+    font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+  }
+}
+
+// ── HU-101 Certificados (tabla) ──────────────────────────────────────────────
+
+.mdom-cert-tabla-wrap { overflow-x: auto; }
+.mdom-cert-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th {
+    text-align: left;
+    padding: 10px 12px;
+    background: #F9FAFB;
+    border-bottom: 1px solid #E5E7EB;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #4B5563;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    &.num { text-align: right; }
+    &.acciones { text-align: center; min-width: 120px; }
+  }
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #F3F4F6;
+    vertical-align: top;
+    &.num { text-align: right; font-variant-numeric: tabular-nums; }
+    &.acciones { text-align: center; }
+
+    strong { display: block; color: #111827; font-size: 13px; }
+  }
+  tr:hover td { background: #F9FAFB; }
+  tr:last-child td { border-bottom: none; }
+}
+
+.mdom-cert__serie,
+.mdom-cert__archivo,
+.mdom-cert__fecha {
+  display: block;
+  font-size: 11px;
+  color: #6B7280;
+  font-weight: normal;
+  margin-top: 2px;
+}
+.mdom-cert__archivo {
+  font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+  color: #4B5563;
+}
+
+.mdom-cert__acciones {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+}
+
+.mdom-cert__bloqueo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: #6B7280;
+  padding: 4px 8px;
+  background: #F3F4F6;
+  border-radius: 4px;
+
+  .material-symbols-outlined { font-size: 14px; }
+}

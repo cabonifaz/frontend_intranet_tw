@@ -75,6 +75,20 @@ export class SidebarComponent {
       hijos: [
         { etiqueta: 'Seguimiento Operativo', ruta: '/operaciones/seguimiento-operativo', accion: 'seg_bandeja' },
         { etiqueta: 'Revisión de Informes',  ruta: '/servicio-tecnico/revision-informes', accion: 'rt_bandeja' },
+        // M18 — Evaluaciones (Sprint 6). Permiso aún no creado en back, por eso sin `accion`:
+        // mientras tanto queda visible para todos con el módulo cargado. TODO Bryan: `evaluacion_bandeja`.
+        { etiqueta: 'Evaluaciones',          ruta: '/servicio-tecnico/evaluaciones' },
+        // M18 refinamiento 21-dic — visor (solo lectura) a la bandeja del Mód 8.
+        // Mismo URL que Operaciones; el back decide permisos por acción. TODO Bryan: `prog_visor`.
+        { etiqueta: 'Programación Operativa', ruta: '/operaciones/programacion' },
+      ],
+    },
+    {
+      icono:    'workspace_premium',
+      etiqueta: 'Metrología',
+      hijos: [
+        // M17 — Jefe de Metrología (Sprint 6)
+        { etiqueta: 'Emisión de Certificados', ruta: '/metrologia/emision-certificados', accion: 'emision_certificados' },
       ],
     },
     {

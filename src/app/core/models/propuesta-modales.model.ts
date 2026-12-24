@@ -225,10 +225,24 @@ export interface PlantillaEnvioCliente {
   cuerpoHtml:  string;
 }
 
+export interface UltimoEnvioCliente {
+  para:        DestinatarioEnvioCliente[];
+  cc:          DestinatarioEnvioCliente[];
+  asunto:      string;
+  cuerpoHtml:  string;
+  idPlantilla: number | null;
+  enviadoEn:   string;
+  tipo:        string; // 'nuevo' | 'reenvio'
+}
+
 export interface PreparacionEnvioCliente {
   cabecera:    CabeceraEnvioCliente;
   contactos:   ContactoEnvioCliente[];
   plantillas:  PlantillaEnvioCliente[];
+  /** #4513 — true cuando la propuesta ya fue enviada (back lo calcula). */
+  esReenvio?:  boolean;
+  /** #4513 — datos del último envío al cliente para precargar el formulario. */
+  ultimoEnvio?: UltimoEnvioCliente | null;
 }
 
 export interface DestinatarioEnvioCliente {

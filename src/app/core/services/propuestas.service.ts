@@ -486,6 +486,17 @@ export class PropuestasService {
     return r.datos;
   }
 
+  /** #4513 — Reenviar una propuesta ya enviada. Mismo body que `enviar-cliente`
+   *  pero el back NO transiciona el estado (la propuesta sigue en seguimiento). */
+  async reenviarAlCliente(idPropuesta: number, dto: EnviarPropuestaClienteRequest): Promise<EnvioPropuestaClienteResultado> {
+    const r = await firstValueFrom(
+      this.http.post<RespuestaApi<EnvioPropuestaClienteResultado>>(
+        `${this.base}/${idPropuesta}/reenviar-cliente`, dto)
+    );
+    if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje || 'No se pudo reenviar la propuesta al cliente.');
+    return r.datos;
+  }
+
   // ═══════════════════════════════════════════════════════════════════════════
   // HU-13b — Solicitar revocación de VB (comercial)
   // ═══════════════════════════════════════════════════════════════════════════

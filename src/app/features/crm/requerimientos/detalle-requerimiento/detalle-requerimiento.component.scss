@@ -167,6 +167,15 @@ $step-pend:   #D3E4FE;
   padding: 0 32px;
   flex-shrink: 0;
   background: $blanco;
+
+  // Alineado con M18 / OS: scrollbar oculto y padding compacto 5px arriba/abajo.
+  ::ng-deep app-tabs .tabs {
+    overflow-x: hidden !important;
+    scrollbar-width: none !important;
+    padding: 5px 0 !important;
+    &::-webkit-scrollbar { display: none; }
+  }
+  ::ng-deep app-tabs .tabs__tab { padding: 6px 16px !important; }
 }
 
 // ── Contenido (scrollable) ────────────────────────────────────────────────────

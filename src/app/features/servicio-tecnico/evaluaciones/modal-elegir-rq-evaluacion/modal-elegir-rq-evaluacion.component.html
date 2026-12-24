@@ -1,0 +1,50 @@
+<app-modal
+  titulo="Elegir Requerimiento"
+  ancho="lg"
+  icono="description"
+  iconoColor="azul"
+  subtitulo="Solo se listan los RQ derivados a Servicio Técnico que todavía no tienen Evaluación activa"
+  (cerrar)="onCerrar()">
+
+  <div class="buscador">
+    <span class="material-symbols-outlined">search</span>
+    <input
+      type="text"
+      placeholder="Buscar por N° RQ, cliente o RUC..."
+      [ngModel]="busqueda()"
+      (ngModelChange)="busqueda.set($event)"
+      (keyup.enter)="buscar()" />
+  </div>
+
+  @if (cargando()) {
+    <div class="estado">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      <p>Cargando requerimientos...</p>
+    </div>
+  } @else if (rqs().length === 0) {
+    <div class="estado">
+      <span class="material-symbols-outlined">inbox</span>
+      <p>No hay requerimientos disponibles con los filtros aplicados.</p>
+    </div>
+  } @else {
+    <ul class="lista">
+      @for (rq of rqs(); track rq.idRq) {
+        <li class="item" (click)="elegir(rq)">
+          <div class="item__head">
+            <strong class="tabla__codigo">{{ rq.numeroRq }}</strong>
+            <span class="item__fecha">{{ rq.fechaRq | date:'dd/MM/yyyy' }}</span>
+          </div>
+          <div class="item__cliente">
+            <strong>{{ rq.cliente }}</strong>
+            <small>RUC {{ rq.ruc }}</small>
+          </div>
+          <p class="item__descripcion">{{ rq.descripcionCliente }}</p>
+          @if (rq.comercial) {
+            <small class="item__comercial">Responsable: {{ rq.comercial }}</small>
+          }
+          <span class="material-symbols-outlined item__chevron">chevron_right</span>
+        </li>
+      }
+    </ul>
+  }
+</app-modal>

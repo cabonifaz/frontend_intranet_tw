@@ -61,8 +61,32 @@
 
     <!-- Evidencia -->
     <div class="evidencia-box">
-      <label>EVIDENCIA DE ACEPTACIÓN * <small>(obligatorio, máx. 5)</small></label>
-      <input type="file" multiple (change)="onArchivosSeleccionados($event)" />
+      <label>EVIDENCIA DE ACEPTACIÓN * <small>(obligatorio, máx. 5 · formatos: {{ formatosAceptadosTexto }})</small></label>
+
+      @if (archivos().length < 5) {
+        <label class="drop"
+               [class.drop--active]="arrastrando()"
+               (dragover)="onDragOver($event)"
+               (dragenter)="onDragOver($event)"
+               (dragleave)="onDragLeave($event)"
+               (drop)="onDrop($event)">
+          <span class="material-symbols-outlined drop__icon">
+            {{ arrastrando() ? 'file_download' : 'cloud_upload' }}
+          </span>
+          <strong>
+            {{ arrastrando() ? 'Soltá los archivos acá' : (archivos().length === 0 ? 'Arrastrá tu evidencia aquí' : 'Agregar más archivos') }}
+          </strong>
+          <small>o haz clic para seleccionar · hasta 5 archivos</small>
+          <input type="file" multiple hidden
+                 [attr.accept]="formatosAceptadosAccept"
+                 (change)="onArchivosSeleccionados($event)" />
+          <span class="drop__ia">
+            <span class="material-symbols-outlined">auto_awesome</span>
+            La IA validará la aceptación del cliente
+          </span>
+        </label>
+      }
+
       @if (archivos().length === 0) {
         <small class="evidencia-aviso">Debes adjuntar al menos un archivo para registrar la aceptación.</small>
       } @else {
@@ -101,9 +125,12 @@
               </div>
             </div>
           } @else {
-            <div class="dictamen-ia dictamen-ia--warn">
-              <span class="material-symbols-outlined">info</span>
-              <small>No se pudo validar automáticamente. La aceptación quedará "sin validar".</small>
+            <div class="dictamen-ia dictamen-ia--err">
+              <span class="material-symbols-outlined">block</span>
+              <div>
+                <strong>No se puede registrar</strong>
+                <small>La IA no pudo validar la evidencia. Adjuntá otra evidencia con mayor calidad o un archivo de correo (.eml / .msg).</small>
+              </div>
             </div>
           }
           @if (d.archivosNoLeidos.length > 0) {

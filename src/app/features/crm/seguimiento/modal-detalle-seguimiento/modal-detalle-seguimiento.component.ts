@@ -12,7 +12,10 @@ import { TabsComponent, Tab as TabDef } from '../../../../shared/ui/tabs/tabs.co
 import { CatalogoEstadosService } from '../../../../core/services/catalogo-estados.service';
 
 type Tab = 'resumen' | 'timeline' | 'contactos' | 'proximas_acciones' | 'documentos';
-type AccionDetalle = 'registrar' | 'ejecutar_pendiente' | 'reprogramar' | 'cerrar_seguimiento' | 'aceptar' | 'rechazar';
+// #4513: 'reenviar' abre el mismo modal de envío al cliente con los datos del envío original.
+// #4515: 'programar_accion' crea una acción de seguimiento manual futura que se guarda
+//        en la propuesta y aparece en la tarjeta "Próxima acción" cuando sea la más cercana.
+type AccionDetalle = 'registrar' | 'ejecutar_pendiente' | 'reprogramar' | 'cerrar_seguimiento' | 'aceptar' | 'rechazar' | 'reenviar' | 'programar_accion';
 
 @Component({
   selector: 'app-modal-detalle-seguimiento',
@@ -43,6 +46,56 @@ export class ModalDetalleSeguimientoComponent {
     const d = this.datos();
     const timeline = d?.timeline ?? [];
     return timeline.filter(ev => ev.tipo === 'seguimiento').length;
+  });
+
+  /** #4515 — Próxima acción "efectiva" para la tarjeta del Resumen. Si el back
+   *  ya la pobló en la cabecera, se usa esa. Si no (caso de propuestas con las
+   *  4 acciones automáticas creadas por el back donde `idSeguimiento<0` y la
+   *  cabecera no setea proximaAccionCodigo/Fecha), caemos a la primera acción
+   *  pendiente de `proximasAcciones[]` ordenada por fecha ascendente. */
+  readonly proximaAccionEfectiva = computed(() => {
+    const d = this.datos();
+    if (!d) return null;
+    const cab = d.cabecera;
+    const ahora = Date.now();
+    // 1) Si la cabecera ya trae la próxima acción, la usamos tal cual.
+    if (cab.proximaAccion) {
+      const fechaMs = cab.proximaAccionFecha ? new Date(cab.proximaAccionFecha).getTime() : null;
+      return {
+        titulo:         cab.proximaAccion,
+        codigo:         cab.proximaAccionCodigo,
+        fecha:          cab.proximaAccionFecha ?? null,
+        prioridad:      cab.prioridadAccion ?? null,
+        prioridadCod:   cab.prioridadAccionCodigo ?? null,
+        asignado:       cab.asignado ?? cab.responsable ?? '—',
+        // La cabecera del back no indica origen → asumimos manual (las automáticas
+        // llegan por el fallback de `proximasAcciones[]`).
+        origen:         'manual' as const,
+        puedeEjecutar:  fechaMs == null || ahora >= fechaMs,
+      };
+    }
+    // 2) Fallback: buscar en `proximasAcciones[]` la pendiente más próxima.
+    const pendientes = (d.proximasAcciones ?? [])
+      .filter(a => a.estado === 'pendiente' || a.estado === 'vencida')
+      .sort((a, b) => {
+        const fa = a.fecha ? new Date(a.fecha).getTime() : Number.MAX_SAFE_INTEGER;
+        const fb = b.fecha ? new Date(b.fecha).getTime() : Number.MAX_SAFE_INTEGER;
+        return fa - fb;
+      });
+    const siguiente = pendientes[0];
+    if (!siguiente) return null;
+    const fechaMs = siguiente.fecha ? new Date(siguiente.fecha).getTime() : null;
+    return {
+      titulo:        siguiente.tipo,
+      codigo:        siguiente.tipoCodigo ?? null,
+      fecha:         siguiente.fecha ?? null,
+      prioridad:     siguiente.prioridad ?? null,
+      prioridadCod:  siguiente.prioridadCodigo ?? null,
+      asignado:      siguiente.asignado ?? cab.responsable ?? '—',
+      origen:        siguiente.origen ?? 'manual',
+      // #4515: Ejecutar ahora solo si ya llegó la fecha programada.
+      puedeEjecutar: fechaMs == null || ahora >= fechaMs,
+    };
   });
 
   readonly tabsDef: TabDef[] = [

@@ -32,15 +32,15 @@ export class SuministrosClienteComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      // Sin filtro de categoría: en el maestro de textos base todavía no existe
-      // una categoría propia para 'Suministros a cargo del Cliente'. Mientras
-      // tanto mostramos todos los textos activos y el usuario elige los que
-      // apliquen. Pendiente: definir categoría 'suministros_cliente' en el back.
-      const r = await this.textosSvc.obtenerTextosBase(undefined, undefined, 'Activo', false, 1, 200);
+      // #4512 — categoria propia 'propuesta_suministros_cliente' para que la
+      // autoinsercion de predeterminados traiga solo los textos que aplican a
+      // esta seccion.
+      const r = await this.textosSvc.obtenerTextosBase(undefined, 'propuesta_suministros_cliente', 'Activo', false, 1, 200);
       this.textos.set(r.items.map(t => ({
-        id:        t.idTextoBase,
-        texto:     t.textoClausula,
-        categoria: t.tipoCategoriaLabel ?? 'Textos Base',
+        id:               t.idTextoBase,
+        texto:            t.textoClausula,
+        categoria:        t.tipoCategoriaLabel ?? 'Textos Base',
+        esPredeterminado: t.esPredeterminado,
       })));
     } catch { /* silencioso */ }
   }

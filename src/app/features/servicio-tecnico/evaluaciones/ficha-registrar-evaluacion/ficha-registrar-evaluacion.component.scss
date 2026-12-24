@@ -1,0 +1,331 @@
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+}
+
+.estado-carga, .estado-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 60px 16px;
+  color: var(--tw-gris-500);
+
+  .material-symbols-outlined {
+    font-size: 48px;
+    color: var(--tw-gris-300);
+  }
+
+  .spin { animation: rot 1s linear infinite; }
+
+  p { margin: 0; font-size: 14px; }
+}
+
+.estado-error .material-symbols-outlined { color: var(--tw-danger-500); }
+
+@keyframes rot { to { transform: rotate(360deg); } }
+
+// Grilla para pares/tríos de campos en una sección (readonly o form).
+.grid-info, .grid-form {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px 24px;
+
+  // Un campo marcado con ancho="full" ocupa toda la fila de la grilla.
+  // El host es <app-campo>; .campo--full vive en su div interno, por eso usamos :has().
+  ::ng-deep app-campo:has(> .campo--full) { grid-column: 1 / -1; }
+
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+// Campos readonly en la sección 1 (strong / span dentro del campo).
+.grid-info strong,
+.grid-info span,
+.grid-info p {
+  font-size: 14px;
+  color: var(--tw-gris-900);
+  margin: 0;
+}
+
+.grid-info .tabla__codigo { font-size: 14px; }
+
+.texto-largo {
+  color: var(--tw-gris-700);
+  line-height: 1.5;
+}
+
+.direccion-sede {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--tw-gris-50);
+  border-left: 3px solid var(--tw-primary-500);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--tw-gris-700);
+
+  .material-symbols-outlined {
+    font-size: 18px;
+    color: var(--tw-primary-500);
+  }
+}
+
+// Inputs del form estándar (reusan patrón de otras fichas CRM).
+:host ::ng-deep select,
+:host ::ng-deep input[type="text"],
+:host ::ng-deep input[type="number"],
+:host ::ng-deep input[type="date"],
+:host ::ng-deep textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--tw-gris-200);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--tw-gris-900);
+  background: var(--tw-blanco);
+  font-family: inherit;
+  transition: border-color var(--tw-transicion), box-shadow var(--tw-transicion);
+
+  &:focus {
+    outline: none;
+    border-color: var(--tw-primary-500);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  }
+
+  &:disabled {
+    background: var(--tw-gris-50);
+    color: var(--tw-gris-500);
+  }
+
+  &::placeholder { color: var(--tw-gris-400); }
+}
+
+:host ::ng-deep textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+// ───────────────────── Check "Recojo de equipos por TW" ─────────────────────
+.check-recojo {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--tw-blanco);
+  border: 1px solid var(--tw-gris-200);
+  border-radius: 8px;
+  cursor: pointer;
+  align-items: center;
+  transition: border-color var(--tw-transicion), background var(--tw-transicion);
+
+  > input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &__box {
+    width: 20px; height: 20px;
+    border: 2px solid var(--tw-gris-300);
+    border-radius: 4px;
+    display: grid;
+    place-items: center;
+    background: var(--tw-blanco);
+    transition: all var(--tw-transicion);
+
+    &::after {
+      content: 'check';
+      font-family: 'Material Symbols Outlined';
+      font-size: 16px;
+      color: var(--tw-blanco);
+      opacity: 0;
+      transition: opacity var(--tw-transicion);
+    }
+  }
+
+  &__texto {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    strong { font-size: 13.5px; color: var(--tw-gris-900); font-weight: 600; }
+    small  { font-size: 12px;   color: var(--tw-gris-600); }
+  }
+
+  &:has(> input:checked) {
+    background: #EFF6FF;
+    border-color: var(--tw-primary-500);
+  }
+  &:has(> input:checked) .check-recojo__box {
+    background: var(--tw-primary-500);
+    border-color: var(--tw-primary-500);
+    &::after { opacity: 1; }
+  }
+}
+
+// ───────────────────── Selector de equipos ─────────────────────
+.equipos-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--tw-gris-50);
+  border: 1px solid var(--tw-gris-200);
+  border-radius: 10px;
+
+  &__busqueda {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--tw-blanco);
+    border: 1px solid var(--tw-gris-200);
+    border-radius: 8px;
+
+    > .material-symbols-outlined {
+      font-size: 18px;
+      color: var(--tw-gris-400);
+    }
+    > input {
+      flex: 1;
+      border: none !important;
+      outline: none;
+      padding: 0 !important;
+      background: transparent !important;
+      font-size: 13.5px;
+      &:focus { box-shadow: none !important; }
+    }
+  }
+
+  &__vacio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 32px 16px;
+    background: var(--tw-blanco);
+    border: 1px dashed var(--tw-gris-200);
+    border-radius: 8px;
+    text-align: center;
+
+    > .material-symbols-outlined {
+      font-size: 36px;
+      color: var(--tw-gris-300);
+    }
+    p { margin: 0; font-size: 13px; color: var(--tw-gris-600); }
+  }
+
+  &__lista {
+    list-style: none;
+    margin: 0; padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+
+  &__seleccionados {
+    padding-top: 10px;
+    border-top: 1px dashed var(--tw-gris-200);
+    > small {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--tw-gris-500);
+      letter-spacing: 0.4px;
+      margin-bottom: 8px;
+    }
+  }
+}
+
+.equipo-opcion {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--tw-blanco);
+  border: 1px solid var(--tw-gris-200);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all var(--tw-transicion);
+
+  &:hover { border-color: var(--tw-primary-500); }
+
+  &--seleccionado {
+    background: #EFF6FF;
+    border-color: var(--tw-primary-500);
+    .equipo-opcion__check .material-symbols-outlined { color: var(--tw-primary-500); }
+  }
+
+  &__check .material-symbols-outlined {
+    font-size: 22px;
+    color: var(--tw-gris-400);
+  }
+
+  &__info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  &__cabecera {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    .tabla__codigo { font-size: 13px; }
+  }
+
+  &__nombre {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tw-gris-900);
+  }
+
+  small { font-size: 11.5px; color: var(--tw-gris-600); }
+}
+
+.chips-equipos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip-equipo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 10px;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  border-radius: 16px;
+  font-size: 12px;
+  color: #1E3A8A;
+
+  .tabla__codigo { font-size: 11.5px; color: #1E3A8A; }
+  small { font-size: 11px; color: #3730A3; }
+
+  button {
+    border: none;
+    background: transparent;
+    color: #1E3A8A;
+    width: 20px; height: 20px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    cursor: pointer;
+    &:hover { background: #BFDBFE; }
+    > .material-symbols-outlined { font-size: 14px; }
+  }
+}
+

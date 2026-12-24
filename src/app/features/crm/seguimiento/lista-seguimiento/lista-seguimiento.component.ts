@@ -2,8 +2,10 @@ import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { SeguimientoService } from '../../../../core/services/seguimiento.service';
 import { OrdenesCompraService } from '../../../../core/services/ordenes-compra.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { ModalClienteEnvioOcComponent } from '../../ordenes-compra/modal-cliente-envio-oc/modal-cliente-envio-oc.component';
 import {
@@ -25,11 +27,14 @@ import { MonedaPipe } from '../../../../shared/pipes/moneda.pipe';
 import { InicialesPipe } from '../../../../shared/pipes/iniciales.pipe';
 import { ModalDetalleSeguimientoComponent } from '../modal-detalle-seguimiento/modal-detalle-seguimiento.component';
 import { ModalRegistrarSeguimientoComponent } from '../modal-registrar-seguimiento/modal-registrar-seguimiento.component';
+import { ModalProgramarAccionComponent } from '../modal-programar-accion/modal-programar-accion.component';
 import { ModalReprogramarAccionComponent } from '../modal-reprogramar-accion/modal-reprogramar-accion.component';
 import { ModalAceptacionSeguimientoComponent } from '../modal-aceptacion-seguimiento/modal-aceptacion-seguimiento.component';
 import { ModalRechazoSeguimientoComponent } from '../modal-rechazo-seguimiento/modal-rechazo-seguimiento.component';
 import { ModalSelectorCierreComponent } from '../modal-selector-cierre/modal-selector-cierre.component';
 import { ModalDecidirPendienteComponent, DecisionPendiente } from '../modal-decidir-pendiente/modal-decidir-pendiente.component';
+// #4513 — reutilizamos el modal de envío al cliente en modo "reenvío".
+import { ModalEnviarClienteComponent } from '../../propuestas/modal-enviar-cliente/modal-enviar-cliente.component';
 
 const ESTADOS: { codigo: string; label: string }[] = [
   { codigo: '',                label: 'Todos (abiertos)' },
@@ -48,10 +53,11 @@ const ESTADOS: { codigo: string; label: string }[] = [
   imports: [
     FormsModule, DatePipe, HeaderBandejaComponent, KpiCardComponent, KpiGridComponent, ButtonComponent,
     BarraFiltrosBandejaComponent, TablaPaginadaComponent, MonedaPipe, InicialesPipe,
-    ModalDetalleSeguimientoComponent, ModalRegistrarSeguimientoComponent, ModalReprogramarAccionComponent,
+    ModalDetalleSeguimientoComponent, ModalRegistrarSeguimientoComponent, ModalReprogramarAccionComponent, ModalProgramarAccionComponent,
     ModalAceptacionSeguimientoComponent, ModalRechazoSeguimientoComponent,
     ModalSelectorCierreComponent, ModalDecidirPendienteComponent,
     ModalClienteEnvioOcComponent,
+    ModalEnviarClienteComponent,
   ],
   templateUrl: './lista-seguimiento.component.html',
   styleUrl: './lista-seguimiento.component.scss',
@@ -63,7 +69,9 @@ export class ListaSeguimientoComponent implements OnInit, OnDestroy {
   private readonly ocSvc    = inject(OrdenesCompraService);
   private readonly toastSvc = inject(ToastService);
   private readonly router   = inject(Router);
+  private readonly realtime = inject(NotificacionesRealtimeService);
   private pollingId: ReturnType<typeof setInterval> | null = null;
+  private refrescoSub?: Subscription;
 
   readonly cargando = signal(true);
   readonly error    = signal('');
@@ -98,19 +106,31 @@ export class ListaSeguimientoComponent implements OnInit, OnDestroy {
   /** HU-19 — selector que pregunta qué hacer con la pendiente antes de abrir registrar. */
   readonly decidirPendienteCtx = signal<ItemBandejaSeguimiento | null>(null);
   readonly reprogramarCtx      = signal<ItemBandejaSeguimiento | null>(null);
+  readonly programarAccionCtx  = signal<ItemBandejaSeguimiento | null>(null);
   readonly aceptacionCtx       = signal<ItemBandejaSeguimiento | null>(null);
   readonly rechazoCtx          = signal<ItemBandejaSeguimiento | null>(null);
   readonly selectorCierreCtx   = signal<ItemBandejaSeguimiento | null>(null);
   /** HU-27 — Después de aceptar, pregunta si el cliente ya envió la OC o autogeneramos. */
   readonly clienteEnvioOcCtx   = signal<{ idPropuesta: number; numero: string; razonSocial: string } | null>(null);
+  /** #4513 — id de la propuesta a reenviar al cliente desde el seguimiento. */
+  readonly reenviarIdPropuesta = signal<number | null>(null);
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
     this.pollingId = setInterval(() => { void this.cargar(true); }, ListaSeguimientoComponent.POLLING_MS);
+    // #4518 — Refresco en vivo: cuando el back emite vb.resuelto (propuesta enviada al cliente),
+    // oc.registrada/anulada (cambia OC pendientes / Aceptadas mes) o vb.asignado (entra al pipeline).
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      if (s.tipo === 'vb.resuelto' || s.tipo === 'vb.asignado'
+          || s.tipo === 'oc.registrada' || s.tipo === 'oc.anulada') {
+        void this.cargar(true);
+      }
+    });
   }
 
   ngOnDestroy(): void {
     if (this.pollingId !== null) { clearInterval(this.pollingId); this.pollingId = null; }
+    this.refrescoSub?.unsubscribe();
   }
 
   filtrosActivos(): number {
@@ -162,7 +182,7 @@ export class ListaSeguimientoComponent implements OnInit, OnDestroy {
   cerrarDetalle(): void { this.idDetalleAbierto.set(null); }
 
   onAccionDetalle(
-    evt: 'registrar' | 'ejecutar_pendiente' | 'reprogramar' | 'cerrar_seguimiento' | 'aceptar' | 'rechazar',
+    evt: 'registrar' | 'ejecutar_pendiente' | 'reprogramar' | 'cerrar_seguimiento' | 'aceptar' | 'rechazar' | 'reenviar' | 'programar_accion',
     item?: ItemBandejaSeguimiento,
   ): void {
     const propId = this.idDetalleAbierto();
@@ -176,7 +196,19 @@ export class ListaSeguimientoComponent implements OnInit, OnDestroy {
       case 'cerrar_seguimiento': this.selectorCierreCtx.set(target); break;
       case 'aceptar':            this.aceptacionCtx.set(target); break;
       case 'rechazar':           this.rechazoCtx.set(target); break;
+      case 'reenviar':           this.reenviarIdPropuesta.set(target.idPropuesta); break;
+      // #4515: Programar acción manual. Abre un modal dedicado con solo los
+      //  campos del agendamiento (tipo, fecha, notificación, prioridad, responsable).
+      case 'programar_accion':   this.programarAccionCtx.set(target); break;
     }
+  }
+
+  // #4513 — Handlers del modal de reenvío al cliente.
+  cerrarReenvio(): void { this.reenviarIdPropuesta.set(null); }
+  reenvioOk(): void {
+    this.reenviarIdPropuesta.set(null);
+    this.toastSvc.exito('Propuesta reenviada al cliente.');
+    void this.cargar(true);
   }
 
   /** HU-19 — Si hay pendiente, abre el decider; si no, abre registrar normal. */

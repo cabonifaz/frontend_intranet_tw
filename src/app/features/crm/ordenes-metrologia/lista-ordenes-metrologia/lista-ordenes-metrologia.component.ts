@@ -1,8 +1,10 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { OrdenesMetrologiaService } from '../../../../core/services/ordenes-metrologia.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
   BandejaOrdenesMetrologia,
@@ -62,10 +64,12 @@ const TARJETAS_VACIAS: TarjetasOrdenesMetrologia = {
   templateUrl: './lista-ordenes-metrologia.component.html',
   styleUrl: './lista-ordenes-metrologia.component.scss',
 })
-export class ListaOrdenesMetrologiaComponent implements OnInit {
-  private readonly svc    = inject(OrdenesMetrologiaService);
-  private readonly toast  = inject(ToastService);
-  private readonly router = inject(Router);
+export class ListaOrdenesMetrologiaComponent implements OnInit, OnDestroy {
+  private readonly svc      = inject(OrdenesMetrologiaService);
+  private readonly toast    = inject(ToastService);
+  private readonly router   = inject(Router);
+  private readonly realtime = inject(NotificacionesRealtimeService);
+  private refrescoSub?: Subscription;
 
   readonly cargando = signal(true);
   readonly error    = signal('');
@@ -103,6 +107,17 @@ export class ListaOrdenesMetrologiaComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
+    // #4518 — Refresco en vivo: OM comparte la familia de eventos de OS en el back
+    // (son el mismo tipo detrás). om.avance llega cuando cambia el conteo de calibrados.
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      if (s.tipo === 'os.emitida' || s.tipo === 'os.estado_cambiado' || s.tipo === 'om.avance') {
+        void this.cargar();
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.refrescoSub?.unsubscribe();
   }
 
   async cargar(): Promise<void> {

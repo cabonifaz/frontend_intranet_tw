@@ -1,0 +1,233 @@
+<div class="pagina">
+
+  <app-breadcrumb [items]="breadcrumb" />
+
+  <app-hero-header
+    titulo="Nueva Evaluación"
+    descripcion="Visita técnica previa de diagnóstico sobre un RQ derivado a Servicio Técnico"
+    badgeTexto="BORRADOR"
+    badgeVariant="verde-dot"
+    (volver)="cancelar()" />
+
+  @if (cargando()) {
+    <div class="estado-carga">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      <p>Cargando datos del RQ...</p>
+    </div>
+  } @else if (error()) {
+    <div class="estado-error">
+      <span class="material-symbols-outlined">error</span>
+      <p>{{ error() }}</p>
+      <app-button variant="ghost" (clic)="cancelar()">Volver a la bandeja</app-button>
+    </div>
+  } @else if (rq(); as rqData) {
+
+    <!-- 1. Datos del Cliente y RQ Origen -->
+    <app-seccion numero="1" icono="description" titulo="RQ Origen y Cliente"
+                 subtitulo="Datos heredados del Requerimiento — solo lectura">
+      <div class="grid-info">
+        <app-campo ancho="auto" label="N° de RQ">
+          <strong class="tabla__codigo">{{ rqData.numeroRq }}</strong>
+        </app-campo>
+        <app-campo ancho="auto" label="Fecha del RQ">
+          <span>{{ rqData.fechaRq | date:'dd/MM/yyyy' }}</span>
+        </app-campo>
+        <app-campo ancho="auto" label="Responsable comercial">
+          <span>{{ rqData.comercial ?? '—' }}</span>
+        </app-campo>
+
+        <app-campo ancho="auto" label="Cliente">
+          <strong>{{ rqData.cliente }}</strong>
+        </app-campo>
+        <app-campo ancho="auto" label="RUC">
+          <span>{{ rqData.ruc }}</span>
+        </app-campo>
+        <app-campo ancho="auto" label="Fecha solicitada por el cliente">
+          <span>{{ rqData.fechaSolicitada ? (rqData.fechaSolicitada | date:'dd/MM/yyyy') : 'Lo antes posible' }}</span>
+        </app-campo>
+
+        <app-campo label="Descripción del requerimiento del cliente" ancho="full">
+          <p class="texto-largo">{{ rqData.descripcionCliente }}</p>
+        </app-campo>
+      </div>
+    </app-seccion>
+
+    <!-- 2. Equipos a evaluar -->
+    <app-seccion numero="2" icono="precision_manufacturing" titulo="Equipos a evaluar"
+                 subtitulo="Sede del cliente, modalidad de atención y selección de equipos del maestro">
+      <div class="grid-form">
+
+        <app-campo ancho="auto" label="Sede del cliente *">
+          <select [ngModel]="idSede()" (ngModelChange)="cambiarSede($event)">
+            <option [ngValue]="null" disabled>Elegir sede…</option>
+            @for (sede of rqData.sedes; track sede.idSede) {
+              <option [ngValue]="sede.idSede">
+                {{ sede.nombre }}{{ sede.ciudad ? ' · ' + sede.ciudad : '' }}
+              </option>
+            }
+          </select>
+          @if (idSede() != null) {
+            @for (sede of rqData.sedes; track sede.idSede) {
+              @if (sede.idSede === idSede()) {
+                <p class="direccion-sede">
+                  <span class="material-symbols-outlined">location_on</span>
+                  {{ sede.direccion }}
+                </p>
+              }
+            }
+          }
+        </app-campo>
+
+        <app-campo ancho="auto" label="Modalidad">
+          <label class="check-recojo">
+            <input type="checkbox"
+                   [ngModel]="recojoEquipos()"
+                   (ngModelChange)="recojoEquipos.set($event)" />
+            <span class="check-recojo__box"></span>
+            <span class="check-recojo__texto">
+              <strong>Recojo de equipos por TW</strong>
+              <small>{{ recojoEquipos()
+                ? 'Los equipos se trasladan al Laboratorio TW para la evaluación.'
+                : 'El técnico va a la sede del cliente (in situ).' }}</small>
+            </span>
+          </label>
+        </app-campo>
+
+        <!-- Selector de equipos con búsqueda + chips -->
+        <app-campo label="Equipos del cliente *" ancho="full"
+                   [hint]="idsEquipos().size + ' equipo(s) seleccionado(s)'">
+
+          <div class="equipos-picker">
+            <div class="equipos-picker__busqueda">
+              <span class="material-symbols-outlined">search</span>
+              <input type="text"
+                     placeholder="Buscar por N° TW, nombre, serie o modelo…"
+                     [ngModel]="busquedaEquipo()"
+                     (ngModelChange)="busquedaEquipo.set($event)" />
+              <app-button variant="ghost" tamano="sm" icono="add"
+                          (clic)="irACrearEquipo()">
+                Nuevo equipo
+              </app-button>
+            </div>
+
+            @if (equiposCliente().length === 0) {
+              <div class="equipos-picker__vacio">
+                <span class="material-symbols-outlined">inventory_2</span>
+                <p>El cliente no tiene equipos registrados aún.</p>
+                <app-button variant="secondary" tamano="sm" icono="add"
+                            (clic)="irACrearEquipo()">
+                  Registrar primer equipo
+                </app-button>
+              </div>
+            } @else if (equiposFiltrados().length === 0) {
+              <div class="equipos-picker__vacio">
+                <span class="material-symbols-outlined">search_off</span>
+                <p>Ningún equipo coincide con la búsqueda {{ idSede() != null ? ' o con la sede elegida' : '' }}.</p>
+              </div>
+            } @else {
+              <ul class="equipos-picker__lista">
+                @for (eq of equiposFiltrados(); track eq.idEquipo) {
+                  <li class="equipo-opcion"
+                      [class.equipo-opcion--seleccionado]="idsEquipos().has(eq.idEquipo)"
+                      (click)="toggleEquipo(eq.idEquipo)">
+                    <span class="equipo-opcion__check">
+                      <span class="material-symbols-outlined">
+                        {{ idsEquipos().has(eq.idEquipo) ? 'check_box' : 'check_box_outline_blank' }}
+                      </span>
+                    </span>
+                    <div class="equipo-opcion__info">
+                      <div class="equipo-opcion__cabecera">
+                        <strong class="tabla__codigo">{{ eq.numero }}</strong>
+                        <span class="equipo-opcion__nombre">{{ eq.nombre }}</span>
+                      </div>
+                      <small>
+                        {{ eq.marca }} {{ eq.modelo }} · S/N {{ eq.serie }}
+                        @if (eq.sede) { · {{ eq.sede }} }
+                      </small>
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+
+            @if (idsEquipos().size > 0) {
+              <div class="equipos-picker__seleccionados">
+                <small>SELECCIONADOS</small>
+                <div class="chips-equipos">
+                  @for (eq of equiposSeleccionados(); track eq.idEquipo) {
+                    <span class="chip-equipo">
+                      <strong class="tabla__codigo">{{ eq.numero }}</strong>
+                      <small>{{ eq.nombre }}</small>
+                      <button type="button" (click)="quitarEquipo(eq.idEquipo)" title="Quitar">
+                        <span class="material-symbols-outlined">close</span>
+                      </button>
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </app-campo>
+
+      </div>
+    </app-seccion>
+
+    <!-- 3. Programación -->
+    <app-seccion numero="3" icono="event" titulo="Programación"
+                 subtitulo="Fecha de la visita y técnico(s) asignado(s) — al emitir, queda en la agenda del técnico en móvil">
+      <div class="grid-form">
+
+        <app-campo ancho="auto" label="Fecha de la evaluación *">
+          <input type="date"
+                 [min]="fechaMinima"
+                 [ngModel]="fechaEvaluacion()"
+                 (ngModelChange)="fechaEvaluacion.set($event)" />
+        </app-campo>
+
+        <app-campo ancho="auto" label="Técnico responsable *">
+          <select [ngModel]="idTecnico()" (ngModelChange)="idTecnico.set($event)">
+            <option [ngValue]="null" disabled>Elegir técnico…</option>
+            @for (t of tecnicos(); track t.idUsuario) {
+              <option [ngValue]="t.idUsuario">{{ t.nombre }} — {{ t.cargo }}</option>
+            }
+          </select>
+        </app-campo>
+
+        <app-campo ancho="auto" label="Técnico de apoyo" hint="Opcional">
+          <select [ngModel]="idTecnicoApoyo()" (ngModelChange)="idTecnicoApoyo.set($event)"
+                  [disabled]="idTecnico() == null">
+            <option [ngValue]="null">— Sin apoyo —</option>
+            @for (t of tecnicosApoyo(); track t.idUsuario) {
+              <option [ngValue]="t.idUsuario">{{ t.nombre }} — {{ t.cargo }}</option>
+            }
+          </select>
+        </app-campo>
+      </div>
+    </app-seccion>
+
+    <!-- 4. Observaciones internas -->
+    <app-seccion numero="4" icono="notes" titulo="Observaciones internas"
+                 subtitulo="Notas al equipo. No se envían al cliente.">
+      <app-campo label="Observaciones" hint="Opcional">
+        <textarea rows="3"
+                  [ngModel]="observacionesInternas()"
+                  (ngModelChange)="observacionesInternas.set($event)"
+                  placeholder="Ej. Cliente mencionó que la balanza fue impactada por un montacargas hace 2 semanas."></textarea>
+      </app-campo>
+    </app-seccion>
+
+    <!-- Footer tipo card — mismo patrón que la ficha de RQ -->
+    <app-form-footer (cancelar)="cancelar()">
+      <app-button variant="secondary" icono="drafts"
+                  (clic)="guardarBorrador()" [cargando]="emitiendo()">
+        Guardar borrador
+      </app-button>
+      <app-button variant="primary" icono="send"
+                  [disabled]="!puedeEmitir() || emitiendo()"
+                  [cargando]="emitiendo()"
+                  (clic)="emitir()">
+        Emitir Evaluación
+      </app-button>
+    </app-form-footer>
+  }
+</div>

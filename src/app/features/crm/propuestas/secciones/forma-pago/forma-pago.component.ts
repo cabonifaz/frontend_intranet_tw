@@ -24,13 +24,14 @@ export class FormaPagoComponent implements OnInit {
   readonly condicionesPago = signal<{ codigo: string; nombre: string }[]>([]);
 
   readonly form = this.fb.group({
-    tipoMoneda:         ['USD'],
-    tipoCambio:         [3.75],
-    garantiaEquipos:    [12],
-    plazoEntrega:       [15],
-    plazoEntregaUnidad: ['habiles'],
-    validezOferta:      [30],
-    igvDesagregado:     [false],
+    tipoMoneda:           ['USD'],
+    tipoCambio:           [3.75],
+    garantiaEquipos:      [12],
+    plazoEntrega:         [{ value: 15, disabled: false }],
+    plazoEntregaUnidad:   ['habiles'],
+    plazoEntregaADefinir: [false],
+    validezOferta:        [30],
+    igvDesagregado:       [false],
   });
 
   readonly totalCuotas = computed(() => this.draftSvc.totalCuotas());
@@ -46,14 +47,28 @@ export class FormaPagoComponent implements OnInit {
 
     const d = this.draftSvc.draft();
     this.form.patchValue({
-      tipoMoneda:         d.tipoMoneda || 'USD',
-      tipoCambio:         d.tipoCambio || 3.75,
-      garantiaEquipos:    d.garantiaEquipos || 12,
-      plazoEntrega:       d.plazoEntrega || 15,
-      plazoEntregaUnidad: d.plazoEntregaUnidad || 'habiles',
-      validezOferta:      d.validezOferta || 30,
-      igvDesagregado:     d.igvDesagregado || false,
+      tipoMoneda:           d.tipoMoneda || 'USD',
+      tipoCambio:           d.tipoCambio || 3.75,
+      garantiaEquipos:      d.garantiaEquipos ?? 12,
+      plazoEntrega:         d.plazoEntrega ?? 15,
+      plazoEntregaUnidad:   d.plazoEntregaUnidad || 'habiles',
+      plazoEntregaADefinir: !!d.plazoEntregaADefinir,
+      validezOferta:        d.validezOferta || 30,
+      igvDesagregado:       d.igvDesagregado || false,
     }, { emitEvent: false });
+    // #4511: el input de plazo queda deshabilitado mientras el check esté marcado.
+    if (d.plazoEntregaADefinir) {
+      this.form.controls.plazoEntrega.disable({ emitEvent: false });
+    }
+
+    // Reacciona en vivo al toggle del checkbox: cuando se marca, deshabilita el
+    // input numérico; cuando se desmarca, vuelve a habilitarlo.
+    this.form.controls.plazoEntregaADefinir.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(v => {
+        if (v) this.form.controls.plazoEntrega.disable({ emitEvent: false });
+        else   this.form.controls.plazoEntrega.enable({ emitEvent: false });
+      });
 
     // Observación 20 (fix v3 2026-11-03): resolver el valor que debe ir en la
     // descripción del hito. Prioridad: código del back → código buscado por
@@ -114,14 +129,18 @@ export class FormaPagoComponent implements OnInit {
     this.form.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(v => {
+      // Leemos `plazoEntrega` con getRawValue() porque el control puede estar
+      // deshabilitado (y `v.plazoEntrega` sería undefined en ese caso).
+      const raw = this.form.getRawValue();
       this.draftSvc.actualizar({
-        tipoMoneda:         v.tipoMoneda ?? 'USD',
-        tipoCambio:         v.tipoCambio ?? 3.75,
-        garantiaEquipos:    v.garantiaEquipos ?? 12,
-        plazoEntrega:       v.plazoEntrega ?? 15,
-        plazoEntregaUnidad: (v.plazoEntregaUnidad as 'habiles' | 'calendario') ?? 'habiles',
-        validezOferta:      v.validezOferta ?? 30,
-        igvDesagregado:     !!v.igvDesagregado,
+        tipoMoneda:           v.tipoMoneda ?? 'USD',
+        tipoCambio:           v.tipoCambio ?? 3.75,
+        garantiaEquipos:      v.garantiaEquipos ?? 12,
+        plazoEntrega:         raw.plazoEntrega ?? 15,
+        plazoEntregaUnidad:   (v.plazoEntregaUnidad as 'habiles' | 'calendario') ?? 'habiles',
+        plazoEntregaADefinir: !!v.plazoEntregaADefinir,
+        validezOferta:        v.validezOferta ?? 30,
+        igvDesagregado:       !!v.igvDesagregado,
       });
     });
   }
@@ -155,6 +174,7 @@ export class FormaPagoComponent implements OnInit {
       garantiaEquipos: 12,
       plazoEntrega: 15,
       plazoEntregaUnidad: 'habiles',
+      plazoEntregaADefinir: false,
       validezOferta: 30,
       igvDesagregado: false,
       cuotas: [
@@ -164,7 +184,8 @@ export class FormaPagoComponent implements OnInit {
     });
     this.form.patchValue({
       tipoMoneda: 'USD', tipoCambio: 3.75, garantiaEquipos: 12, plazoEntrega: 15,
-      plazoEntregaUnidad: 'habiles', validezOferta: 30, igvDesagregado: false,
+      plazoEntregaUnidad: 'habiles', plazoEntregaADefinir: false, validezOferta: 30, igvDesagregado: false,
     });
+    this.form.controls.plazoEntrega.enable({ emitEvent: false });
   }
 }

@@ -12,15 +12,21 @@
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ─── Sub-header ─────────────────────────────────────────── */
-.mds-subheader {
-  display: flex; flex-direction: column; gap: 10px;
-  padding-bottom: 14px; border-bottom: 1px solid #E2E8F0; margin-bottom: 14px;
+/* ─── Header badges ─────────────────────────────────────────── */
+.mds-header-badges {
+  display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
 
-  &__linea {
-    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-    font-size: 13px; color: #475569;
-  }
+/* Patrón M18/OS: body blanco arriba (tabs), gris debajo. Padding generoso
+   en el header para que respire. */
+:host ::ng-deep .modal__header--rico {
+  padding-top: 22px !important;
+  padding-bottom: 16px !important;
+}
+:host ::ng-deep .modal__body {
+  padding: 0 !important;
+  background: #FFFFFF !important;
+  overflow-x: hidden;
 }
 
 .mds-dot { color: #CBD5E1; }
@@ -56,37 +62,32 @@
   }
 }
 
-/* ─── Tabs ─────────────────────────────────────────── */
-.mds-tabs {
-  display: flex; gap: 2px; border-bottom: 1px solid #E2E8F0;
-  margin-bottom: 16px;
-}
-.mds-tab {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 10px 14px; background: transparent;
-  border: none; border-bottom: 2px solid transparent;
-  cursor: pointer; font-size: 13px; color: #64748B; font-weight: 500;
-  margin-bottom: -1px;
-  .material-symbols-outlined { font-size: 16px; }
+/* ─── Tabs ───────────────────────────────────────────
+   Mismos valores que Detalle de Propuesta. */
+.mds-tabs-wrap {
+  padding: 0 32px;
+  background: #FFFFFF;
 
-  &:hover { color: #0F172A; background: #F8FAFC; }
-
-  &--activo {
-    color: #1D4ED8; border-bottom-color: #1D4ED8; font-weight: 600;
-    &:hover { background: transparent; }
+  ::ng-deep app-tabs .tabs {
+    overflow-x: hidden !important;
+    scrollbar-width: none !important;
+    padding: 0 !important;
+    &::-webkit-scrollbar { display: none; }
   }
-
-  &__badge {
-    background: #DC2626; color: #FFFFFF;
-    font-size: 10px; font-weight: 700;
-    padding: 1px 7px; border-radius: 999px;
-    min-width: 18px; text-align: center;
+  ::ng-deep app-tabs .tabs__tab {
+    padding: 10px 0 !important;
+    margin-right: 32px !important;
+    border-bottom-width: 2px !important;
   }
 }
 
-/* ─── Layout 2 columnas ─────────────────────────────────────── */
+/* ─── Layout 2 columnas ───────────────────────────────────────
+   Fondo gris para que las cards blancas resalten (patrón M18/OS).
+   Sin border-top: el border-bottom de .mds-tabs ya hace el corte. */
 .mds-layout {
   display: grid; grid-template-columns: 1fr 320px; gap: 16px;
+  background: #F8FAFC;
+  padding: 16px 24px;
   @media (max-width: 960px) { grid-template-columns: 1fr; }
 }
 .mds-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }

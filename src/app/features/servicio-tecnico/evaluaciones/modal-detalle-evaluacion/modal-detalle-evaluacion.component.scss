@@ -1,0 +1,402 @@
+// Mismo patrón visual que el modal de Detalle de OS/OM.
+
+// Compactamos el header para que los tabs queden justo debajo.
+:host ::ng-deep .modal__header--rico {
+  padding-top: 16px !important;
+  padding-bottom: 10px !important;
+}
+
+// Body del modal: fondo BLANCO (como el detalle de Propuesta).
+// El fondo gris solo vive dentro del contenido de los tabs, para resaltar las cards.
+:host ::ng-deep .modal__body {
+  background: #FFFFFF !important;
+  padding: 0 !important;
+  overflow-x: hidden;
+}
+
+// Tabs: fondo blanco, pegados al header, sin scrollbar.
+:host ::ng-deep app-tabs {
+  display: block;
+  background: #FFFFFF;
+  padding: 0 32px;
+
+  .tabs {
+    overflow-x: hidden !important;
+    scrollbar-width: none !important;
+    padding: 5px 0 !important;
+    &::-webkit-scrollbar { display: none; }
+  }
+
+  .tabs__tab { padding: 6px 16px !important; }
+}
+
+// ── Header badges ────────────────────────────────────────────────────────────
+.mde-header-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mde-titulo-sep { color: #CBD5E1; font-weight: 400; margin: 0 2px; }
+.mde-titulo-num {
+  font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+  font-size: 15px;
+  font-weight: 700;
+  color: #2563EB;
+}
+
+// ── Estados de carga / error ─────────────────────────────────────────────────
+.mde-loading, .mde-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 32px;
+  color: #64748B;
+  font-size: 14px;
+
+  .material-symbols-outlined { font-size: 24px; color: #DC2626; }
+}
+.mde-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #E2E8F0;
+  border-top-color: #2563EB;
+  border-radius: 50%;
+  animation: rot 0.8s linear infinite;
+}
+@keyframes rot { to { transform: rotate(360deg); } }
+
+// ── Contenido general ────────────────────────────────────────────────────────
+// Fondo gris solo en el área de contenido (debajo de los tabs), como en
+// el modal de Detalle de Propuesta. El header y la barra de tabs quedan en blanco.
+.mde-contenido {
+  background: #F8FAFC;
+  padding: 18px 32px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-top: 1px solid #E2E8F0;
+}
+
+// ── Secciones tipo card ──────────────────────────────────────────────────────
+.mde-seccion {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 20px 22px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+
+    h3 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #0F172A;
+      margin: 0;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+  }
+
+  &__icono {
+    font-size: 20px !important;
+    color: #1D4ED8;
+  }
+}
+
+// ── Grid de datos ────────────────────────────────────────────────────────────
+.mde-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  label {
+    font-size: 11px;
+    font-weight: 400;
+    color: #94A3B8;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  span {
+    font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+  }
+}
+
+// Valores tipo código (mono + azul) — mismo patrón que OS.
+.mde-mono {
+  font-family: 'SF Mono', 'Monaco', 'Consolas', monospace !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #2563EB !important;
+}
+
+.mde-texto-largo {
+  font-size: 13.5px;
+  color: #334155;
+  line-height: 1.6;
+  margin: 0;
+
+  &--mt { margin-top: 10px; }
+  strong { color: #0F172A; font-weight: 700; }
+}
+
+.mde-alcance {
+  display: block;
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  color: #64748B;
+  line-height: 1.4;
+  font-style: italic;
+}
+
+// ── Badges globales ──────────────────────────────────────────────────────────
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+
+  &--azul    { background: #DBEAFE; color: #1D4ED8; }
+  &--verde   { background: #D1FAE5; color: #059669; }
+  &--morado  { background: #EDE9FE; color: #6D28D9; }
+  &--ambar   { background: #FEF3C7; color: #D97706; }
+  &--rojo    { background: #FEE2E2; color: #B91C1C; }
+  &--gris    { background: #F1F5F9; color: #475569; }
+
+  &[data-variante="azul"]    { background: #DBEAFE; color: #1D4ED8; }
+  &[data-variante="verde"]   { background: #D1FAE5; color: #059669; }
+  &[data-variante="morado"]  { background: #EDE9FE; color: #6D28D9; }
+  &[data-variante="ambar"]   { background: #FEF3C7; color: #D97706; }
+  &[data-variante="rojo"]    { background: #FEE2E2; color: #B91C1C; }
+  &[data-variante="default"] { background: #F1F5F9; color: #475569; }
+}
+
+// ── Vacío contextual ─────────────────────────────────────────────────────────
+.mde-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 32px 16px;
+  color: #64748B;
+  text-align: center;
+
+  .material-symbols-outlined { font-size: 36px; color: #CBD5E1; }
+  p { margin: 0; font-size: 13px; }
+  small { font-size: 12px; max-width: 440px; line-height: 1.5; }
+}
+
+// ── Caja contextual (info, alerta, ok) ───────────────────────────────────────
+.mde-caja {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  margin-top: 12px;
+
+  .material-symbols-outlined { font-size: 20px; flex-shrink: 0; }
+  strong { font-size: 13px; color: #0F172A; display: block; margin-bottom: 2px; }
+  p { margin: 0; font-size: 12.5px; color: #475569; line-height: 1.5; }
+
+  &--azul  { background: #EFF6FF; .material-symbols-outlined { color: #1D4ED8; } }
+  &--ambar { background: #FFFBEB; .material-symbols-outlined { color: #D97706; } }
+  &--verde { background: #F0FDF4; .material-symbols-outlined { color: #059669; } }
+  &--rojo  { background: #FEF2F2; .material-symbols-outlined { color: #B91C1C; } }
+}
+
+// ── Técnico / Avatar ─────────────────────────────────────────────────────────
+.mde-tecnico { display: inline-flex; align-items: center; gap: 8px; }
+.mde-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #2563EB;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+
+  &--sm { width: 22px; height: 22px; font-size: 10px; }
+}
+.mde-sin-asignar { color: #94A3B8; font-style: italic; font-weight: 400; }
+
+// ── Lista de documentos ──────────────────────────────────────────────────────
+.mde-docs {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mde-doc {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  transition: border-color 0.15s;
+
+  &:hover { border-color: #93C5FD; }
+
+  &__icono {
+    font-size: 28px;
+    color: #94A3B8;
+
+    &[data-tipo="foto"]   { color: #2563EB; }
+    &[data-tipo="pdf"]    { color: #DC2626; }
+    &[data-tipo="manual"] { color: #7C3AED; }
+  }
+  &__info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    strong { font-size: 13px; color: #0F172A; font-weight: 600; }
+    small  { font-size: 11px; color: #64748B; }
+  }
+}
+.mde-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: #64748B;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+
+  &:hover { background: #E2E8F0; color: #2563EB; }
+  .material-symbols-outlined { font-size: 18px; }
+}
+
+// ── Timeline ─────────────────────────────────────────────────────────────────
+.mde-timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mde-ev {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 12px;
+  padding: 12px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+
+  &__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #DBEAFE;
+    color: #1D4ED8;
+
+    .material-symbols-outlined { font-size: 18px; }
+  }
+
+  &__contenido {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  &__fila {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+
+    strong { font-size: 13px; color: #0F172A; font-weight: 600; }
+    small  { font-size: 11px; color: #94A3B8; white-space: nowrap; }
+  }
+
+  &__usuario {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    small { font-size: 12px; color: #475569; }
+  }
+}
+
+// ───────────────────── Refinamiento 21-dic ─────────────────────
+
+.mde-inline-icon {
+  font-size: 14px;
+  vertical-align: middle;
+  margin-right: 4px;
+  color: #475569;
+}
+
+.mde-equipos {
+  list-style: none;
+  margin: 0; padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mde-equipo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+
+  &__cabecera {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    .mde-mono { font-size: 12.5px; color: #1E3A8A; }
+  }
+  &__nombre {
+    font-size: 13px;
+    font-weight: 600;
+    color: #0F172A;
+  }
+  small { font-size: 11.5px; color: #64748B; }
+}

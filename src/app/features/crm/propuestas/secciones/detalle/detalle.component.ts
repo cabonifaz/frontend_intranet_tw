@@ -32,11 +32,12 @@ export class DetalleComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const r = await this.textosSvc.obtenerTextosBase(undefined, 'propuesta', 'Activo', false, 1, 200);
+      const r = await this.textosSvc.obtenerTextosBase(undefined, 'propuesta_detalle', 'Activo', false, 1, 200);
       this.textos.set(r.items.map(t => ({
-        id:        t.idTextoBase,
-        texto:     t.textoClausula,
-        categoria: t.tipoCategoriaLabel ?? 'Textos Base',
+        id:               t.idTextoBase,
+        texto:            t.textoClausula,
+        categoria:        t.tipoCategoriaLabel ?? 'Textos Base',
+        esPredeterminado: t.esPredeterminado,
       })));
     } catch { /* silencioso */ }
   }

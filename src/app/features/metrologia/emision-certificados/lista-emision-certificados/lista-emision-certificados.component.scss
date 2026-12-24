@@ -1,0 +1,229 @@
+// HU-98 — Bandeja de Emisión de Certificados.
+// Estilos específicos: chips de estado, barra de progreso en tabla, badges de estado.
+
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+}
+
+// ─── Chips de estado ─────────────────────────────────────────────────────
+.chips-estado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--tw-gris-200);
+  background: var(--tw-blanco);
+  color: var(--tw-gris-700);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--tw-transicion), color var(--tw-transicion),
+              border-color var(--tw-transicion);
+
+  &__contador {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    padding: 0 6px;
+    height: 20px;
+    background: var(--tw-gris-100);
+    color: var(--tw-gris-700);
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &:hover {
+    background: var(--tw-gris-50);
+  }
+
+  &--activa {
+    background: var(--tw-primary-500);
+    color: var(--tw-blanco);
+    border-color: var(--tw-primary-500);
+
+    .chip__contador {
+      background: rgba(255, 255, 255, 0.25);
+      color: var(--tw-blanco);
+    }
+
+    &:hover {
+      background: var(--tw-primary-600);
+    }
+  }
+}
+
+// ─── Tabla ───────────────────────────────────────────────────────────────
+
+// Fuerza alineación vertical centrada en todas las celdas: evita que el N° OM
+// (2 líneas) y el Cliente (2 líneas) queden desfasados cuando el resto de celdas
+// tienen 1 sola línea.
+:host ::ng-deep td {
+  vertical-align: middle;
+}
+
+.fila {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--tw-gris-50);
+  }
+}
+
+// Las columnas N° OM + Cliente ahora usan las clases globales
+// .tabla__propuesta-cell / .tabla__codigo / .tabla__rq / .tabla__cliente del sistema
+// (definidas en src/styles.scss), para mantener consistencia con el resto de bandejas.
+
+.col-metrologo {
+  white-space: nowrap;
+
+  .avatar {
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  .sin-asignar {
+    color: var(--tw-gris-400);
+    font-style: italic;
+  }
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--tw-gris-900);
+  color: var(--tw-blanco);
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.num {
+  text-align: center;
+
+  strong {
+    font-size: 16px;
+    font-weight: 600;
+  }
+}
+
+// ─── Barra de progreso (Calibración / Certificados) ───────────────────────
+
+.col-progreso {
+  min-width: 140px;
+}
+
+.progreso {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  &__barra {
+    width: 100%;
+    height: 6px;
+    background: var(--tw-gris-100);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  &__relleno {
+    height: 100%;
+    border-radius: 999px;
+    transition: width var(--tw-transicion-lenta);
+
+    &--morado { background: #8b5cf6; }
+    &--verde  { background: #10b981; }
+  }
+
+  &__texto {
+    font-size: 12px;
+    color: var(--tw-gris-600);
+
+    strong {
+      color: var(--tw-gris-900);
+      font-weight: 600;
+    }
+  }
+}
+
+// ─── Badges de estado ────────────────────────────────────────────────────
+
+.badge-estado {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &[data-variante="default"] {
+    background: var(--tw-gris-100);
+    color: var(--tw-gris-700);
+  }
+
+  &[data-variante="azul"] {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  &[data-variante="morado"] {
+    background: #ede9fe;
+    color: #6d28d9;
+  }
+
+  &[data-variante="ambar"] {
+    background: #fef3c7;
+    color: #b45309;
+  }
+
+  &[data-variante="verde"] {
+    background: #d1fae5;
+    color: #047857;
+  }
+}
+
+// ─── Acciones ────────────────────────────────────────────────────────────
+
+.acciones {
+  text-align: right;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--tw-gris-500);
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background var(--tw-transicion), color var(--tw-transicion);
+
+  &:hover {
+    background: var(--tw-gris-100);
+    color: var(--tw-gris-900);
+  }
+
+  .material-symbols-outlined {
+    font-size: 20px;
+  }
+}

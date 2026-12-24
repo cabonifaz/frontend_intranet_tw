@@ -44,14 +44,42 @@
 }
 
 .evidencia-box {
-  padding: 12px 14px; border: 1px dashed #CBD5E1; border-radius: 10px;
-  background: #F8FAFC;
-  > label {
+  display: flex; flex-direction: column; gap: 8px;
+  // Label del título "EVIDENCIA DE ACEPTACIÓN *" (no el .drop — se maneja abajo).
+  > label:not(.drop) {
     display: block; font-size: 11px; font-weight: 700; color: #475569; letter-spacing: 0.3px;
-    margin-bottom: 8px;
     small { font-weight: 500; color: #94A3B8; text-transform: none; letter-spacing: 0; }
   }
-  input[type="file"] { font-size: 12.5px; color: #475569; }
+}
+
+// #4516 — Dropzone con drag & drop (mismo patrón que `registrar-oc`)
+label.drop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; padding: 24px 20px;
+  border: 2px dashed #CBD5E1; border-radius: 12px;
+  background: #FFFFFF; cursor: pointer; text-align: center;
+  transition: all 0.15s;
+  margin-bottom: 4px;
+
+  &:hover { background: #EFF6FF; border-color: #93C5FD; }
+  &.drop--active { background: #DBEAFE; border-color: #2563EB; }
+
+  .drop__icon { font-size: 36px !important; color: #2563EB; }
+  strong { font-size: 13.5px; color: #0F172A; }
+  small  { font-size: 11.5px; color: #94A3B8; }
+
+  .drop__ia {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-top: 6px; padding: 4px 10px;
+    background: #FAF5FF; border: 1px solid #E9D5FF;
+    color: #7E22CE; border-radius: 10px;
+    font-size: 11px; font-weight: 600;
+    .material-symbols-outlined { font-size: 14px; }
+  }
+}
+.evidencia-aviso {
+  display: block; margin-top: 6px;
+  font-size: 11.5px; color: #B91C1C; font-weight: 500;
 }
 .evidencia-list {
   list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 6px;

@@ -6,6 +6,7 @@ import { PropuestaDraftService } from '../../../../../core/services/propuesta-dr
 import { AutenticacionService } from '../../../../../core/services/autenticacion.service';
 import { MaestrosService } from '../../../../../core/services/maestros.service';
 import { PropuestasService } from '../../../../../core/services/propuestas.service';
+import { TextosBaseService } from '../../../../../core/services/textos-base.service';
 import { CatalogoItem, ContactoListaItem, ClienteListaItem } from '../../../../../core/models/maestros.model';
 import { SeccionComponent } from '../../../../../shared/ui/seccion/seccion.component';
 import { CampoComponent } from '../../../../../shared/ui/campo/campo.component';
@@ -39,7 +40,13 @@ export class ConfiguracionComponent implements OnInit {
   private readonly authSvc  = inject(AutenticacionService);
   private readonly maestrosSvc = inject(MaestrosService);
   private readonly propuestasSvc = inject(PropuestasService);
+  private readonly textosSvc = inject(TextosBaseService);
   private readonly destroyRef = inject(DestroyRef);
+
+  /** #4512 Fase A — plantilla del saludo (categoría `propuesta_saludo`, marcado como
+   *  predeterminado en Maestros). Si existe, reemplaza al template hardcoded y se
+   *  sustituyen las variables {Cliente} / {RUC} / {Contacto} / {Propuesta} / {Fecha}. */
+  private plantillaSaludo: string | null = null;
 
   /** id del RQ cuando el usuario pide ver su origen (abre DetalleRequerimientoComponent como modal). */
   readonly idRqAbierto = signal<number | null>(null);
@@ -199,6 +206,15 @@ export class ConfiguracionComponent implements OnInit {
       .then(items => this.tiposPropuestaCatalogo.set(items))
       .catch(() => this.tiposPropuestaCatalogo.set([]));
 
+    // #4512 Fase A — cargar plantilla del saludo (texto base predeterminado categoría
+    // `propuesta_saludo`). Si no hay introducción ya guardada, se aplica con variables
+    // sustituidas en lugar del texto hardcoded.
+    void this.cargarPlantillaSaludo().then(() => {
+      if (!d.introduccion) {
+        this.form.patchValue({ textoIntroduccion: this.textoIntroduccionDefault() }, { emitEvent: false });
+      }
+    });
+
     this.form.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(v => {
@@ -348,8 +364,35 @@ export class ConfiguracionComponent implements OnInit {
   // ─── Texto por default de la introducción ─────────────────────────────────
   private textoIntroduccionDefault(): string {
     const d = this.draftSvc.draft();
+    if (this.plantillaSaludo) return this.sustituirVariables(this.plantillaSaludo, d);
     const rq = d.codigoRequerimiento || 'su requerimiento';
     const nombre = d.contacto?.split(' ')[0] || 'cliente';
     return `Estimado ${nombre},\n\nEn atención al requerimiento ${rq} de su consideración, tenemos a bien remitirle la presente propuesta técnica y económica a brindar en sus instalaciones industriales.`;
+  }
+
+  /** Sustituye las variables del template con los valores del draft/contexto.
+   *  Las claves soportadas son las mismas que la ficha de Textos Base admite. */
+  private sustituirVariables(plantilla: string, d: ReturnType<typeof this.draftSvc.draft>): string {
+    const hoy = new Date();
+    const dd = String(hoy.getDate()).padStart(2, '0');
+    const mm = String(hoy.getMonth() + 1).padStart(2, '0');
+    const yyyy = hoy.getFullYear();
+    const vars: Record<string, string> = {
+      '{Cliente}':   d.razonSocial || '',
+      '{RUC}':       d.ruc || '',
+      '{Contacto}':  d.contacto || '',
+      '{Propuesta}': d.codigo || d.codigoRequerimiento || '',
+      '{Fecha}':     `${dd}/${mm}/${yyyy}`,
+    };
+    return plantilla.replace(/\{Cliente\}|\{RUC\}|\{Contacto\}|\{Propuesta\}|\{Fecha\}/g, m => vars[m] ?? m);
+  }
+
+  /** Lee el texto base predeterminado categoría `propuesta_saludo` (si existe). */
+  private async cargarPlantillaSaludo(): Promise<void> {
+    try {
+      const r = await this.textosSvc.obtenerTextosBase(undefined, 'propuesta_saludo', 'activo', true, 1, 1);
+      const item = r.items?.[0];
+      if (item?.textoClausula) this.plantillaSaludo = item.textoClausula;
+    } catch { /* silencioso: cae al template hardcoded */ }
   }
 }

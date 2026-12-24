@@ -262,4 +262,13 @@
       (confirmado)="onRecursosConfirmados($event)"
     />
   }
+
+  <!-- ── #4519 Modal confirmación disponibilidad suministros ──────────── -->
+  @if (modalConfirmacionAbierto()) {
+    <app-modal-confirmacion-suministros
+      [codigoOs]="orden()?.numero ?? null"
+      [codigoPropuesta]="orden()?.numeroPropuesta ?? null"
+      (cerrar)="cerrarConfirmacionSuministros()"
+      (confirmar)="onConfirmacionSuministros()" />
+  }
 </div>

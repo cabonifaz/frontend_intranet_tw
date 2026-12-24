@@ -260,9 +260,13 @@ export class PropuestaWizardComponent implements OnInit {
   });
 
   irAnterior(): void {
-    const idx = this.pasos.findIndex(p => p.id === this.pasoActual());
+    // #4512 feedback: Anterior/Siguiente deben navegar sólo entre las secciones
+    // incluidas (pasosVisibles), no entre todas. Sin esto, el wizard saltaba a
+    // secciones que el usuario había desmarcado en Configuración.
+    const visibles = this.pasosVisibles();
+    const idx = visibles.findIndex(p => p.id === this.pasoActual());
     if (idx > 0) {
-      this.router.navigate([this.rutaBase(), this.pasos[idx - 1].ruta]);
+      this.router.navigate([this.rutaBase(), visibles[idx - 1].ruta]);
     } else {
       this.router.navigate(['/crm/propuestas']);
     }
@@ -285,13 +289,15 @@ export class PropuestaWizardComponent implements OnInit {
   }
 
   get esPrimerPaso(): boolean {
-    return this.pasoActual() === this.pasos[0].id;
+    const visibles = this.pasosVisibles();
+    return visibles.length > 0 && this.pasoActual() === visibles[0].id;
   }
 
   irSiguiente(): void {
-    const idx = this.pasos.findIndex(p => p.id === this.pasoActual());
-    if (idx < this.pasos.length - 1) {
-      this.router.navigate([this.rutaBase(), this.pasos[idx + 1].ruta]);
+    const visibles = this.pasosVisibles();
+    const idx = visibles.findIndex(p => p.id === this.pasoActual());
+    if (idx >= 0 && idx < visibles.length - 1) {
+      this.router.navigate([this.rutaBase(), visibles[idx + 1].ruta]);
     }
   }
 
@@ -436,6 +442,7 @@ export class PropuestaWizardComponent implements OnInit {
   }
 
   esUltimoPaso(): boolean {
-    return this.pasoActual() === this.pasos[this.pasos.length - 1].id;
+    const visibles = this.pasosVisibles();
+    return visibles.length > 0 && this.pasoActual() === visibles[visibles.length - 1].id;
   }
 }

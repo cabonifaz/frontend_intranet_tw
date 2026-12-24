@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PropuestaDraftService } from '../../../../../core/services/propuesta-draft.service';
 import { GrupoBloque } from '../../../../../core/models/propuesta-detalle.model';
@@ -6,9 +6,12 @@ import { DoblePanelComponent } from '../../../../../shared/ui/doble-panel/doble-
 import { ButtonComponent } from '../../../../../shared/ui/button/button.component';
 
 export interface TextoCatalogo {
-  id:       number;
-  texto:    string;
+  id:        number;
+  texto:     string;
   categoria: string;
+  /** #4512 — flag del maestro de textos base; si es `true` y la propuesta es nueva,
+   *  el texto se autoinserta como viñeta al abrir la sección. */
+  esPredeterminado?: boolean;
 }
 
 /**
@@ -51,12 +54,40 @@ export class BloquesTextosComponent {
     this.draftSvc.actualizar({ [this.campoDraft()]: grupos } as Partial<ReturnType<typeof this.draftSvc.draft>>);
   }
 
+  constructor() {
+    // #4512 — Autoinsertar textos predeterminados cuando la propuesta es NUEVA
+    // (idPropuesta == null) y la sección del draft está vacía. Se ejecuta una
+    // sola vez porque, al escribir al draft, la guard `bloquesActuales.length > 0`
+    // frena las siguientes corridas.
+    effect(() => {
+      const catalogo = this.textosCatalogo();
+      if (catalogo.length === 0) return;
+      const d = this.draftSvc.draft();
+      if (d.idPropuesta != null) return;
+      const campo = this.campoDraft();
+      const actuales = (d[campo] as GrupoBloque[] | undefined) ?? [];
+      if (actuales.length > 0) return;
+      const predeterminados = catalogo.filter(t => t.esPredeterminado);
+      if (predeterminados.length === 0) return;
+      const grupo: GrupoBloque = {
+        id: 'g_predeterminados_' + Date.now(),
+        titulo: '',
+        vinetas: predeterminados.map((t, i) => ({
+          id: 'v_pred_' + t.id + '_' + i,
+          texto: t.texto,
+        })),
+      };
+      this.updateDraft([grupo]);
+    });
+  }
+
   onBuscar(q: string): void { this.busqueda.set(q); }
 
   agregarGrupo(): void {
+    // #4512 — el título queda vacío; el placeholder "Nuevo grupo" guía al usuario.
     const nuevos = [...this.grupos(), {
       id: 'g_' + Date.now(),
-      titulo: 'Nuevo título / grupo',
+      titulo: '',
       vinetas: [],
     }];
     this.updateDraft(nuevos);
@@ -89,7 +120,7 @@ export class BloquesTextosComponent {
       if (!texto) return;
       this.updateDraft([...this.grupos(), {
         id: nuevoGrupoId,
-        titulo: 'Nuevo grupo',
+        titulo: '',
         vinetas: [{ id: 'v_' + Date.now(), texto: texto.texto }],
       }]);
       this.grupoActivo.set(nuevoGrupoId);

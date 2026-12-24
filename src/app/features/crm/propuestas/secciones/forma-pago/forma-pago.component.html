@@ -29,7 +29,8 @@
         <input type="number" min="0" formControlName="plazoEntrega" />
       </app-campo>
       <app-campo label="Días">
-        <select formControlName="plazoEntregaUnidad">
+        <select formControlName="plazoEntregaUnidad"
+                [attr.disabled]="form.controls.plazoEntregaADefinir.value ? '' : null">
           <option value="habiles">Días hábiles</option>
           <option value="calendario">Días calendario</option>
         </select>
@@ -39,11 +40,25 @@
       </app-campo>
     </div>
 
-    <div class="toggle-linea">
-      <app-toggle formControlName="igvDesagregado" />
-      <div class="toggle-linea__texto">
-        <strong>Mostrar IGV desagregado (18%)</strong>
-        <span>Si está marcado, los precios se muestran como subtotal + IGV. Si no, se desagregan solo al pie.</span>
+    <!-- #4511 + feedback 23-dic: ambos interruptores en la misma fila, estilo
+         consistente (toggle on/off). El de "A definir con el cliente" imprime ese
+         texto en el PDF en lugar del número de días. -->
+    <div class="toggles-fila">
+      <div class="toggle-linea">
+        <app-toggle formControlName="plazoEntregaADefinir" />
+        <div class="toggle-linea__texto">
+          <strong>A definir con el cliente</strong>
+          <span>Si lo activas, en el PDF de la propuesta se imprime el texto
+            <em>"A definir con el cliente"</em> en lugar del número de días.</span>
+        </div>
+      </div>
+
+      <div class="toggle-linea">
+        <app-toggle formControlName="igvDesagregado" />
+        <div class="toggle-linea__texto">
+          <strong>Mostrar IGV desagregado (18%)</strong>
+          <span>Si está marcado, los precios se muestran como subtotal + IGV. Si no, se desagregan solo al pie.</span>
+        </div>
       </div>
     </div>
   </app-seccion>

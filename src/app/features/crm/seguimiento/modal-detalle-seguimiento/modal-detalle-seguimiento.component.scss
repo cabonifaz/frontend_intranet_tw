@@ -37,7 +37,20 @@
 .sla-txt--advertencia { color: #D97706; }
 .sla-txt--urgente     { color: #DC2626; }
 
-.tabs-wrap { padding: 0 24px; background: #FFFFFF; }
+.tabs-wrap {
+  padding: 0 24px;
+  background: #FFFFFF;
+
+  // Oculta el scrollbar horizontal del componente de tabs y da un padding compacto
+  // arriba/abajo igual al patrón del M18 Evaluaciones.
+  ::ng-deep app-tabs .tabs {
+    overflow-x: hidden !important;
+    scrollbar-width: none !important;
+    padding: 5px 0 !important;
+    &::-webkit-scrollbar { display: none; }
+  }
+  ::ng-deep app-tabs .tabs__tab { padding: 6px 16px !important; }
+}
 
 .contenido { padding: 24px; display: flex; flex-direction: column; gap: 20px; background: #F8FAFC; }
 .panel {
@@ -87,6 +100,29 @@
 .tabla-acciones { width: 100%; border-collapse: collapse; background: #FFF; border-radius: 10px; overflow: hidden; border: 1px solid #E2E8F0; }
 .tabla-acciones th { text-align: left; padding: 12px 14px; background: #F8FAFC; color: #64748B; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
 .tabla-acciones td { padding: 12px 14px; border-top: 1px solid #F1F5F9; font-size: 13px; color: #0F172A; }
+
+// #4515: badge para distinguir acciones automáticas (4 por envío) de las manuales.
+.accion-tipo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.badge-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border: 1px solid #BFDBFE;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+
+  .material-symbols-outlined { font-size: 14px; }
+}
 .vacio-td, .vacio { text-align: center; padding: 24px; color: #94A3B8; font-size: 13px; }
 .badge-estado { padding: 3px 8px; background: #F1F5F9; color: #475569; border-radius: 10px; font-size: 11px; font-weight: 600; }
 
@@ -98,5 +134,6 @@
 .badge--ambar   { background: #FEF3C7; color: #D97706; }
 .badge--gris    { background: #F1F5F9; color: #475569; }
 
-.mds__footer { display: flex !important; justify-content: flex-end; width: 100%; padding: 14px 22px !important; border-top: 1px solid #E2E8F0; background: #FAFBFC; }
+.mds__footer { display: flex !important; justify-content: space-between; align-items: center; width: 100%; padding: 14px 22px !important; border-top: 1px solid #E2E8F0; background: #FAFBFC; gap: 12px; flex-wrap: wrap; }
+.mds__footer-izq { display: flex; gap: 10px; flex-wrap: wrap; }
 .mds__footer-der { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }

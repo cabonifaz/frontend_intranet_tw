@@ -21,6 +21,11 @@ export class ModalComponent {
   readonly iconoColor  = input<IconoColor>('azul');
 
   readonly cerrar = output<void>();
+  /** Emitido ADEMÁS de `cerrar` cuando el cierre viene del clic en el overlay
+   *  (fuera del modal). Los componentes que quieran distinguir "clic fuera" de
+   *  "X / botón" pueden escuchar este evento adicional. Caso de uso típico:
+   *  cadenas de modales donde "X" vuelve al padre y "clic fuera" cierra todo. */
+  readonly cerrarOverlay = output<void>();
 
   /** True si debemos renderizar el header "rico" con ícono + subtítulo. */
   readonly tieneHeaderRico = computed(() => !!this.icono() || !!this.subtitulo());
@@ -28,7 +33,9 @@ export class ModalComponent {
   onCerrar(): void { if (this.cerrable()) this.cerrar.emit(); }
   onOverlayClick(e: MouseEvent): void {
     if ((e.target as HTMLElement).classList.contains('modal-overlay')) {
-      this.onCerrar();
+      if (!this.cerrable()) return;
+      this.cerrar.emit();
+      this.cerrarOverlay.emit();
     }
   }
 }

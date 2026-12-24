@@ -1,10 +1,37 @@
 <app-modal
   [titulo]="(cabecera()?.numero ? 'Detalle SSOMA — ' + cabecera()!.tipo + ' N° ' + cabecera()!.numero : 'Detalle SSOMA')"
+  [subtitulo]="subtituloModal()"
   ancho="2xl"
   icono="health_and_safety"
   iconoColor="azul"
   (cerrar)="cerrar()"
 >
+  <!-- Badges de estado al lado del título (patrón del modal OS/Evaluación) -->
+  @if (cabecera(); as cab) {
+    <span modalHeaderBadges class="mds-header-badges">
+      @if (cab.estadoSsoma) {
+        <span class="mds-chip mds-chip--estado mds-chip--{{ cab.estadoSsoma }}">
+          <span class="material-symbols-outlined">
+            {{ cab.estadoSsoma === 'aceptada_cliente' || cab.estadoSsoma === 'habilitada_ssoma' ? 'check_circle' : 'pending' }}
+          </span>
+          {{ labelEstadoSsoma(cab.estadoSsoma) }}
+        </span>
+      }
+      @if (totalFaltantes() > 0) {
+        <span class="mds-chip mds-chip--rojo">
+          <span class="material-symbols-outlined">error</span>
+          {{ totalFaltantes() }} requisito{{ totalFaltantes() === 1 ? '' : 's' }} faltante{{ totalFaltantes() === 1 ? '' : 's' }}
+        </span>
+      }
+      @if (diasEsperando() > 0) {
+        <span class="mds-chip mds-chip--gris">
+          <span class="material-symbols-outlined">schedule</span>
+          {{ diasEsperando() }} día{{ diasEsperando() === 1 ? '' : 's' }} esperando
+        </span>
+      }
+    </span>
+  }
+
   @if (cargando()) {
     <div class="mds-loading">
       <span class="material-symbols-outlined spin">progress_activity</span>
@@ -16,59 +43,9 @@
       {{ error() }}
     </div>
   } @else if (cabecera(); as c) {
-    <!-- Sub-header con línea descriptiva + link a info general + chips rápidos -->
-    <div class="mds-subheader">
-      <div class="mds-subheader__linea">
-        <span>{{ c.razonSocial }}</span>
-        @if (c.tipoServicio) {
-          <span class="mds-dot">·</span>
-          <span>{{ c.tipoServicio }}</span>
-        }
-        <span class="mds-dot">·</span>
-        <button type="button" class="mds-link" (click)="irAInfoGeneral()">
-          Ver info general en Mód {{ c.tipo === 'OM' ? '13' : '9' }}
-          <span class="material-symbols-outlined">north_east</span>
-        </button>
-      </div>
-      <div class="mds-chips">
-        @if (c.estadoSsoma) {
-          <span class="mds-chip mds-chip--estado mds-chip--{{ c.estadoSsoma }}">
-            <span class="material-symbols-outlined">
-              {{ c.estadoSsoma === 'aceptada_cliente' || c.estadoSsoma === 'habilitada_ssoma' ? 'check_circle' : 'pending' }}
-            </span>
-            {{ labelEstadoSsoma(c.estadoSsoma) }}
-          </span>
-        }
-        @if (totalFaltantes() > 0) {
-          <span class="mds-chip mds-chip--rojo">
-            <span class="material-symbols-outlined">error</span>
-            {{ totalFaltantes() }} requisito{{ totalFaltantes() === 1 ? '' : 's' }} faltante{{ totalFaltantes() === 1 ? '' : 's' }}
-          </span>
-        }
-        @if (diasEsperando() > 0) {
-          <span class="mds-chip mds-chip--gris">
-            <span class="material-symbols-outlined">schedule</span>
-            {{ diasEsperando() }} día{{ diasEsperando() === 1 ? '' : 's' }} esperando
-          </span>
-        }
-      </div>
-    </div>
-
-    <!-- Tabs -->
-    <div class="mds-tabs">
-      <button type="button" class="mds-tab" [class.mds-tab--activo]="tabActivo() === 'resumen'" (click)="cambiarTab('resumen')">
-        <span class="material-symbols-outlined">dashboard</span>
-        Resumen SSOMA
-      </button>
-      <button type="button" class="mds-tab" [class.mds-tab--activo]="tabActivo() === 'detallado'" (click)="cambiarTab('detallado')">
-        <span class="material-symbols-outlined">fact_check</span>
-        Requisitos detallados
-        @if (totalFaltantes() > 0) { <span class="mds-tab__badge">{{ totalFaltantes() }}</span> }
-      </button>
-      <button type="button" class="mds-tab" [class.mds-tab--activo]="tabActivo() === 'historial'" (click)="cambiarTab('historial')">
-        <span class="material-symbols-outlined">history</span>
-        Historial SSOMA
-      </button>
+    <!-- Tabs (compartido app-tabs — mismo look que RQ/OS/M18) -->
+    <div class="mds-tabs-wrap">
+      <app-tabs [tabs]="tabsDef()" [activo]="tabActivo()" (cambio)="cambiarTab($any($event))" />
     </div>
 
     <!-- Layout 2 columnas: contenido + panel lateral sticky -->

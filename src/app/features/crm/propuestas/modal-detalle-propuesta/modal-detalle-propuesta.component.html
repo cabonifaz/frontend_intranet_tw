@@ -494,20 +494,25 @@
                     <div class="info-label">VIGENCIA</div>
                     <div class="info-valor">{{ d.propuesta.vigenciaDias ?? d.propuesta.validezOferta ?? '—' }} días</div>
                   </div>
-                  <div class="info-item">
-                    <div class="info-label">PLAZO DE ENTREGA</div>
-                    <div class="info-valor">{{ d.propuesta.plazoEntregaDias ?? d.propuesta.plazoEntrega ?? '—' }} {{ d.propuesta.plazoEntregaUnidad || 'días' }}</div>
-                  </div>
+                  <!-- #4511: si la propuesta tiene condición ("A definir con el cliente"),
+                       se imprime esa condición. Si no, el plazo numérico solo aparece si > 0
+                       (pedido cliente 18-dic: 0 días no debe mostrarse). -->
                   @if (d.propuesta.plazoEntregaCondicion) {
                     <div class="info-item">
-                      <div class="info-label">CONDICIÓN</div>
+                      <div class="info-label">PLAZO DE ENTREGA</div>
                       <div class="info-valor">{{ d.propuesta.plazoEntregaCondicion }}</div>
                     </div>
+                  } @else if ((d.propuesta.plazoEntregaDias ?? d.propuesta.plazoEntrega ?? 0) > 0) {
+                    <div class="info-item">
+                      <div class="info-label">PLAZO DE ENTREGA</div>
+                      <div class="info-valor">{{ d.propuesta.plazoEntregaDias ?? d.propuesta.plazoEntrega }} {{ d.propuesta.plazoEntregaUnidad || 'días' }}</div>
+                    </div>
                   }
-                  @if (d.propuesta.mostrarGarantia) {
+                  <!-- #4510: la garantía solo se muestra si mostrarGarantia=true Y el valor es > 0. -->
+                  @if (d.propuesta.mostrarGarantia && (d.propuesta.garantiaMeses ?? 0) > 0) {
                     <div class="info-item">
                       <div class="info-label">GARANTÍA</div>
-                      <div class="info-valor">{{ d.propuesta.garantiaMeses || '—' }} meses</div>
+                      <div class="info-valor">{{ d.propuesta.garantiaMeses }} meses</div>
                     </div>
                   }
                   <div class="info-item">

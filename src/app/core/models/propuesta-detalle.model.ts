@@ -135,9 +135,12 @@ export interface PropuestaDraft {
   // 6 - Forma de Pago
   tipoMoneda:         string;      // PEN, USD
   tipoCambio:         number;
-  garantiaEquipos:    number;      // meses
+  garantiaEquipos:    number;      // meses — si 0, se omite del PDF (#4510)
   plazoEntrega:       number;      // días
   plazoEntregaUnidad: 'habiles' | 'calendario';
+  /** #4511: si true, en el PDF se imprime "A definir con el cliente" en lugar del número.
+   *  El input numérico queda deshabilitado en el wizard. */
+  plazoEntregaADefinir: boolean;
   validezOferta:      number;      // días calendario
   igvDesagregado:     boolean;
   cuotas:             CuotaPago[];
@@ -220,6 +223,7 @@ export function crearDraftVacio(): PropuestaDraft {
     garantiaEquipos: 12,
     plazoEntrega: 15,
     plazoEntregaUnidad: 'habiles',
+    plazoEntregaADefinir: false,
     validezOferta: 30,
     igvDesagregado: false,
     cuotas: [],
