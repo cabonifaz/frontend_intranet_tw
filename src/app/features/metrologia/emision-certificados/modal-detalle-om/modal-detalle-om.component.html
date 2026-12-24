@@ -760,6 +760,9 @@
     [certificado]="certParaEnviar()"
     [certificados]="certificadosSubidos()"
     [contactoCorreo]="resumen()?.cabecera?.contactoCorreo ?? null"
+    [numeroOm]="resumen()?.cabecera?.numeroOm ?? null"
+    [clienteRazonSocial]="resumen()?.cabecera?.cliente ?? null"
+    [clienteRuc]="resumen()?.cabecera?.ruc ?? null"
     (cerrar)="cerrarModalEnviar()"
     (enviado)="onCertificadoEnviado($event)" />
 }

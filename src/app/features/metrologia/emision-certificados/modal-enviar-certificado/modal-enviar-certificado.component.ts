@@ -3,7 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
+import { EditorCorreoComponent } from '../../../../shared/ui/editor-correo/editor-correo.component';
 import { EmisionCertificadosService } from '../../../../core/services/emision-certificados.service';
+import { TextosBaseService } from '../../../../core/services/textos-base.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
   CertificadoListado,
@@ -21,13 +23,14 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 @Component({
   selector: 'app-modal-enviar-certificado',
-  imports: [CommonModule, FormsModule, ModalComponent, ButtonComponent],
+  imports: [CommonModule, FormsModule, ModalComponent, ButtonComponent, EditorCorreoComponent],
   templateUrl: './modal-enviar-certificado.component.html',
   styleUrl: './modal-enviar-certificado.component.scss',
 })
 export class ModalEnviarCertificadoComponent {
-  private readonly svc   = inject(EmisionCertificadosService);
-  private readonly toast = inject(ToastService);
+  private readonly svc       = inject(EmisionCertificadosService);
+  private readonly textosSvc = inject(TextosBaseService);
+  private readonly toast     = inject(ToastService);
 
   readonly idOm        = input.required<number>();
   readonly modo        = input<ModoEnvio>('uno');
@@ -37,6 +40,12 @@ export class ModalEnviarCertificadoComponent {
   readonly certificados = input<CertificadoListado[]>([]);
   /** Correo del contacto de la OM — se pre-carga como destinatario. */
   readonly contactoCorreo = input<string | null>(null);
+  // #4512 Fase B — datos de la OM/cliente para sustituir variables del texto base
+  // predeterminado categoría `certificado_correo_envio`. Vienen del padre
+  // (modal-detalle-om) que ya los tiene cargados.
+  readonly numeroOm            = input<string | null>(null);
+  readonly clienteRazonSocial  = input<string | null>(null);
+  readonly clienteRuc          = input<string | null>(null);
 
   readonly cerrar  = output<void>();
   readonly enviado = output<EnvioCertificadoRespuesta>();
@@ -66,6 +75,33 @@ export class ModalEnviarCertificadoComponent {
     if (correo && EMAIL_REGEX.test(correo)) {
       this.destinatarios.set([correo]);
     }
+    // #4512 Fase B — si existe texto base predeterminado categoría
+    // `certificado_correo_envio`, lo usamos como mensaje precargado con variables
+    // sustituidas. Si no existe, el campo queda vacío (plantilla estándar del back).
+    void this.cargarTextoBaseMensaje();
+  }
+
+  private async cargarTextoBaseMensaje(): Promise<void> {
+    try {
+      const r = await this.textosSvc.obtenerTextosBase(undefined, 'certificado_correo_envio', 'activo', true, 1, 1);
+      const item = r.items?.[0];
+      if (!item?.textoClausula) return;
+      const cantidad = this.modo() === 'todos' ? this.certificados().length : 1;
+      const hoy = new Date();
+      const dd = String(hoy.getDate()).padStart(2, '0');
+      const mm = String(hoy.getMonth() + 1).padStart(2, '0');
+      const vars: Record<string, string> = {
+        '{OM}':                   this.numeroOm() ?? '',
+        '{Cliente}':              this.clienteRazonSocial() ?? '',
+        '{RUC}':                  this.clienteRuc() ?? '',
+        '{CantidadCertificados}': String(cantidad),
+        '{Fecha}':                `${dd}/${mm}/${hoy.getFullYear()}`,
+      };
+      const mensaje = item.textoClausula
+        .replace(/\{OM\}|\{Cliente\}|\{RUC\}|\{CantidadCertificados\}|\{Fecha\}/g, m => vars[m] ?? m)
+        .replace(/\n/g, '<br>');
+      this.mensaje.set(mensaje);
+    } catch { /* silencioso — cae al comportamiento "plantilla estándar" */ }
   }
 
   agregarDestinatario(): void {

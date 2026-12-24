@@ -89,14 +89,13 @@
       }
     </div>
 
-    <!-- Mensaje opcional -->
-    <div class="mec-campo">
+    <!-- Mensaje opcional (editor rico, mismo estilo que envío de propuesta). -->
+    <div class="mec-campo mec-cuerpo">
       <label>Mensaje para el correo (opcional)</label>
-      <textarea rows="4"
-                placeholder="Estimado cliente, adjuntamos los certificados de calibración…"
-                [ngModel]="mensaje()"
-                (ngModelChange)="mensaje.set($event)"
-                [disabled]="enviando()"></textarea>
+      <app-editor-correo
+        [html]="mensaje()"
+        placeholder="Estimado cliente, adjuntamos los certificados de calibración…"
+        (htmlChange)="mensaje.set($event)" />
       <small class="mec-hint">
         Si lo dejas vacío, se envía con la plantilla estándar de TW.
       </small>
