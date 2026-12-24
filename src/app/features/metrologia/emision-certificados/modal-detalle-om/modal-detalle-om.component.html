@@ -1,3 +1,8 @@
+<!-- #4512: cuando un modal hijo (subir/enviar) está abierto, ocultamos este
+     padre con display:none para no apilar dos overlays a la vez. El hijo pinta
+     su propio fondo oscuro y, si se cierra por X/Cancelar, este reaparece; si
+     el usuario clickea fuera del hijo, ambos se cierran (ver cerrarEnviarYSalir). -->
+<div [class.mdom-oculto-por-hijo]="ocultoPorHijo()">
 <app-modal [titulo]="tituloModal()"
            [subtitulo]="subtitulo()"
            ancho="xl"
@@ -741,6 +746,7 @@
     </div>
   }
 </app-modal>
+</div>
 
 <!-- ═══ Modal Subir / Reemplazar certificado (HU-101) ═══ -->
 @if (modalSubirAbierto() && certParaSubir(); as c) {
@@ -764,5 +770,6 @@
     [clienteRazonSocial]="resumen()?.cabecera?.cliente ?? null"
     [clienteRuc]="resumen()?.cabecera?.ruc ?? null"
     (cerrar)="cerrarModalEnviar()"
+    (cerrarTodo)="cerrarEnviarYSalir()"
     (enviado)="onCertificadoEnviado($event)" />
 }

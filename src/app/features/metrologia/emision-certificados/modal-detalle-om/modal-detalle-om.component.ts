@@ -291,6 +291,19 @@ export class ModalDetalleOmComponent implements OnInit, OnDestroy {
     this.certParaEnviar.set(null);
   }
 
+  /** Clic fuera del modal hijo (enviar): además de cerrarlo, también cerramos
+   *  este modal padre (detalle de OM). Patrón de cadena de modales. */
+  cerrarEnviarYSalir(): void {
+    this.cerrarModalEnviar();
+    this.cerrar.emit();
+  }
+
+  /** Oculto mientras hay un modal hijo visible (subir/enviar), para no apilar
+   *  overlays. El hijo renderiza su propio overlay oscuro. */
+  readonly ocultoPorHijo = computed(() =>
+    this.modalEnviarAbierto() || this.modalSubirAbierto()
+  );
+
   onCertificadoEnviado(_res: EnvioCertificadoRespuesta): void {
     this.cerrarModalEnviar();
     void this.cargarCertificados();

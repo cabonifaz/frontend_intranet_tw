@@ -48,7 +48,11 @@ export class ModalEnviarCertificadoComponent {
   readonly clienteRuc          = input<string | null>(null);
 
   readonly cerrar  = output<void>();
-  readonly enviado = output<EnvioCertificadoRespuesta>();
+  /** El clic en el overlay (fuera del modal) debe cerrar también al padre
+   *  (modal-detalle-om) en vez de dejarlo visible. Ver patrón de cadena de
+   *  modales. "Cerrar" por X o Cancelar sigue reactivando el padre. */
+  readonly cerrarTodo = output<void>();
+  readonly enviado    = output<EnvioCertificadoRespuesta>();
 
   readonly destinatarioActual = signal<string>('');
   readonly destinatarios      = signal<string[]>([]);
@@ -148,4 +152,5 @@ export class ModalEnviarCertificadoComponent {
   }
 
   onCerrar(): void { this.cerrar.emit(); }
+  onCerrarPorOverlay(): void { this.cerrarTodo.emit(); }
 }

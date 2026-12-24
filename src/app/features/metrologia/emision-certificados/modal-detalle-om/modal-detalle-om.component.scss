@@ -1,6 +1,13 @@
 // Mismo patrón visual que M18 Detalle de Evaluación y Detalle de OS/OM:
 // header blanco, tabs blancos pegados, contenido gris con cards blancas.
 
+// #4512: cuando hay un modal hijo abierto encima (subir/enviar certificado),
+// ocultamos este padre con display:none. Mantener Angular viva la instancia
+// (no @if) preserva tab activo, scroll, estado del formulario.
+.mdom-oculto-por-hijo {
+  display: none;
+}
+
 // ── Header: compactamos y añadimos badges ────────────────────────────────────
 :host ::ng-deep .modal__header--rico {
   padding-top: 22px !important;
