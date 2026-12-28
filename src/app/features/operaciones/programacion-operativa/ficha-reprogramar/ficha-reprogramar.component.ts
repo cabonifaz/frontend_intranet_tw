@@ -57,6 +57,9 @@ export class FichaReprogramarComponent implements OnInit {
   readonly idsEquipos         = signal<number[]>([]);
   readonly idMotivo           = signal<number | null>(null);
   readonly comentario         = signal<string>('');
+  // #4520: cantidad mínima — solo aplica cuando la programación actual es por mínimos
+  //        y el usuario reprograma en modo directo (rol Jefe).
+  readonly equiposMinimos     = signal<number>(1);
 
   // Modal Asignar Recurso
   readonly modalAsignarAbierto       = signal(false);
@@ -76,6 +79,15 @@ export class FichaReprogramarComponent implements OnInit {
       .filter((t): t is TecnicoProgramacion => !!t);
   });
 
+  // #4520: la programación es por cantidad mínima. Las antiguas (creadas antes de
+  // #4520) traen equiposMinimos = null y se muestran en readonly con sus equipos.
+  readonly esProgramacionPorMinimos = computed(() => (this.datos()?.equiposMinimos ?? null) != null);
+  readonly esProgramacionVieja      = computed(() => (this.datos()?.equiposMinimos ?? null) == null);
+  // Solo el Jefe (modo directo) puede cambiar la cantidad mínima.
+  readonly puedeEditarMinimos = computed(() =>
+    this.esProgramacionPorMinimos() && this.datos()?.modo === 'directa'
+  );
+
   readonly cambiaFechaHora = computed(() => {
     const d = this.datos();
     if (!d) return false;
@@ -92,7 +104,13 @@ export class FichaReprogramarComponent implements OnInit {
     if (this.idMotivo() == null) return false;
     if (!this.fechaEjecucion() || !this.horaInicio() || !this.horaFin()) return false;
     if (this.idTecnicoPrincipal() == null) return false;
-    if (this.idsEquipos().length === 0) return false;
+    // #4520: prog vieja por equipos → requiere selección; prog nueva por mínimos → valida el número.
+    if (this.esProgramacionVieja() && this.idsEquipos().length === 0) return false;
+    if (this.esProgramacionPorMinimos()) {
+      const n = this.equiposMinimos();
+      const tope = d.equiposDisponibles ?? d.numeroEquipos;
+      if (n < 1 || n > tope) return false;
+    }
     const com = this.comentario().trim();
     if (com.length > (d.comentarioMaximo ?? 500)) return false;
     return !this.guardando();
@@ -103,7 +121,15 @@ export class FichaReprogramarComponent implements OnInit {
     !!this.fechaEjecucion() && !!this.horaInicio() && !!this.horaFin() && this.horaFin() > this.horaInicio()
   );
   readonly checkTecnico = computed(() => this.idTecnicoPrincipal() != null);
-  readonly checkEquipos = computed(() => this.idsEquipos().length > 0);
+  // #4520: prog vieja por equipos → requiere selección; prog nueva por mínimos → valida el número.
+  readonly checkEquipos = computed(() => {
+    if (this.esProgramacionPorMinimos()) {
+      const n = this.equiposMinimos();
+      const tope = this.datos()?.equiposDisponibles ?? this.datos()?.numeroEquipos ?? 0;
+      return n >= 1 && n <= tope;
+    }
+    return this.idsEquipos().length > 0;
+  });
   readonly checkMotivo  = computed(() => this.idMotivo() != null);
 
   readonly totalTecnicos = computed(() =>
@@ -153,6 +179,11 @@ export class FichaReprogramarComponent implements OnInit {
       const eqReservados = d.equipos.filter(e => e.reservado).map(e => e.idEquipo);
       this.idsEquipos.set(eqReservados);
 
+      // #4520: prefill del valor mínimo si la prog actual es por mínimos.
+      if (d.equiposMinimos != null && d.equiposMinimos > 0) {
+        this.equiposMinimos.set(d.equiposMinimos);
+      }
+
       // Guardar info de técnicos para el resumen
       const mapa = new Map<number, TecnicoProgramacion>();
       for (const t of d.tecnicos) {
@@ -188,15 +219,6 @@ export class FichaReprogramarComponent implements OnInit {
   }
 
   // ─── Handlers UI ────────────────────────────────────────────────────────
-  toggleEquipo(idEquipo: number): void {
-    const list = this.idsEquipos();
-    if (list.includes(idEquipo)) {
-      this.idsEquipos.set(list.filter(id => id !== idEquipo));
-    } else {
-      this.idsEquipos.set([...list, idEquipo]);
-    }
-  }
-
   abrirModalAsignar(): void { this.modalAsignarAbierto.set(true); }
 
   async onRecursosConfirmados(sel: { idPrincipal: number | null; idsApoyo: number[] }): Promise<void> {
@@ -228,16 +250,22 @@ export class FichaReprogramarComponent implements OnInit {
     if (!d) return;
     this.guardando.set(true);
     try {
+      const esPorMinimos = this.esProgramacionPorMinimos();
       const dto: ReprogramarRequest = {
         fecha:              this.fechaEjecucion(),
         horaInicio:         this.horaInicio(),
         horaFin:            this.horaFin(),
         idTecnicoPrincipal: this.idTecnicoPrincipal(),
         idsTecnicosApoyo:   this.idsTecnicosApoyo(),
-        idsEquipos:         this.idsEquipos(),
+        // #4520: en prog por mínimos el back ignora idsEquipos.
+        idsEquipos:         esPorMinimos ? null : this.idsEquipos(),
         idMotivo:           this.idMotivo()!,
         comentario:         this.comentario().trim() || null,
       };
+      // Solo el Jefe (modo directa) puede cambiar la cantidad mínima.
+      if (esPorMinimos && this.puedeEditarMinimos()) {
+        dto.equiposMinimos = this.equiposMinimos();
+      }
       const r = await this.svc.reprogramar(d.idProgramacion, dto);
       if (r.modo === 'directa') {
         this.toast.exito(`Programación ${r.codigo} reprogramada.`);

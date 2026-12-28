@@ -59,38 +59,29 @@
       </div>
     </app-seccion>
 
-    <!-- ── 3. Equipos a intervenir ──────────────────────────────────────── -->
-    <!-- #4509 (14-dic): se restaura la selección parcial de equipos. El cliente confirmó
-         que una OS puede programarse con un subset; la OS queda pendiente hasta cubrir
-         todos sus equipos (depende de que el back soporte idsEquipos + equiposPendientesProgramar). -->
-    <app-seccion icono="precision_manufacturing" titulo="3. Equipos a intervenir"
-                 [subtitulo]="idsEquipos().length + ' de ' + equipos().length + ' equipo(s) seleccionado(s)'">
-      @if (equipos().length > 0) {
-        <ul class="lista-rows">
-          @for (e of equipos(); track e.idEquipo) {
-            <li class="row" [class.row--selec]="idsEquipos().includes(e.idEquipo)"
-                (click)="toggleEquipo(e.idEquipo)">
-              <input type="checkbox" [checked]="idsEquipos().includes(e.idEquipo)"
-                     (click)="$event.stopPropagation()"
-                     (change)="toggleEquipo(e.idEquipo)" />
-              <div class="row__main">
-                <strong class="row__titulo">{{ e.marca ?? '—' }} {{ e.modelo ?? '' }}</strong>
-                <div class="row__meta">
-                  <span>N° {{ e.numeroSerie ?? '—' }}</span>
-                  <span class="row__sep">·</span>
-                  <span>{{ e.codigoTw ?? '—' }}</span>
-                  @if (e.ubicacion) {
-                    <span class="row__sep">·</span>
-                    <span>{{ e.ubicacion }}</span>
-                  }
-                </div>
-              </div>
-            </li>
-          }
-        </ul>
-      } @else {
-        <div class="vacio">No hay equipos en la OS.</div>
-      }
+    <!-- ── 3. Cantidad mínima de equipos ─────────────────────────────── -->
+    <!-- #4520 (28-dic): la programación es siempre por cantidad mínima. El
+         técnico elige qué equipos atender desde la app móvil. -->
+    <app-seccion icono="tag" titulo="3. Cantidad mínima de equipos"
+                 [subtitulo]="'Mínimo ' + equiposMinimos() + ' equipo(s) · el técnico elige en la app'">
+      <div class="minimo-block">
+        <div class="campo campo--minimo">
+          <label>Cantidad mínima <span class="req">*</span></label>
+          <input type="number" min="1" [max]="o.equiposDisponibles ?? equipos().length"
+                 [ngModel]="equiposMinimos()"
+                 (ngModelChange)="equiposMinimos.set($event)" />
+          <small>
+            Disponibles: <strong>{{ o.equiposDisponibles ?? equipos().length }}</strong>
+            @if ((o.cantidadTotalEquipos ?? 0) > (o.equiposDisponibles ?? 0)) {
+              de {{ o.cantidadTotalEquipos }} total ({{ (o.cantidadTotalEquipos ?? 0) - (o.equiposDisponibles ?? 0) }} ya tomados por otras visitas)
+            }
+          </small>
+        </div>
+        <div class="minimo-info">
+          <span class="material-symbols-outlined">info</span>
+          <p>El técnico elegirá qué equipos atender desde la app móvil. La visita queda completa cuando haya tomado al menos <strong>{{ equiposMinimos() }}</strong> equipo(s).</p>
+        </div>
+      </div>
     </app-seccion>
 
     <!-- ── 4. Asignación de Recursos ────────────────────────────────────── -->
@@ -178,8 +169,8 @@
           <li [class.ok]="checkEquipos()" [class.err]="!checkEquipos()">
             <span class="material-symbols-outlined">{{ checkEquipos() ? 'check_circle' : 'radio_button_unchecked' }}</span>
             <div>
-              <strong>Equipos reservados</strong>
-              <small>{{ idsEquipos().length }} equipo(s) seleccionado(s)</small>
+              <strong>Cantidad mínima</strong>
+              <small>{{ equiposMinimos() }} equipo(s) como mínimo</small>
             </div>
           </li>
           <li [class.ok]="checkSsoma()">
@@ -210,7 +201,7 @@
             </tr>
             <tr>
               <th>EQUIPOS</th>
-              <td>{{ idsEquipos().length }} reservado(s)</td>
+              <td>Mínimo {{ equiposMinimos() }} (técnico elige)</td>
             </tr>
             <tr>
               <th>DURACIÓN</th>

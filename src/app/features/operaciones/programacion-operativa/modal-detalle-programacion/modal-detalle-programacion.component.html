@@ -136,14 +136,56 @@
         </div>
 
         <!-- Equipos -->
+        <!-- #4520: cuando la prog es por cantidad mínima, el bloque muestra los
+             indicadores "Mínimo · Tomados · Atendidos" y la lista son los que el
+             técnico tomó en la app; si es por equipos elegidos, flujo clásico. -->
         <div class="bloque">
           <div class="bloque__head">
             <span class="material-symbols-outlined">precision_manufacturing</span>
             <h4>Equipos</h4>
-            <span class="badge-count">{{ d.equipos.length }}</span>
+            @if (d.programacion.equiposMinimos != null) {
+              <span class="badge-count">{{ d.programacion.equiposTomados ?? 0 }} / {{ d.programacion.equiposMinimos }}</span>
+            } @else {
+              <span class="badge-count">{{ d.equipos.length }}</span>
+            }
           </div>
+
+          @if (d.programacion.equiposMinimos != null) {
+            <!-- Indicadores de mínimo -->
+            <div class="minimo-indicadores">
+              <div class="minimo-indicadores__item">
+                <small>Mínimo</small>
+                <strong>{{ d.programacion.equiposMinimos }}</strong>
+              </div>
+              <div class="minimo-indicadores__item">
+                <small>Tomados</small>
+                <strong>{{ d.programacion.equiposTomados ?? 0 }}</strong>
+              </div>
+              <div class="minimo-indicadores__item">
+                <small>Atendidos</small>
+                <strong>{{ d.programacion.equiposAtendidos ?? 0 }}</strong>
+              </div>
+              @if (d.programacion.cantidadTotalEquipos != null) {
+                <div class="minimo-indicadores__item">
+                  <small>Total OS</small>
+                  <strong>{{ d.programacion.cantidadTotalEquipos }}</strong>
+                </div>
+              }
+            </div>
+            <div class="minimo-indicadores__nota">
+              <span class="material-symbols-outlined">info</span>
+              El técnico elige los equipos desde la app móvil.
+              @if ((d.programacion.equiposTomados ?? 0) < d.programacion.equiposMinimos) {
+                Faltan <strong>{{ d.programacion.equiposMinimos - (d.programacion.equiposTomados ?? 0) }}</strong>
+                para cumplir el mínimo.
+              }
+            </div>
+          }
+
           @if (d.equipos.length === 0) {
-            <div class="vacio-sm">No hay equipos asociados.</div>
+            @if (d.programacion.equiposMinimos == null) {
+              <div class="vacio-sm">No hay equipos asociados.</div>
+            }
           } @else {
             <ul class="lista-rows">
               @for (e of d.equipos; track e.idEquipo) {

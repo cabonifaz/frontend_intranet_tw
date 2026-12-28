@@ -372,6 +372,19 @@
                   {{ p.equiposPendientesProgramar }} equipo{{ p.equiposPendientesProgramar === 1 ? '' : 's' }} pendiente{{ p.equiposPendientesProgramar === 1 ? '' : 's' }}
                 </small>
               }
+              @if (p.equiposMinimos != null) {
+                <!-- #4520: programación por cantidad mínima.
+                     Pendiente → "Mínimo N" · Programado/Ejecución → "Mínimo X · Tomados Y · Atendidos Z" -->
+                @if (p.idProgramacion && p.subEstado === 'programado') {
+                  <small class="chip chip--azul chip--mini" title="Programación por cantidad mínima">
+                    Mínimo {{ p.equiposMinimos }} · Tomados {{ p.equiposTomados ?? 0 }} · Atendidos {{ p.equiposAtendidos ?? 0 }}
+                  </small>
+                } @else {
+                  <small class="chip chip--azul chip--mini" title="Programación por cantidad mínima">
+                    Mínimo {{ p.equiposMinimos }}
+                  </small>
+                }
+              }
               @if (p.reprogramacionPendiente) {
                 <!-- Pedido Cristopher 24-dic: OS/OM volvió a Pendientes tras aprobar
                      una reprogramación pedida por el técnico desde la app móvil. -->

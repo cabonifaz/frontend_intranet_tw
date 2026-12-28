@@ -189,6 +189,14 @@ export interface ItemProgramacion {
   reprogramacionMotivo?:    string | null;
   /** Equipos de la OS/OM que quedaron sin atender y hay que volver a programar. */
   equiposPorProgramar?:     number | null;
+  // ─── #4520 Programación por cantidad mínima ────────────────────────────
+  /** Cantidad mínima guardada en la programación activa más reciente.
+   *  null → programación vieja por equipos elegidos. */
+  equiposMinimos?:          number | null;
+  /** Equipos que el técnico ya tomó en la app para esta programación. */
+  equiposTomados?:          number;
+  /** De los tomados, los que ya ejecutó. */
+  equiposAtendidos?:        number;
   // #14-dic (bloque #1 Ops↔SSOMA): pre-asignación antes de que la OS pase a SSOMA
   idPreasignacion?:         number | null;
   fechaTentativa?:          string | null;    // yyyy-MM-dd
@@ -270,6 +278,15 @@ export interface OrdenParaProgramar {
    *  Técnico antes de disparar la creación. Pendiente de que Bryan lo exponga —
    *  mientras tanto es undefined y el modal no se dispara. */
   incluyeVenta?:             boolean;
+  // ─── #4520 Programación por cantidad mínima ────────────────────────────
+  /** Equipos de la OS (sin los eliminados). Se muestra como "X de Y". */
+  cantidadTotalEquipos?:     number;
+  /** Equipos que todavía se pueden programar (no ejecutados ni tomados por otra visita).
+   *  Es el tope del input "cantidad mínima". */
+  equiposDisponibles?:       number;
+  /** Cantidad mínima de la programación activa más reciente, si fue por mínimos.
+   *  Null = programación por equipos elegidos (o sin programación previa). */
+  equiposMinimosGuardado?:   number | null;
 }
 
 export interface EquipoProgramacion {
@@ -393,6 +410,9 @@ export interface CrearProgramacionRequest {
    *  tiene `incluyeVenta: true`; el back debe guardarlo en la OS (campos
    *  `coordinacion_servicio_tecnico_confirmada_en` + `confirmada_por`). */
   coordinacionServicioTecnicoConfirmada?: boolean;
+  /** #4520: cantidad mínima de equipos (1..equiposDisponibles). Con valor, el back
+   *  ignora idsEquipos y el técnico los elige en la app. Null o 0 = modo por equipos. */
+  equiposMinimos?:    number | null;
 }
 
 export interface ProgramacionCreada {
@@ -405,16 +425,23 @@ export interface ProgramacionCreada {
   horaInicio?:    string | null;
   horaFin?:       string | null;
   advertencias:   string[];
+  /** #4520: cantidad mínima guardada (null = programación por equipos elegidos). */
+  equiposMinimos?: number | null;
 }
 
 // ─── #4489 Programación masiva ────────────────────────────────────────────
 
-/** Un ítem dentro del lote: una OS con su propio horario y sus equipos. */
+/** Un ítem dentro del lote: una OS con su propio horario y su cantidad mínima. */
 export interface ProgramarMasivoItem {
   idOs:        number;
   horaInicio:  string;              // HH:mm
   horaFin:     string;              // HH:mm
-  /** null o lista vacía → confirma TODOS los equipos de la OS. */
+  /** #4520: cantidad mínima de equipos para esta OS. El técnico elige cuáles en la app.
+   *  Pendiente back — ver pedidos-back-28-dic.md. Cuando el back no lo acepta aún,
+   *  el servicio del front lo omite y la OS se programa con todos los equipos. */
+  equiposMinimos?: number | null;
+  /** DEPRECADO: modo viejo (programación por equipos elegidos). Se mantiene para
+   *  programaciones pre-#4520; en el flujo nuevo siempre se envía `equiposMinimos`. */
   idsEquipos?: number[] | null;
 }
 
@@ -570,6 +597,13 @@ export interface CabeceraProgramacion {
   tecnicoPrincipal?: string | null;
   numeroTecnicos:   number;
   numeroEquipos:    number;
+  // ─── #4520 Programación por cantidad mínima ────────────────────────────
+  /** Cantidad mínima guardada (null = programación por equipos elegidos).
+   *  Con mínimo, `numeroEquipos` = equipos tomados. */
+  equiposMinimos?:  number | null;
+  equiposTomados?:  number;
+  equiposAtendidos?: number;
+  cantidadTotalEquipos?: number;
   numeroConceptos:  number;
   proximoPaso:      string;
   creadoEn?:        string | null;
@@ -704,6 +738,13 @@ export interface ProgramacionPreparada {
   tecnicos:              TecnicoReprogramacion[];
   equipos:               EquipoReprogramacion[];
   motivos:               Motivo[];
+  // ─── #4520 (pendiente back — ver pedidos-back-28-dic.md) ────────────────
+  /** Cantidad mínima guardada en la programación actual (null = por equipos elegidos). */
+  equiposMinimos?:       number | null;
+  /** Equipos de la OS (sin los eliminados). */
+  cantidadTotalEquipos?: number;
+  /** Equipos que todavía se pueden programar (tope del input mínimo). */
+  equiposDisponibles?:   number;
 }
 
 export interface ReprogramarRequest {
@@ -715,6 +756,9 @@ export interface ReprogramarRequest {
   idsEquipos?:         number[] | null;
   idMotivo:            number;
   comentario?:         string | null;
+  /** #4520: nueva cantidad mínima (null = se mantiene). Solo en programación por mínimos
+   *  y en la edición directa del Jefe. En esas programaciones idsEquipos se ignora. */
+  equiposMinimos?:     number | null;
 }
 
 export interface ReprogramacionResultado {

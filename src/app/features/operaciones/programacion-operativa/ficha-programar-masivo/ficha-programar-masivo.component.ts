@@ -69,6 +69,9 @@ export class FichaProgramarMasivoComponent implements OnInit {
   readonly idTecnicoPrincipal = signal<number | null>(null);
   readonly idsTecnicosApoyo   = signal<number[]>([]);
   readonly observaciones      = signal<string>('');
+  /** #4520: cantidad mínima de equipos por OS (Map idOs → N). El técnico elige
+   *  cuáles en la app. Al cargar el lote cada OS arranca con todos sus equipos. */
+  readonly equiposMinimosPorOs = signal<Map<number, number>>(new Map());
 
   // ─── Modal Asignar Recurso ─────────────────────────────────────────────
   readonly modalAsignarAbierto = signal(false);
@@ -118,12 +121,11 @@ export class FichaProgramarMasivoComponent implements OnInit {
     return !!hi && !!hf && hi < hf;
   });
 
-  /** Total de equipos del lote. Cada OS se programa entera con todos sus equipos.
-   *  Si el Comercial quiere "fraccionar", emite varias OS desde la propuesta
-   *  (P20 pendiente de confirmar con cliente — ver preguntas-pendientes-cliente-04-dic.md). */
-  readonly totalEquiposLote = computed(() =>
-    this.itemsLote().reduce((acc, it) => acc + it.ficha.equipos.length, 0),
-  );
+  /** #4520: suma de la cantidad mínima configurada por OS. */
+  readonly totalMinimoLote = computed(() => {
+    const mapa = this.equiposMinimosPorOs();
+    return this.itemsLote().reduce((acc, it) => acc + (mapa.get(it.idOs) ?? 0), 0);
+  });
 
   /** Total de técnicos (principal + apoyos). */
   readonly totalTecnicosLote = computed(() =>
@@ -197,11 +199,33 @@ export class FichaProgramarMasivoComponent implements OnInit {
         ficha:       f,
       }));
       this.itemsLote.set(items);
+      // #4520: prefill cantidad mínima por OS = `equiposDisponibles` (o total si el back
+      // aún no lo expone). El usuario puede ajustarla antes de guardar.
+      const mapaMin = new Map<number, number>();
+      for (const f of fichas) {
+        const disponibles = f.orden.equiposDisponibles ?? f.equipos.length;
+        const prev = f.orden.equiposMinimosGuardado;
+        mapaMin.set(f.orden.idOs, (prev != null && prev > 0) ? prev : Math.max(1, disponibles));
+      }
+      this.equiposMinimosPorOs.set(mapaMin);
     } catch (e: unknown) {
       this.errorCarga.set(e instanceof Error ? e.message : 'No se pudo cargar el lote.');
     } finally {
       this.cargando.set(false);
     }
+  }
+
+  // ─── #4520 — actualizar cantidad mínima de una OS del lote ──────────────
+  actualizarMinimoOs(idOs: number, valor: number): void {
+    const n = Math.max(1, Math.floor(Number(valor) || 1));
+    this.equiposMinimosPorOs.update(mapa => {
+      const nuevo = new Map(mapa);
+      nuevo.set(idOs, n);
+      return nuevo;
+    });
+  }
+  minimoDeOs(idOs: number): number {
+    return this.equiposMinimosPorOs().get(idOs) ?? 1;
   }
 
   // ─── Técnicos (modal reutilizado) ───────────────────────────────────────
@@ -252,12 +276,13 @@ export class FichaProgramarMasivoComponent implements OnInit {
     try {
       const hi = this.horaInicioLote();
       const hf = this.horaFinLote();
+      const minimos = this.equiposMinimosPorOs();
       const items: ProgramarMasivoItem[] = this.itemsLote().map(it => ({
         idOs:       it.idOs,
         horaInicio: hi,
         horaFin:    hf,
-        // La OS se programa entera con todos sus equipos (decisión P20).
-        idsEquipos: null,
+        // #4520: cada OS se programa por cantidad mínima — el técnico elige los equipos en la app.
+        equiposMinimos: minimos.get(it.idOs) ?? null,
       }));
       const r = await this.svc.programarMasivo({
         fechaEjecucion:     this.fechaEjecucion(),
