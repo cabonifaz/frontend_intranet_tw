@@ -385,7 +385,7 @@
                   </small>
                 }
               }
-              @if (p.reprogramacionPendiente) {
+              @if (tieneReprogramacionPendiente(p)) {
                 <!-- Pedido Cristopher 24-dic: OS/OM volvió a Pendientes tras aprobar
                      una reprogramación pedida por el técnico desde la app móvil. -->
                 <small class="chip chip--morado chip--mini" [title]="tooltipReprogramacion(p)">

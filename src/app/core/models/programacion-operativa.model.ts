@@ -180,15 +180,16 @@ export interface ItemProgramacion {
   /** #4509: el back lo pone en `true` si el flag `PROGRAMACION_PARCIAL` está habilitado. */
   programacionParcialHabilitada?: boolean;
   // ─── Reprogramación aprobada desde la app móvil (pedido Cristopher 24-dic) ───
-  /** True si la fila viene de una reprogramación aprobada: la OS/OM volvió a
-   *  Pendientes para que Operaciones arme una nueva visita manualmente.
+  /** ID de la reprogramación aprobada por un jefe. null = la OS/OM no tiene
+   *  reprogramación pendiente de rearmar. Cuando no es null, la fila se marca
+   *  con el chip "Reprogramación solicitada" y el campo
+   *  `equiposPendientesProgramar` cuenta los equipos que quedaron sin atender.
    *  `fecha`, `horaInicio` y `horaFin` vienen de la propuesta del técnico — son
    *  una referencia sugerida, NO una programación activa. */
-  reprogramacionPendiente?: boolean | null;
-  /** Motivo que escribió el técnico al pedir la reprogramación desde móvil. */
-  reprogramacionMotivo?:    string | null;
-  /** Equipos de la OS/OM que quedaron sin atender y hay que volver a programar. */
-  equiposPorProgramar?:     number | null;
+  idReprogramacionPendiente?: number | null;
+  /** Motivo que escribió el técnico al pedir la reprogramación desde móvil.
+   *  Pendiente de confirmación con Cristopher (28-dic). */
+  motivoReprogramacion?:    string | null;
   // ─── #4520 Programación por cantidad mínima ────────────────────────────
   /** Cantidad mínima guardada en la programación activa más reciente.
    *  null → programación vieja por equipos elegidos. */
