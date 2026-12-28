@@ -1,0 +1,470 @@
+<div class="fei">
+
+  <app-breadcrumb [items]="breadcrumb()" />
+
+  <app-hero-header
+    titulo="Editar Informe Técnico"
+    [descripcion]="subtituloHero()"
+    icono="edit_note" />
+
+  @if (cargando()) {
+    <div class="fei__loading">
+      <span class="material-symbols-outlined fei__spin">progress_activity</span>
+      Cargando informe...
+    </div>
+  } @else if (error(); as err) {
+    <div class="fei__error">
+      <span class="material-symbols-outlined">error</span>
+      {{ err }}
+    </div>
+  } @else if (detalle(); as d) {
+
+    <!-- Aviso #4522 -->
+    @if (versiones(); as v) {
+      <div class="fei__aviso" [class.fei__aviso--ambar]="!v.puedeEditarOriginal">
+        <span class="material-symbols-outlined">
+          {{ v.puedeEditarOriginal ? 'edit_note' : 'lock' }}
+        </span>
+        <div>
+          @if (v.puedeEditarOriginal) {
+            <strong>Estás editando el informe del técnico.</strong>
+            @if (!v.tieneV2) {
+              La primera edición con cambios guarda la versión 1 (foto del técnico, inmutable).
+              Todo lo que modifiques queda en la versión 2.
+            } @else {
+              Ya existe una versión 2 editada por {{ v.editadoPorNombre ?? 'el Supervisor' }}.
+              Guardarás una nueva versión 2 (la anterior se sobrescribe).
+            }
+          } @else {
+            <strong>Este informe no puede editarse en su estado actual.</strong>
+            Solo se pueden editar informes en pendiente revisión, en revisión u observados.
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Stepper (patrón del wizard de propuesta — navegación libre, solo visual) -->
+    <div class="stepper">
+      @for (p of tabsDef(); track p.codigo; let i = $index) {
+        <button type="button"
+                class="stepper__paso"
+                [class.stepper__paso--activo]="p.codigo === tab()"
+                (click)="cambiarTab($any(p.codigo))">
+          <span class="stepper__numero">{{ i + 1 }}</span>
+          <span class="stepper__label">{{ p.label }}</span>
+        </button>
+        @if (!$last) {
+          <span class="stepper__separador"></span>
+        }
+      }
+    </div>
+
+    <!-- Contenido por paso -->
+    <div class="fei__contenido">
+
+      <!-- ── Paso 1: General (Datos + Descripción + Resultado) ─────────── -->
+      @if (tab() === 'general') {
+        <!-- Datos del Servicio (readonly) -->
+        <app-seccion icono="apartment" titulo="Datos del Servicio"
+                     subtitulo="Información heredada del informe original. No editable.">
+          @if (cabecera(); as c) {
+            <div class="info-grid">
+              <div class="info-item">
+                <small>N° Informe</small>
+                <strong>{{ c.numeroInforme ?? '—' }}</strong>
+              </div>
+              <div class="info-item">
+                <small>N° OS</small>
+                <strong>{{ c.numeroOs ?? '—' }}</strong>
+              </div>
+              <div class="info-item">
+                <small>Cliente</small>
+                <strong>{{ c.razonSocial ?? '—' }}</strong>
+              </div>
+              <div class="info-item">
+                <small>Sede</small>
+                <strong>{{ c.sede ?? '—' }}</strong>
+              </div>
+              <div class="info-item">
+                <small>Equipo</small>
+                <strong>{{ c.marca ?? '—' }} {{ c.modelo ?? '' }}</strong>
+              </div>
+              <div class="info-item">
+                <small>Nº Serie</small>
+                <strong>{{ c.numeroSerie ?? '—' }}</strong>
+              </div>
+              <div class="info-item">
+                <small>Técnico</small>
+                <strong>{{ c.tecnico ?? '—' }}</strong>
+              </div>
+              <div class="info-item">
+                <small>Fecha ejecución</small>
+                <strong>{{ c.fechaEjecucion | date:'dd/MM/yyyy' }}</strong>
+              </div>
+              <div class="info-item">
+                <small>Tipo de servicio</small>
+                <strong>{{ c.tipoServicio ?? '—' }}</strong>
+              </div>
+            </div>
+          }
+        </app-seccion>
+
+        <!-- Descripción complementaria -->
+        <app-seccion icono="description" titulo="Descripción complementaria"
+                     subtitulo="Texto libre que acompaña al informe.">
+          <div class="campo">
+            <textarea class="campo__input campo__textarea campo__textarea--grande"
+                      rows="8" maxlength="2000"
+                      placeholder="Resumen del servicio, notas del supervisor, contexto adicional..."
+                      [ngModel]="descripcion()"
+                      (ngModelChange)="descripcion.set($event)"></textarea>
+            <small class="campo__contador">{{ descripcion().length }}/2000</small>
+          </div>
+        </app-seccion>
+
+        <!-- Resultado de ensayos -->
+        <app-seccion icono="rule" titulo="Resultado de ensayos"
+                     subtitulo="Datos globales del ensayo del equipo.">
+          <div class="form-grid">
+            <div class="campo">
+              <label class="campo__label">Normativa</label>
+              <input class="campo__input" type="text" maxlength="120"
+                     [ngModel]="resultado().normativa ?? ''"
+                     (ngModelChange)="resultado.update(r => ({ ...r, normativa: $event || null }))" />
+            </div>
+            <div class="campo">
+              <label class="campo__label">Patrón de ensayo</label>
+              <input class="campo__input" type="text" maxlength="120"
+                     [ngModel]="resultado().patronEnsayo ?? ''"
+                     (ngModelChange)="resultado.update(r => ({ ...r, patronEnsayo: $event || null }))" />
+            </div>
+            <div class="campo">
+              <label class="campo__label">Tolerancia excentricidad</label>
+              <input class="campo__input" type="number" step="0.0001"
+                     [ngModel]="resultado().toleranciaExcentricidad"
+                     (ngModelChange)="resultado.update(r => ({ ...r, toleranciaExcentricidad: $event ?? null }))" />
+            </div>
+            <div class="campo">
+              <label class="campo__label">Resultado global</label>
+              <select class="campo__input" [ngModel]="resultado().resultadoGlobal"
+                      (ngModelChange)="resultado.update(r => ({ ...r, resultadoGlobal: $event }))">
+                <option [ngValue]="null">—</option>
+                <option value="dentro">Dentro de tolerancia</option>
+                <option value="fuera">Fuera de tolerancia</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label class="campo__label">Error máximo</label>
+              <input class="campo__input" type="number" step="0.0001"
+                     [ngModel]="resultado().errorMaximo"
+                     (ngModelChange)="resultado.update(r => ({ ...r, errorMaximo: $event ?? null }))" />
+            </div>
+            <div class="campo">
+              <label class="campo__label">Detalle del error máximo</label>
+              <input class="campo__input" type="text" maxlength="200"
+                     [ngModel]="resultado().errorMaximoDetalle ?? ''"
+                     (ngModelChange)="resultado.update(r => ({ ...r, errorMaximoDetalle: $event || null }))" />
+            </div>
+            <div class="campo">
+              <label class="campo__label">Incertidumbre</label>
+              <input class="campo__input" type="number" step="0.0001"
+                     [ngModel]="resultado().incertidumbre"
+                     (ngModelChange)="resultado.update(r => ({ ...r, incertidumbre: $event ?? null }))" />
+            </div>
+            <div class="campo">
+              <label class="campo__label">Factor k</label>
+              <input class="campo__input" type="number" step="0.01"
+                     [ngModel]="resultado().factorK"
+                     (ngModelChange)="resultado.update(r => ({ ...r, factorK: $event ?? null }))" />
+            </div>
+            <div class="campo campo--full">
+              <label class="campo__label">Decisión técnica</label>
+              <textarea class="campo__input campo__textarea" rows="2" maxlength="500"
+                        [ngModel]="resultado().decisionTecnica ?? ''"
+                        (ngModelChange)="resultado.update(r => ({ ...r, decisionTecnica: $event || null }))"></textarea>
+            </div>
+          </div>
+        </app-seccion>
+      }
+
+      <!-- ── Paso 4: Procedimiento ─────────────────────────────────────── -->
+      @if (tab() === 'procedimiento') {
+        <app-seccion icono="checklist" titulo="Procedimiento"
+                     [subtitulo]="procedimiento().length + ' paso(s)'">
+          <app-button headerActions variant="secondary" icono="add" (clic)="agregarPaso()">
+            Agregar paso
+          </app-button>
+
+          @if (procedimiento().length === 0) {
+            <div class="vacio">Sin pasos. Usá "Agregar paso" para empezar.</div>
+          }
+          <ul class="item-list">
+            @for (p of procedimiento(); track $index; let i = $index) {
+              <li class="item-card">
+                <div class="item-card__head">
+                  <span class="item-card__num">Paso {{ i + 1 }}</span>
+                  <div class="item-card__actions">
+                    <button class="icon-btn" title="Mover arriba" (click)="moverPaso(i, -1)" [disabled]="i === 0">
+                      <span class="material-symbols-outlined">arrow_upward</span>
+                    </button>
+                    <button class="icon-btn" title="Mover abajo" (click)="moverPaso(i, 1)" [disabled]="i === procedimiento().length - 1">
+                      <span class="material-symbols-outlined">arrow_downward</span>
+                    </button>
+                    <button class="icon-btn icon-btn--rojo" title="Quitar paso" (click)="quitarPaso(i)">
+                      <span class="material-symbols-outlined">delete</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="item-card__body">
+                  <div class="campo">
+                    <label class="campo__label">Título <span class="req">*</span></label>
+                    <input class="campo__input" type="text" maxlength="200"
+                           [ngModel]="p.titulo ?? ''"
+                           (ngModelChange)="procedimiento.update(xs => xs.map((x,idx) => idx === i ? { ...x, titulo: $event || null } : x))" />
+                  </div>
+                  <div class="campo">
+                    <label class="campo__label">Detalle</label>
+                    <textarea class="campo__input campo__textarea" rows="2" maxlength="1000"
+                              [ngModel]="p.detalle ?? ''"
+                              (ngModelChange)="procedimiento.update(xs => xs.map((x,idx) => idx === i ? { ...x, detalle: $event || null } : x))"></textarea>
+                  </div>
+                  <div class="campo-inline">
+                    <label class="campo__check">
+                      <input type="checkbox"
+                             [ngModel]="p.realizado ?? false"
+                             (ngModelChange)="procedimiento.update(xs => xs.map((x,idx) => idx === i ? { ...x, realizado: $event } : x))" />
+                      Realizado
+                    </label>
+                  </div>
+                  <div class="campo">
+                    <label class="campo__label">Nota</label>
+                    <input class="campo__input" type="text" maxlength="300"
+                           [ngModel]="p.nota ?? ''"
+                           (ngModelChange)="procedimiento.update(xs => xs.map((x,idx) => idx === i ? { ...x, nota: $event || null } : x))" />
+                  </div>
+                </div>
+              </li>
+            }
+          </ul>
+        </app-seccion>
+      }
+
+      <!-- ── Paso 5: Ensayos ───────────────────────────────────────────── -->
+      @if (tab() === 'ensayos') {
+        <app-seccion icono="science" titulo="Ensayos"
+                     [subtitulo]="ensayos().length + ' ensayo(s). El back calcula el resultado si queda vacío con error y tolerancia'">
+          <app-button headerActions variant="secondary" icono="add" (clic)="agregarEnsayo()">
+            Agregar ensayo
+          </app-button>
+
+          @if (ensayos().length === 0) {
+            <div class="vacio">Sin ensayos.</div>
+          }
+          <ul class="item-list">
+            @for (e of ensayos(); track $index; let i = $index) {
+              <li class="item-card">
+                <div class="item-card__head">
+                  <span class="item-card__num">Ensayo {{ i + 1 }}</span>
+                  <button class="icon-btn icon-btn--rojo" title="Quitar ensayo" (click)="quitarEnsayo(i)">
+                    <span class="material-symbols-outlined">delete</span>
+                  </button>
+                </div>
+                <div class="item-card__body">
+                  <div class="form-grid">
+                    <div class="campo">
+                      <label class="campo__label">Tipo</label>
+                      <select class="campo__input" [ngModel]="e.tipo"
+                              (ngModelChange)="ensayos.update(xs => xs.map((x,idx) => idx === i ? { ...x, tipo: $event } : x))">
+                        <option value="pesaje">Pesaje</option>
+                        <option value="excentricidad">Excentricidad</option>
+                      </select>
+                    </div>
+                    <div class="campo">
+                      <label class="campo__label">Punto</label>
+                      <input class="campo__input" type="text" maxlength="60"
+                             [ngModel]="e.punto ?? ''"
+                             (ngModelChange)="ensayos.update(xs => xs.map((x,idx) => idx === i ? { ...x, punto: $event || null } : x))" />
+                    </div>
+                    <div class="campo">
+                      <label class="campo__label">Carga</label>
+                      <input class="campo__input" type="number" step="0.0001"
+                             [ngModel]="e.carga"
+                             (ngModelChange)="ensayos.update(xs => xs.map((x,idx) => idx === i ? { ...x, carga: $event ?? null } : x))" />
+                    </div>
+                    <div class="campo">
+                      <label class="campo__label">Lectura</label>
+                      <input class="campo__input" type="number" step="0.0001"
+                             [ngModel]="e.lectura"
+                             (ngModelChange)="ensayos.update(xs => xs.map((x,idx) => idx === i ? { ...x, lectura: $event ?? null } : x))" />
+                    </div>
+                    <div class="campo">
+                      <label class="campo__label">Error</label>
+                      <input class="campo__input" type="number" step="0.0001"
+                             [ngModel]="e.error"
+                             (ngModelChange)="ensayos.update(xs => xs.map((x,idx) => idx === i ? { ...x, error: $event ?? null } : x))" />
+                    </div>
+                    <div class="campo">
+                      <label class="campo__label">Tolerancia</label>
+                      <input class="campo__input" type="number" step="0.0001"
+                             [ngModel]="e.tolerancia"
+                             (ngModelChange)="ensayos.update(xs => xs.map((x,idx) => idx === i ? { ...x, tolerancia: $event ?? null } : x))" />
+                    </div>
+                    <div class="campo">
+                      <label class="campo__label">Resultado</label>
+                      <select class="campo__input" [ngModel]="e.resultado"
+                              (ngModelChange)="ensayos.update(xs => xs.map((x,idx) => idx === i ? { ...x, resultado: $event } : x))">
+                        <option [ngValue]="null">(auto)</option>
+                        <option value="conforme">Conforme</option>
+                        <option value="no_conforme">No conforme</option>
+                      </select>
+                    </div>
+                    <div class="campo campo--full">
+                      <label class="campo__label">Nota del punto</label>
+                      <input class="campo__input" type="text" maxlength="200"
+                             [ngModel]="e.notaPunto ?? ''"
+                             (ngModelChange)="ensayos.update(xs => xs.map((x,idx) => idx === i ? { ...x, notaPunto: $event || null } : x))" />
+                    </div>
+                  </div>
+                </div>
+              </li>
+            }
+          </ul>
+        </app-seccion>
+      }
+
+      <!-- ── Paso 6: Observaciones ─────────────────────────────────────── -->
+      @if (tab() === 'observaciones') {
+        <app-seccion icono="flag" titulo="Observaciones"
+                     [subtitulo]="observaciones().length + ' observación(es)'">
+          <app-button headerActions variant="secondary" icono="add" (clic)="agregarObservacion()">
+            Agregar observación
+          </app-button>
+
+          @if (observaciones().length === 0) {
+            <div class="vacio">Sin observaciones.</div>
+          }
+          <ul class="item-list">
+            @for (o of observaciones(); track $index; let i = $index) {
+              <li class="item-card">
+                <div class="item-card__head">
+                  <span class="item-card__num">Observación {{ i + 1 }}</span>
+                  <button class="icon-btn icon-btn--rojo" title="Quitar observación" (click)="quitarObservacion(i)">
+                    <span class="material-symbols-outlined">delete</span>
+                  </button>
+                </div>
+                <div class="item-card__body">
+                  <div class="campo">
+                    <label class="campo__label">Título <span class="req">*</span></label>
+                    <input class="campo__input" type="text" maxlength="200"
+                           [ngModel]="o.titulo ?? ''"
+                           (ngModelChange)="observaciones.update(xs => xs.map((x,idx) => idx === i ? { ...x, titulo: $event || null } : x))" />
+                  </div>
+                  <div class="campo">
+                    <label class="campo__label">Descripción</label>
+                    <textarea class="campo__input campo__textarea" rows="3" maxlength="1500"
+                              [ngModel]="o.descripcion ?? ''"
+                              (ngModelChange)="observaciones.update(xs => xs.map((x,idx) => idx === i ? { ...x, descripcion: $event || null } : x))"></textarea>
+                  </div>
+                  <div class="form-grid">
+                    <div class="campo">
+                      <label class="campo__label">Ubicación</label>
+                      <input class="campo__input" type="text" maxlength="200"
+                             [ngModel]="o.ubicacion ?? ''"
+                             (ngModelChange)="observaciones.update(xs => xs.map((x,idx) => idx === i ? { ...x, ubicacion: $event || null } : x))" />
+                    </div>
+                    <div class="campo">
+                      <label class="campo__label">Nivel de afectación</label>
+                      <select class="campo__input" [ngModel]="o.nivelAfectacion"
+                              (ngModelChange)="observaciones.update(xs => xs.map((x,idx) => idx === i ? { ...x, nivelAfectacion: $event } : x))">
+                        @for (n of NIVELES; track n.v) {
+                          <option [ngValue]="n.v">{{ n.label }}</option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+                  <div class="campo">
+                    <label class="campo__label">Detalle extra</label>
+                    <input class="campo__input" type="text" maxlength="300"
+                           [ngModel]="o.detalleExtra ?? ''"
+                           (ngModelChange)="observaciones.update(xs => xs.map((x,idx) => idx === i ? { ...x, detalleExtra: $event || null } : x))" />
+                  </div>
+                </div>
+              </li>
+            }
+          </ul>
+        </app-seccion>
+      }
+
+      <!-- ── Paso 7: Recomendaciones ───────────────────────────────────── -->
+      @if (tab() === 'recomendaciones') {
+        <app-seccion icono="lightbulb" titulo="Recomendaciones"
+                     [subtitulo]="recomendaciones().length + ' recomendación(es)'">
+          <app-button headerActions variant="secondary" icono="add" (clic)="agregarRecomendacion()">
+            Agregar recomendación
+          </app-button>
+
+          @if (recomendaciones().length === 0) {
+            <div class="vacio">Sin recomendaciones.</div>
+          }
+          <ul class="item-list">
+            @for (r of recomendaciones(); track $index; let i = $index) {
+              <li class="item-card">
+                <div class="item-card__head">
+                  <span class="item-card__num">Recomendación {{ i + 1 }}</span>
+                  <button class="icon-btn icon-btn--rojo" title="Quitar recomendación" (click)="quitarRecomendacion(i)">
+                    <span class="material-symbols-outlined">delete</span>
+                  </button>
+                </div>
+                <div class="item-card__body">
+                  <div class="campo">
+                    <label class="campo__label">Título <span class="req">*</span></label>
+                    <input class="campo__input" type="text" maxlength="200"
+                           [ngModel]="r.titulo ?? ''"
+                           (ngModelChange)="recomendaciones.update(xs => xs.map((x,idx) => idx === i ? { ...x, titulo: $event || null } : x))" />
+                  </div>
+                  <div class="campo">
+                    <label class="campo__label">Descripción</label>
+                    <textarea class="campo__input campo__textarea" rows="3" maxlength="1500"
+                              [ngModel]="r.descripcion ?? ''"
+                              (ngModelChange)="recomendaciones.update(xs => xs.map((x,idx) => idx === i ? { ...x, descripcion: $event || null } : x))"></textarea>
+                  </div>
+                  <div class="form-grid">
+                    <div class="campo">
+                      <label class="campo__label">Prioridad</label>
+                      <select class="campo__input" [ngModel]="r.prioridad"
+                              (ngModelChange)="recomendaciones.update(xs => xs.map((x,idx) => idx === i ? { ...x, prioridad: $event } : x))">
+                        @for (p of PRIORIDADES; track p.v) {
+                          <option [ngValue]="p.v">{{ p.label }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="campo">
+                      <label class="campo__label">Plazo</label>
+                      <input class="campo__input" type="text" maxlength="100"
+                             placeholder="ej. 30 días"
+                             [ngModel]="r.plazo ?? ''"
+                             (ngModelChange)="recomendaciones.update(xs => xs.map((x,idx) => idx === i ? { ...x, plazo: $event || null } : x))" />
+                    </div>
+                  </div>
+                </div>
+              </li>
+            }
+          </ul>
+        </app-seccion>
+      }
+
+    </div>
+
+    <!-- Footer con Cancelar + Guardar -->
+    <app-form-footer [mostrarCancelar]="false">
+      <app-button variant="ghost" icono="close" (clic)="cancelar()">Cancelar</app-button>
+      <app-button variant="primary" icono="save"
+                  [disabled]="!puedeGuardar()"
+                  [cargando]="guardando()"
+                  (clic)="guardar()">
+        {{ guardando() ? 'Guardando...' : 'Guardar cambios' }}
+      </app-button>
+    </app-form-footer>
+
+  }
+</div>

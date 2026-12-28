@@ -81,30 +81,72 @@
 // ── Tabs ────────────────────────────────────────────────────────────────
 // Patrón visual alineado con M18 Evaluaciones / Detalle de OS: tabs blancos
 // pegados al header, sin scrollbar, con padding compacto 5px arriba/abajo.
-.mdi__tabs {
-  display: flex; gap: 2px; padding: 5px 24px;
-  background: #FFFFFF;
-  border-bottom: 1px solid #E2E8F0;
-  overflow-x: hidden;
-  scrollbar-width: none;
-  &::-webkit-scrollbar { display: none; }
+// Tabs: patrón canónico (ver src/app/shared/ui/tabs/tabs.component.scss).
+// Sin override — todo el estilo vive en el shared.
+
+// ── #4522 Pill toggle de versiones (Técnico ↔ Supervisor) ────────────────
+.mdi__version-pill {
+  display: inline-flex;
+  padding: 3px;
+  background: #F1F5F9;
+  border: 1px solid #E2E8F0;
+  border-radius: 999px;
 }
-.mdi__tab {
-  padding: 6px 16px;
-  background: transparent; border: 0; cursor: pointer;
-  border-bottom: 2px solid transparent;
-  color: #64748B; font-size: 13px; font-weight: 500;
-  white-space: nowrap; margin-bottom: -1px;
-  display: inline-flex; align-items: center; gap: 6px;
-  &:hover { color: #0F172A; }
-  &--activa { color: #2563EB; border-bottom-color: #2563EB; font-weight: 600; }
+
+.mdi__version-opcion {
+  padding: 5px 14px;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  color: #64748B;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover:not(&--activa):not(:disabled) { color: #334155; }
+
+  &--activa {
+    background: #2563EB;
+    color: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
+  }
+
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
 }
-.mdi__tab-badge {
-  background: #E2E8F0; color: #475569;
-  padding: 1px 7px; border-radius: 10px;
-  font-size: 11px; font-weight: 700;
+
+// ── #4522 Banner cuando se está viendo la v1 del técnico ───────────────────
+.mdi__banner-v1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 24px;
+  background: #FEF3C7;
+  border-top: 1px solid #FDE68A;
+  border-bottom: 1px solid #FDE68A;
+  color: #92400E;
+  font-size: 13px;
+  line-height: 1.4;
+
+  .material-symbols-outlined { font-size: 20px; flex-shrink: 0; }
+  strong { font-weight: 700; }
+
+  &__btn {
+    margin-left: auto;
+    padding: 6px 12px;
+    background: #FFFFFF;
+    border: 1px solid #FDE68A;
+    border-radius: 8px;
+    color: #92400E;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:hover { background: #FEF3C7; }
+  }
 }
-.mdi__tab--activa .mdi__tab-badge { background: #DBEAFE; color: #1D4ED8; }
 
 // ── Body ────────────────────────────────────────────────────────────────
 // Fondo gris para que las cards blancas resalten (igual que M18 / OS).

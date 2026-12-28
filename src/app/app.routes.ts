@@ -355,6 +355,16 @@ export const routes: Routes = [
           ),
       },
       {
+        // #4522 (observación cliente 18-dic-2026): el supervisor vuelve a poder editar el
+        // informe original. v1 = foto del técnico (congelada en la 1ª edición); v2 = la vigente.
+        path: 'servicio-tecnico/revision-informes/informes/:idInforme/editar',
+        canActivate: [permisoRutaGuard('rt_editar')],
+        loadComponent: () =>
+          import('./features/servicio-tecnico/revision-informes/ficha-editar-informe-original/ficha-editar-informe-original.component').then(
+            m => m.FichaEditarInformeOriginalComponent
+          ),
+      },
+      {
         path: 'crm/expedientes-digitales',
         loadComponent: () =>
           import('./features/crm/expedientes-digitales/lista-expedientes/lista-expedientes.component').then(
