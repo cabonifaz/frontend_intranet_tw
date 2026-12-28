@@ -150,22 +150,11 @@ app-seccion + app-seccion { margin-top: 20px; }
 }
 .kpi-sub   { font-size: 10px; color: #94a3b8; margin-top: 1px; }
 
-// ─── Tabs: pegados a los bordes del body gris con fondo blanco (homologado con OS) ──
+// ─── Tabs: patrón canónico (ver src/app/shared/ui/tabs/tabs.component.scss).
+// Solo mantenemos el margin para que los tabs vayan edge-to-edge del body gris. ──
 :host ::ng-deep app-tabs {
   display: block;
-  margin: 0 -32px 20px;        // sale a los bordes del body gris
-  background: #FFFFFF;
-  border-bottom: 1px solid #E2E8F0;
-  padding: 0 20px;
-
-  .tabs {
-    scrollbar-width: none;
-    &::-webkit-scrollbar { display: none; }
-  }
-
-  .tabs__tab {
-    padding: 14px 16px;
-  }
+  margin: 0 -32px 20px;
 }
 
 // ─── Tabs (legacy, por si queda algún uso directo) ──────────────────────

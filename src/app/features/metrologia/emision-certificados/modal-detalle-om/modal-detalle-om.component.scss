@@ -47,23 +47,8 @@
 }
 @keyframes mdom-rot { to { transform: rotate(360deg); } }
 
-// ── Tabs (patrón Propuesta: padding en el botón, no en el contenedor) ────────
-.mdom-tabs-wrap {
-  padding: 0 32px;
-  background: #FFFFFF;
-
-  ::ng-deep app-tabs .tabs {
-    overflow-x: hidden !important;
-    scrollbar-width: none !important;
-    padding: 0 !important;
-    &::-webkit-scrollbar { display: none; }
-  }
-  ::ng-deep app-tabs .tabs__tab {
-    padding: 10px 0 !important;
-    margin-right: 32px !important;
-    border-bottom-width: 2px !important;
-  }
-}
+// ── Tabs (patrón canónico — ver src/app/shared/ui/tabs/tabs.component.scss) ──
+:host ::ng-deep app-tabs .tabs { padding: 0 32px; }
 
 // ── Contenido general (fondo gris con cards) ─────────────────────────────────
 .mdom-contenido {

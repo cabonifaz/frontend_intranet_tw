@@ -43,10 +43,8 @@
       {{ error() }}
     </div>
   } @else if (cabecera(); as c) {
-    <!-- Tabs (compartido app-tabs — mismo look que RQ/OS/M18) -->
-    <div class="mds-tabs-wrap">
-      <app-tabs [tabs]="tabsDef()" [activo]="tabActivo()" (cambio)="cambiarTab($any($event))" />
-    </div>
+    <!-- Tabs (patrón canónico — ver shared/ui/tabs/tabs.component.scss) -->
+    <app-tabs [tabs]="tabsDef()" [activo]="tabActivo()" (cambio)="cambiarTab($any($event))" />
 
     <!-- Layout 2 columnas: contenido + panel lateral sticky -->
     <div class="mds-layout">
