@@ -60,10 +60,8 @@
       </div>
     </div>
 
-    <!-- Tabs -->
-    <div class="tabs-wrap">
-      <app-tabs [tabs]="tabsDef" [activo]="tab()" (cambio)="cambiarTab($any($event))" />
-    </div>
+    <!-- Tabs (patrón canónico — ver shared/ui/tabs/tabs.component.scss) -->
+    <app-tabs [tabs]="tabsDef" [activo]="tab()" (cambio)="cambiarTab($any($event))" />
 
     <!-- Tab: Resumen -->
     @if (tab() === 'resumen') {

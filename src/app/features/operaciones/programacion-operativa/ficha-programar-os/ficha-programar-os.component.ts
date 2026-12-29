@@ -52,8 +52,10 @@ export class FichaProgramarOsComponent implements OnInit {
   readonly horaFin            = signal<string>('17:00');
   readonly idTecnicoPrincipal = signal<number | null>(null);
   readonly idsTecnicosApoyo   = signal<number[]>([]);
-  readonly idsEquipos         = signal<number[]>([]);
   readonly observaciones      = signal<string>('');
+  /** #4520: cantidad mínima de equipos que el técnico debe atender en la app.
+   *  Es el único modo de programar — ya no se eligen equipos específicos. */
+  readonly equiposMinimos     = signal<number>(1);
 
   // ─── Modal "Asignar Recurso" ────────────────────────────────────────────
   readonly modalAsignarAbierto = signal(false);
@@ -82,13 +84,20 @@ export class FichaProgramarOsComponent implements OnInit {
       .filter((t): t is TecnicoProgramacion => !!t);
   });
 
+  // #4520: cantidad mínima entre 1 y los equipos disponibles de la OS.
+  readonly checkEquipos = computed(() => {
+    const n = this.equiposMinimos();
+    const tope = this.orden()?.equiposDisponibles ?? 0;
+    return n >= 1 && n <= tope;
+  });
+
   readonly puedeGuardar = computed(() => {
     return (
       !!this.fechaEjecucion()
       && !!this.horaInicio()
       && !!this.horaFin()
       && this.idTecnicoPrincipal() != null
-      && this.idsEquipos().length > 0
+      && this.checkEquipos()
     );
   });
 
@@ -97,7 +106,6 @@ export class FichaProgramarOsComponent implements OnInit {
     !!this.fechaEjecucion() && !!this.horaInicio() && !!this.horaFin() && this.horaFin() > this.horaInicio()
   );
   readonly checkTecnico = computed(() => this.idTecnicoPrincipal() != null);
-  readonly checkEquipos = computed(() => this.idsEquipos().length > 0);
   readonly checkSsoma   = computed(() => true); // placeholder: back valida al crear
 
   readonly totalTecnicos = computed(() =>
@@ -145,8 +153,14 @@ export class FichaProgramarOsComponent implements OnInit {
     try {
       const f = await this.svc.prepararProgramacion(idOs);
       this.ficha.set(f);
-      // Pre-cargar todos los equipos de la OS como seleccionados (usamos idEquipo del maestro)
-      this.idsEquipos.set(f.equipos.map(e => e.idEquipo));
+      // #4520: la programación es siempre por cantidad mínima. Prefill con el valor
+      // guardado si existe, si no con los equipos disponibles de la OS.
+      const disponibles = f.orden.equiposDisponibles ?? f.equipos.length;
+      if (f.orden.equiposMinimosGuardado != null && f.orden.equiposMinimosGuardado > 0) {
+        this.equiposMinimos.set(f.orden.equiposMinimosGuardado);
+      } else {
+        this.equiposMinimos.set(Math.max(1, disponibles));
+      }
       // Fecha tentativa inicial = primer día del rango si existe
       if (f.orden.fechaProgramadaDesde) {
         this.fechaEjecucion.set(f.orden.fechaProgramadaDesde.substring(0, 10));
@@ -160,20 +174,6 @@ export class FichaProgramarOsComponent implements OnInit {
   }
 
   // ─── Handlers UI ─────────────────────────────────────────────────────────
-
-  /**
-   * #4509 (14-dic): permite seleccionar/deseleccionar un equipo individual para
-   * esta programación. El resto queda pendiente hasta cubrir todos los equipos
-   * de la OS (depende de que el back lo soporte).
-   */
-  toggleEquipo(idEquipo: number): void {
-    const list = this.idsEquipos();
-    if (list.includes(idEquipo)) {
-      this.idsEquipos.set(list.filter(id => id !== idEquipo));
-    } else {
-      this.idsEquipos.set([...list, idEquipo]);
-    }
-  }
 
   abrirModalAsignar(): void {
     this.modalAsignarAbierto.set(true);
@@ -242,7 +242,9 @@ export class FichaProgramarOsComponent implements OnInit {
         horaFin:            this.horaFin(),
         idTecnicoPrincipal: this.idTecnicoPrincipal()!,
         idsTecnicosApoyo:   this.idsTecnicosApoyo(),
-        idsEquipos:         this.idsEquipos(),
+        // #4520: la programación es siempre por cantidad mínima — el técnico elige
+        // los equipos en la app.
+        equiposMinimos:     this.equiposMinimos(),
         observaciones:      this.observaciones() || null,
       };
       if (coordinacionConfirmada) dto.coordinacionServicioTecnicoConfirmada = true;

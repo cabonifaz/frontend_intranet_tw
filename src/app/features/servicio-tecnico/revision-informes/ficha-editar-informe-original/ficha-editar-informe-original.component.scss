@@ -1,0 +1,315 @@
+.fei {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  background: #F8FAFC;
+  min-height: 100%;
+  font-family: 'Inter', sans-serif;
+}
+
+.fei__loading,
+.fei__error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  color: #475569;
+
+  .material-symbols-outlined { font-size: 22px; }
+}
+
+.fei__error { color: #B91C1C; }
+
+.fei__spin { animation: fei-spin 1s linear infinite; }
+@keyframes fei-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+// ── Aviso sobre el versionado ──────────────────────────────────────────────
+.fei__aviso {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  border-radius: 12px;
+  color: #1E40AF;
+  font-size: 14px;
+  line-height: 1.5;
+
+  .material-symbols-outlined { font-size: 22px; flex-shrink: 0; }
+  strong { font-weight: 600; }
+
+  &--ambar {
+    background: #FEF3C7;
+    border-color: #FDE68A;
+    color: #92400E;
+  }
+}
+
+// ── Stepper horizontal (patrón del wizard de propuesta) ────────────────────
+// Navegación libre: el supervisor puede saltar a cualquier paso haciendo click.
+// Solo es un indicador visual con el mismo look del wizard CRM.
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 14px 20px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  overflow-x: auto;
+
+  // Scrollbar fino (4px) cuando los pasos no caben — NO poner `scrollbar-width: none`
+  // porque oculta también el webkit custom en Chrome/Edge.
+  &::-webkit-scrollbar { height: 4px; }
+  &::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 2px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+
+  &__paso {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #94A3B8;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.15s, background 0.15s;
+    font-family: inherit;
+
+    &:hover { background: #F8FAFC; color: #475569; }
+
+    &--activo {
+      color: #0F172A;
+      background: #EFF6FF;
+      font-weight: 600;
+
+      .stepper__numero {
+        background: #2563EB;
+        color: #FFFFFF;
+        border-color: #2563EB;
+      }
+    }
+  }
+
+  &__numero {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #F1F5F9;
+    color: #64748B;
+    border: 1px solid #E2E8F0;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  &__separador {
+    flex: 1;
+    min-width: 12px;
+    height: 1px;
+    background: #E2E8F0;
+    margin: 0 2px;
+  }
+}
+
+// ── Contenido (contenedor de las secciones — cada <app-seccion> ya es una card) ─
+.fei__contenido {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 400px;
+}
+
+// ── Grid de datos readonly ─────────────────────────────────────────────────
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.info-item {
+  padding: 12px 14px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+
+  small {
+    display: block;
+    color: #64748B;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin-bottom: 4px;
+  }
+
+  strong {
+    display: block;
+    color: #0F172A;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+}
+
+// ── Formularios (patrón estándar del sistema) ──────────────────────────────
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &__label {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 500;
+
+    .req { color: #EF4444; }
+  }
+
+  &__input {
+    padding: 10px 12px;
+    font-size: 14px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    background: #FFFFFF;
+    font-family: inherit;
+    color: #0F172A;
+
+    &:focus {
+      outline: none;
+      border-color: #3B82F6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+  }
+
+  &__textarea {
+    resize: vertical;
+    min-height: 60px;
+
+    &--grande { min-height: 160px; }
+  }
+
+  &__contador {
+    text-align: right;
+    color: #94A3B8;
+    font-size: 12px;
+  }
+
+  &__check {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+
+    input[type="checkbox"] { width: 16px; height: 16px; }
+  }
+
+  &--full { grid-column: 1 / -1; }
+}
+
+.campo-inline {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+// ── Cards de ítem editable (patrón informe complementario) ─────────────────
+.item-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.item-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  overflow: hidden;
+
+  &__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+  }
+
+  &__num {
+    color: #1E40AF;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 4px;
+  }
+
+  &__body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+.vacio {
+  padding: 32px 24px;
+  color: #94A3B8;
+  text-align: center;
+  background: #F8FAFC;
+  border: 1px dashed #CBD5E1;
+  border-radius: 10px;
+}
+
+// ── Botones ícono (reordenar / eliminar) ───────────────────────────────────
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  color: #475569;
+  cursor: pointer;
+
+  .material-symbols-outlined { font-size: 18px; }
+
+  &:hover:not(:disabled) { background: #F1F5F9; color: #0F172A; }
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  &--rojo {
+    &:hover { background: #FEE2E2; border-color: #FCA5A5; color: #B91C1C; }
+  }
+}
+
+.req { color: #EF4444; }

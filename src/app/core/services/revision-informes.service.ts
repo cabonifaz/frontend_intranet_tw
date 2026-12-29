@@ -5,8 +5,9 @@ import { environment } from '../../../environments/environment';
 import {
   BandejaInformesApi, CategoriaHistorial, ComplementarioGuardadoApi, CrearComplementarioRespuestaApi,
   DetalleComplementarioApi, DetalleInformeApi, FiltrosBandejaInformesQs, GuardarComplementarioPayload,
-  HistorialInformeApi, InformeRevisadoApi, ObservacionSeguimientoApi, PreparacionRevisionApi,
-  RegistrarRevisionPayload, RespuestaRevisionApi,
+  GuardarInformeOriginalApi, HistorialInformeApi, InformeGuardadoApi, InformeRevisadoApi,
+  ObservacionSeguimientoApi, PreparacionRevisionApi, RegistrarRevisionPayload, RespuestaRevisionApi,
+  VersionesInformeConFotoApi,
 } from '../models/revision-informes-api.model';
 import { ViaticosOs } from '../models/aprobaciones-viaticos-servicio.model';
 
@@ -54,6 +55,44 @@ export class RevisionInformesService {
       return await this.get<DetalleInformeApi>(`${this.base}/${idInforme}`);
     } catch (e) {
       throw this.comoError(e, 'No se pudo cargar el detalle del informe.');
+    }
+  }
+
+  // ─── #4522 Edición del informe original (v1/v2) ──────────────────────────
+
+  /** Resumen de versiones del informe (y, si `version` ∈ {1,2}, la foto de esa versión). */
+  async obtenerVersiones(idInforme: number, version?: 1 | 2): Promise<VersionesInformeConFotoApi> {
+    if (!Number.isInteger(idInforme) || idInforme <= 0) throw new Error('El informe indicado no es válido.');
+    try {
+      const params = version ? new HttpParams().set('version', String(version)) : undefined;
+      return await this.get<VersionesInformeConFotoApi>(`${this.base}/${idInforme}/versiones`, params);
+    } catch (e) {
+      throw this.comoError(e, 'No se pudieron cargar las versiones del informe.');
+    }
+  }
+
+  /**
+   * #4522 — Guarda el informe original (crea/sobrescribe la v2; congela la v1 en la 1ª edición).
+   *
+   * Reglas de armado del payload (ver `GuardarInformeOriginalApi`):
+   *  - **null** o `undefined` en una sección = no se toca.
+   *  - Una lista enviada = la lista completa (reemplaza la anterior).
+   *
+   * El back responde `InformeGuardadoApi` con `versionActual` (ya 2 tras la primera edición).
+   */
+  async guardarInformeOriginal(
+    idInforme: number,
+    datos: GuardarInformeOriginalApi,
+  ): Promise<InformeGuardadoApi> {
+    if (!Number.isInteger(idInforme) || idInforme <= 0) throw new Error('El informe indicado no es válido.');
+    try {
+      const r = await firstValueFrom(
+        this.http.put<RespuestaRevisionApi<InformeGuardadoApi>>(`${this.base}/${idInforme}`, datos),
+      );
+      if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje || 'No se pudo guardar el informe.');
+      return r.datos;
+    } catch (e) {
+      throw this.comoError(e, 'No se pudo guardar el informe.');
     }
   }
 

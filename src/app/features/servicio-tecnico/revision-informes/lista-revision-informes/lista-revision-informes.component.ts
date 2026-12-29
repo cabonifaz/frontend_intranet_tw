@@ -195,6 +195,12 @@ export class ListaRevisionInformesComponent implements OnInit, OnDestroy {
     this.router.navigate(['/servicio-tecnico/revision-informes', 'complementarios', idInformeComplementario]);
   }
 
+  /** #4522 — supervisor edita el informe original. v1 queda inmutable; v2 se crea/sobrescribe. */
+  onEditarInforme(idInforme: number): void {
+    this.idDetalleAbierto.set(null);
+    this.router.navigate(['/servicio-tecnico/revision-informes', 'informes', idInforme, 'editar']);
+  }
+
   onRegistrarRevision(idInforme: number): void {
     // Cierra el modal de detalle y abre el de Registrar Revisión (HU-59)
     this.idDetalleAbierto.set(null);

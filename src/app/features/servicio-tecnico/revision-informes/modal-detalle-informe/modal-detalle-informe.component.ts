@@ -16,6 +16,7 @@ import { InicialesPipe } from '../../../../shared/pipes/iniciales.pipe';
 import { EnViewportDirective } from '../../../../shared/directives/en-viewport.directive';
 import { AccionRevisionGasto, ResumenViaticosComponent } from '../../../../shared/ui/resumen-viaticos/resumen-viaticos.component';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
+import { Tab as TabDef, TabsComponent } from '../../../../shared/ui/tabs/tabs.component';
 import { viaticosOsAVm } from '../../../../shared/ui/resumen-viaticos/resumen-viaticos.vm';
 import { ViaticosOs } from '../../../../core/models/aprobaciones-viaticos-servicio.model';
 
@@ -43,7 +44,7 @@ type Tab = 'resumen' | 'detalle' | 'descripcion' | 'observaciones' | 'recomendac
  */
 @Component({
   selector: 'app-modal-detalle-informe',
-  imports: [CommonModule, FormsModule, ButtonComponent, ModalComponent, InicialesPipe, EnViewportDirective, ResumenViaticosComponent],
+  imports: [CommonModule, FormsModule, ButtonComponent, ModalComponent, InicialesPipe, EnViewportDirective, ResumenViaticosComponent, TabsComponent],
   templateUrl: './modal-detalle-informe.component.html',
   styleUrl: './modal-detalle-informe.component.scss',
 })
@@ -64,11 +65,20 @@ export class ModalDetalleInformeComponent implements OnInit, OnDestroy {
   /** El supervisor pulsa "Ver Informe Complementario" — pasa el idInformeComplementario. */
   readonly verComplementario     = output<number>();
   readonly revisar               = output<number>();
+  /** #4522 — El supervisor pulsa "Editar informe". Pasa el id del informe original. */
+  readonly editarInforme         = output<number>();
 
   readonly cargando = signal(true);
   readonly error    = signal<string | null>(null);
   readonly detalle  = signal<DetalleInformeApi | null>(null);
   readonly tab      = signal<Tab>('resumen');
+
+  // ─── #4522 Visor de versiones ──────────────────────────────────────────
+  /** Versión seleccionada en el pill. null = vigente (lo que trae `detalle()`). */
+  readonly versionActiva   = signal<1 | 2 | null>(null);
+  readonly cargandoVersion = signal(false);
+  /** Foto completa de la v1 (foto del técnico). Se cachea tras la primera carga. */
+  readonly fotoV1          = signal<Record<string, unknown> | null>(null);
 
   // ─── Filtros de galería de fotos ────────────────────────────────────────
   readonly filtroMomento = signal<MomentoFoto | 'TODOS'>('TODOS');
@@ -117,12 +127,58 @@ export class ModalDetalleInformeComponent implements OnInit, OnDestroy {
 
   // ─── Derivados ──────────────────────────────────────────────────────────
   readonly cabecera        = computed<CabeceraInformeApi | null>(() => this.detalle()?.cabecera ?? null);
-  readonly procedimiento   = computed<PasoInformeApi[]>(() => this.detalle()?.procedimiento ?? []);
-  readonly ensayos         = computed<EnsayoInformeApi[]>(() => this.detalle()?.ensayos ?? []);
-  readonly observaciones   = computed<ObservacionInformeApi[]>(() => this.detalle()?.observaciones ?? []);
-  readonly recomendaciones = computed<RecomendacionInformeApi[]>(() => this.detalle()?.recomendaciones ?? []);
+  /** #4522: si el usuario eligió ver v1 en el pill y ya tenemos la foto cacheada,
+   *  las secciones editables se muestran con los datos del técnico (readonly).
+   *  Si está viendo la vigente (versionActiva null o =versionActual), retornan
+   *  lo del detalle como siempre. */
+  readonly viendoV1        = computed(() => this.versionActiva() === 1 && !!this.fotoV1());
+  readonly procedimiento   = computed<PasoInformeApi[]>(() =>
+    this.viendoV1() ? mapearPasos(this.fotoV1()) : (this.detalle()?.procedimiento ?? [])
+  );
+  readonly ensayos         = computed<EnsayoInformeApi[]>(() =>
+    this.viendoV1() ? mapearEnsayos(this.fotoV1()) : (this.detalle()?.ensayos ?? [])
+  );
+  readonly observaciones   = computed<ObservacionInformeApi[]>(() =>
+    this.viendoV1() ? mapearObservaciones(this.fotoV1()) : (this.detalle()?.observaciones ?? [])
+  );
+  readonly recomendaciones = computed<RecomendacionInformeApi[]>(() =>
+    this.viendoV1() ? mapearRecomendaciones(this.fotoV1()) : (this.detalle()?.recomendaciones ?? [])
+  );
   readonly fotosTodas      = computed<FotoInformeApi[]>(() => this.detalle()?.fotos ?? []);
   readonly historial       = computed(() => this.detalle()?.historialReciente ?? []);
+  /** #4522 — resumen de versiones (null si el back no lo expone todavía). */
+  readonly versiones       = computed(() => this.detalle()?.versiones ?? null);
+  /** Solo se puede editar si estás viendo la versión vigente y el back lo permite. */
+  readonly puedeEditar     = computed(() =>
+    !this.viendoV1() && this.versiones()?.puedeEditarOriginal === true
+  );
+  /** Descripción complementaria: viene del cabecera o del snapshot de v1. */
+  readonly descripcionComplementariaVista = computed<string | null>(() => {
+    if (this.viendoV1()) {
+      const v = this.fotoV1();
+      return (v?.['descripcionComplementaria'] as string | null) ?? null;
+    }
+    return this.cabecera()?.descripcionComplementaria ?? null;
+  });
+
+  // ─── Definición de tabs (sin íconos — patrón de propuesta/RQ) ──────────
+  readonly tabsDef = computed<TabDef[]>(() => {
+    const nObs = this.observaciones().length + this.obsSeguimiento().length;
+    const nRec = this.recomendaciones().length;
+    const nEns = this.ensayos().length;
+    const nFotos = this.fotosTodas().length;
+    return [
+      { codigo: 'resumen',         label: 'Resumen' },
+      { codigo: 'detalle',         label: 'Detalle del Servicio' },
+      { codigo: 'descripcion',     label: 'Descripción Complementaria' },
+      { codigo: 'observaciones',   label: nObs ? `Observaciones (${nObs})` : 'Observaciones' },
+      { codigo: 'recomendaciones', label: nRec ? `Recomendaciones (${nRec})` : 'Recomendaciones' },
+      { codigo: 'ensayos',         label: nEns ? `Ensayos (${nEns})` : 'Ensayos' },
+      { codigo: 'fotos',           label: nFotos ? `Fotos (${nFotos})` : 'Fotos' },
+      { codigo: 'viaticos',        label: 'Viáticos y Gastos' },
+      { codigo: 'historial',       label: 'Historial' },
+    ];
+  });
 
   readonly fotos = computed<FotoInformeApi[]>(() => {
     const m = this.filtroMomento();
@@ -204,6 +260,10 @@ export class ModalDetalleInformeComponent implements OnInit, OnDestroy {
   async cargar(): Promise<void> {
     this.cargando.set(true);
     this.error.set(null);
+    // #4522: al cargar un informe nuevo (o recargar tras guardar), reseteamos el
+    // visor de versiones para que siempre arranque viendo la vigente.
+    this.versionActiva.set(null);
+    this.fotoV1.set(null);
     try {
       this.detalle.set(await this.svc.obtenerDetalle(this.idInforme()));
       // Dispara en background la carga de viáticos para que el chip del Resumen
@@ -466,6 +526,13 @@ export class ModalDetalleInformeComponent implements OnInit, OnDestroy {
     if (c?.puedeRegistrarRevision) this.revisar.emit(c.idInforme);
   }
 
+  /** #4522 — abre la ficha de edición del informe original. */
+  onEditarInforme(): void {
+    if (!this.puedeEditar()) return;
+    const c = this.cabecera();
+    if (c) this.editarInforme.emit(c.idInforme);
+  }
+
   descargarPdf(): void {
     const url = this.cabecera()?.urlPdf;
     if (url) window.open(url, '_blank');
@@ -564,4 +631,102 @@ export class ModalDetalleInformeComponent implements OnInit, OnDestroy {
       ? { clase: 'chip chip--ambar', label: `Abierta · ${n} gasto${n === 1 ? '' : 's'} por revisar` }
       : { clase: 'chip chip--ambar', label: 'Abierta' };
   }
+
+  // ─── #4522 Visor de versiones ────────────────────────────────────────────
+  /** Cambia el pill entre "Técnico" (v=1) y "Supervisor" (v=2). */
+  async verVersion(v: 1 | 2): Promise<void> {
+    if (this.cargandoVersion()) return;
+    // v2 (vigente) no requiere cargar — se usa el detalle actual.
+    if (v === 2) {
+      this.versionActiva.set(null);
+      return;
+    }
+    // v1 — si ya está cacheada, cambio directo.
+    if (this.fotoV1()) {
+      this.versionActiva.set(1);
+      return;
+    }
+    this.cargandoVersion.set(true);
+    try {
+      const r = await this.svc.obtenerVersiones(this.idInforme(), 1);
+      if (r.version?.datos) {
+        this.fotoV1.set(r.version.datos as Record<string, unknown>);
+        this.versionActiva.set(1);
+      } else {
+        this.toast.info('No hay versión del técnico disponible.');
+      }
+    } catch (e: unknown) {
+      this.toast.error(e instanceof Error ? e.message : 'No se pudo cargar la versión del técnico.');
+    } finally {
+      this.cargandoVersion.set(false);
+    }
+  }
+}
+
+// ─── Helpers de mapeo del snapshot de v1 a los shapes del detalle ─────────
+// La "foto" del back trae `{id, titulo, detalle, ...}` como el body del PUT;
+// los templates leen `idPaso`, `idEnsayo`, etc. — adaptamos acá.
+
+function mapearPasos(foto: Record<string, unknown> | null): PasoInformeApi[] {
+  const arr = (foto?.['procedimiento'] as any[]) ?? [];
+  return arr.map((p, i) => ({
+    idPaso:    (p?.id as number) ?? i,
+    orden:     (p?.orden as number) ?? i,
+    titulo:    (p?.titulo as string | null) ?? null,
+    detalle:   (p?.detalle as string | null) ?? null,
+    realizado: (p?.realizado as boolean) ?? true,
+    nota:      (p?.nota as string | null) ?? null,
+    origen:    'tecnico' as const,
+  }));
+}
+
+function mapearEnsayos(foto: Record<string, unknown> | null): EnsayoInformeApi[] {
+  const arr = (foto?.['ensayos'] as any[]) ?? [];
+  return arr.map((e, i) => ({
+    idEnsayo:       (e?.id as number) ?? i,
+    tipo:           (e?.tipo as 'pesaje' | 'excentricidad' | null) ?? null,
+    orden:          (e?.orden as number) ?? i,
+    punto:          (e?.punto as string | null) ?? null,
+    notaPunto:      (e?.notaPunto as string | null) ?? null,
+    carga:          (e?.carga as number | null) ?? null,
+    lectura:        (e?.lectura as number | null) ?? null,
+    error:          (e?.error as number | null) ?? null,
+    tolerancia:     (e?.tolerancia as number | null) ?? null,
+    resultado:      (e?.resultado as 'conforme' | 'no_conforme' | null) ?? null,
+    resultadoLabel: null,
+    origen:         'tecnico',
+  }));
+}
+
+function mapearObservaciones(foto: Record<string, unknown> | null): ObservacionInformeApi[] {
+  const arr = (foto?.['observaciones'] as any[]) ?? [];
+  return arr.map((o, i) => ({
+    idObservacion:   (o?.id as number) ?? i,
+    codigo:          null,
+    orden:           (o?.orden as number) ?? i,
+    titulo:          (o?.titulo as string | null) ?? null,
+    descripcion:     (o?.descripcion as string | null) ?? null,
+    ubicacion:       (o?.ubicacion as string | null) ?? null,
+    detalleExtra:    (o?.detalleExtra as string | null) ?? null,
+    nivelAfectacion: (o?.nivelAfectacion as NivelObservacion | null) ?? null,
+    idEvidencia:     (o?.idEvidencia as number | null) ?? null,
+    urlFoto:         null,
+    origen:          'tecnico',
+  }));
+}
+
+function mapearRecomendaciones(foto: Record<string, unknown> | null): RecomendacionInformeApi[] {
+  const arr = (foto?.['recomendaciones'] as any[]) ?? [];
+  return arr.map((r, i) => ({
+    idRecomendacion:   (r?.id as number) ?? i,
+    codigo:            null,
+    orden:             (r?.orden as number) ?? i,
+    titulo:            (r?.titulo as string | null) ?? null,
+    descripcion:       (r?.descripcion as string | null) ?? null,
+    prioridad:         (r?.prioridad as PrioridadRecomendacion | null) ?? null,
+    plazo:             (r?.plazo as string | null) ?? null,
+    idObservacion:     (r?.idObservacion as number | null) ?? null,
+    codigoObservacion: null,
+    origen:            'tecnico',
+  }));
 }

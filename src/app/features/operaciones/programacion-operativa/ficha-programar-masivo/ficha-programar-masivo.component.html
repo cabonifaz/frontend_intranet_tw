@@ -216,8 +216,10 @@
     </app-seccion>
 
     <!-- Items (una card por OS) -->
-    <app-seccion titulo="OS del lote (equipos a intervenir por OS)" icono="list_alt"
-                 subtitulo="Selecciona qué equipos de cada OS se intervendrán. Si dejas fuera equipos, la OS queda parcialmente programada y el resto sigue pendiente.">
+    <!-- #4520 (28-dic): cada OS se programa por cantidad mínima. El técnico elige
+         los equipos que atiende desde la app móvil. -->
+    <app-seccion titulo="OS del lote (cantidad mínima por OS)" icono="list_alt"
+                 subtitulo="Define cuántos equipos como mínimo deberá atender el técnico en cada OS. Él decide cuáles desde la app móvil.">
       <div class="pm-items">
         @for (it of itemsLote(); track it.idOs) {
           <div class="pm-card-os">
@@ -236,31 +238,21 @@
               </div>
             </div>
 
-            @if (it.ficha.equipos.length > 0) {
-              <div class="pm-card-os__equipos">
-                <div class="pm-card-os__eqheader">
-                  <label>Equipos a intervenir
-                    <small>{{ it.ficha.equipos.length }} equipo(s)</small>
-                  </label>
-                </div>
-                <ul class="lista-rows">
-                  @for (e of it.ficha.equipos; track e.idOsEquipo) {
-                    <li class="row">
-                      <div class="row__main">
-                        <strong class="row__titulo">{{ e.marca ?? '—' }} {{ e.modelo ?? '' }}</strong>
-                        <div class="row__meta">
-                          <span>N° {{ e.numeroSerie ?? '—' }}</span>
-                          <span class="row__sep">·</span>
-                          <span>{{ e.codigoTw ?? '—' }}</span>
-                        </div>
-                      </div>
-                    </li>
+            <div class="pm-card-os__minimo">
+              <div class="campo campo--minimo">
+                <label>Cantidad mínima <span class="req">*</span></label>
+                <input type="number" min="1"
+                       [max]="it.ficha.orden.equiposDisponibles ?? it.ficha.equipos.length"
+                       [ngModel]="minimoDeOs(it.idOs)"
+                       (ngModelChange)="actualizarMinimoOs(it.idOs, $event)" />
+                <small>
+                  Disponibles: <strong>{{ it.ficha.orden.equiposDisponibles ?? it.ficha.equipos.length }}</strong>
+                  @if ((it.ficha.orden.cantidadTotalEquipos ?? 0) > (it.ficha.orden.equiposDisponibles ?? 0)) {
+                    de {{ it.ficha.orden.cantidadTotalEquipos }} total
                   }
-                </ul>
+                </small>
               </div>
-            } @else {
-              <div class="vacio">Esta OS no tiene equipos asociados.</div>
-            }
+            </div>
           </div>
         }
       </div>
@@ -297,8 +289,8 @@
           <li class="ok">
             <span class="material-symbols-outlined">info</span>
             <div>
-              <strong>Equipos por OS</strong>
-              <small>Los equipos no elegidos quedan pendientes por programar en su OS.</small>
+              <strong>Cantidad mínima por OS</strong>
+              <small>El técnico elige qué equipos atender desde la app móvil.</small>
             </div>
           </li>
         </ul>
@@ -313,7 +305,7 @@
           <tbody>
             <tr><th>OS EN EL LOTE</th><td>{{ itemsLote().length }}</td></tr>
             <tr><th>TÉCNICOS</th><td>{{ totalTecnicosLote() }} ({{ idTecnicoPrincipal() ? '1 principal' : '0 principal' }}{{ idsTecnicosApoyo().length > 0 ? ' + ' + idsTecnicosApoyo().length + ' apoyo' : '' }})</td></tr>
-            <tr><th>EQUIPOS</th><td>{{ totalEquiposLote() }} reservado(s)</td></tr>
+            <tr><th>EQUIPOS (MÍN. LOTE)</th><td>{{ totalMinimoLote() }} equipo(s) como mínimo</td></tr>
             <tr><th>DURACIÓN ACUMULADA</th><td>{{ duracionLote() }}</td></tr>
             <tr><th>ESTADO INICIAL</th><td><span class="pm-chip pm-chip--ambar">PENDIENTE CONFIRMACIÓN CLIENTE</span></td></tr>
           </tbody>

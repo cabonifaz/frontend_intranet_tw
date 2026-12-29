@@ -163,20 +163,9 @@ $step-pend:   #D3E4FE;
 .badge--rojo    { background: $rojo-bg;    color: $rojo;      }
 
 // ── Tabs ─────────────────────────────────────────────────────────────────────
-.tabs-wrap {
-  padding: 0 32px;
-  flex-shrink: 0;
-  background: $blanco;
-
-  // Alineado con M18 / OS: scrollbar oculto y padding compacto 5px arriba/abajo.
-  ::ng-deep app-tabs .tabs {
-    overflow-x: hidden !important;
-    scrollbar-width: none !important;
-    padding: 5px 0 !important;
-    &::-webkit-scrollbar { display: none; }
-  }
-  ::ng-deep app-tabs .tabs__tab { padding: 6px 16px !important; }
-}
+// Patrón canónico (ver src/app/shared/ui/tabs/tabs.component.scss). Solo ajuste
+// del padding horizontal — la vista es un poco más ancha.
+:host ::ng-deep app-tabs .tabs { padding: 0 32px; }
 
 // ── Contenido (scrollable) ────────────────────────────────────────────────────
 .contenido {

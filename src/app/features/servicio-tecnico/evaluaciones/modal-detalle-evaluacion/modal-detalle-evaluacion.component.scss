@@ -14,21 +14,9 @@
   overflow-x: hidden;
 }
 
-// Tabs: fondo blanco, pegados al header, sin scrollbar.
-:host ::ng-deep app-tabs {
-  display: block;
-  background: #FFFFFF;
-  padding: 0 32px;
-
-  .tabs {
-    overflow-x: hidden !important;
-    scrollbar-width: none !important;
-    padding: 5px 0 !important;
-    &::-webkit-scrollbar { display: none; }
-  }
-
-  .tabs__tab { padding: 6px 16px !important; }
-}
+// Tabs: patrón canónico (ver src/app/shared/ui/tabs/tabs.component.scss).
+// Solo ajuste del padding horizontal del modal (32 en lugar del default 20).
+:host ::ng-deep app-tabs .tabs { padding: 0 32px; }
 
 // ── Header badges ────────────────────────────────────────────────────────────
 .mde-header-badges {

@@ -82,32 +82,73 @@
       }
     </app-seccion>
 
-    <!-- ── 3. Equipos ─────────────────────────────────────────────────── -->
-    <app-seccion icono="precision_manufacturing" titulo="3. Equipos a intervenir"
-                 [subtitulo]="d.equipos.length + ' equipo(s) de la OS'">
-      @if (d.equipos.length > 0) {
-        <ul class="lista-rows">
-          @for (e of d.equipos; track e.idEquipo) {
-            <li class="row" [class.row--selec]="idsEquipos().includes(e.idEquipo)"
-                (click)="toggleEquipo(e.idEquipo)">
-              <input type="checkbox" [checked]="idsEquipos().includes(e.idEquipo)"
-                     (click)="$event.stopPropagation()"
-                     (change)="toggleEquipo(e.idEquipo)" />
-              <div class="row__main">
-                <strong class="row__titulo">{{ e.marca ?? '—' }} {{ e.modelo ?? '' }}</strong>
-                <div class="row__meta">
-                  <span>N° {{ e.numSerie ?? '—' }}</span>
-                  <span class="row__sep">·</span>
-                  <span>{{ e.codigoTw ?? '—' }}</span>
-                </div>
-              </div>
-            </li>
-          }
-        </ul>
-      } @else {
-        <div class="vacio">No hay equipos en la OS.</div>
-      }
-    </app-seccion>
+    <!-- ── 3. Cantidad mínima / Equipos reservados ─────────────────────── -->
+    <!-- #4520 (28-dic): programación por cantidad mínima.
+         - Nuevas (equiposMinimos != null): input editable por Jefe, readonly para Asistente.
+         - Viejas (equiposMinimos == null, creadas antes de #4520): lista readonly con los
+           equipos específicos que tenían. No se pueden editar. -->
+    @if (esProgramacionPorMinimos()) {
+      <app-seccion icono="tag" titulo="3. Cantidad mínima de equipos"
+                   [subtitulo]="'El técnico elige qué equipos atender en la app móvil'">
+        @if (puedeEditarMinimos()) {
+          <div class="minimo-block">
+            <div class="campo campo--minimo">
+              <label>Cantidad mínima <span class="req">*</span></label>
+              <input type="number" min="1" [max]="d.equiposDisponibles ?? d.numeroEquipos"
+                     [ngModel]="equiposMinimos()"
+                     (ngModelChange)="equiposMinimos.set($event)" />
+              <small>
+                Disponibles: <strong>{{ d.equiposDisponibles ?? d.numeroEquipos }}</strong>
+                @if ((d.cantidadTotalEquipos ?? 0) > (d.equiposDisponibles ?? 0)) {
+                  de {{ d.cantidadTotalEquipos }} total
+                }
+              </small>
+            </div>
+          </div>
+        } @else {
+          <div class="info-grid">
+            <div class="info-item">
+              <small>Mínimo actual</small>
+              <strong>{{ d.equiposMinimos }} equipo(s)</strong>
+            </div>
+            <div class="info-item">
+              <small>Nota</small>
+              <strong>Solo el Jefe puede cambiar este valor</strong>
+            </div>
+          </div>
+        }
+      </app-seccion>
+    } @else {
+      <!-- Programación vieja: lista de equipos reservados readonly (no editable). -->
+      <app-seccion icono="precision_manufacturing" titulo="3. Equipos reservados (programación anterior)"
+                   [subtitulo]="idsEquipos().length + ' equipo(s) específico(s)'">
+        <div class="banner banner--azul">
+          <span class="material-symbols-outlined">info</span>
+          Esta programación fue creada antes de la vista por cantidad mínima.
+          Los equipos quedan fijos; podés cambiar fecha, horario y técnicos.
+        </div>
+        @if (idsEquipos().length > 0) {
+          <ul class="lista-rows">
+            @for (e of d.equipos; track e.idEquipo) {
+              @if (idsEquipos().includes(e.idEquipo)) {
+                <li class="row row--selec">
+                  <div class="row__main">
+                    <strong class="row__titulo">{{ e.marca ?? '—' }} {{ e.modelo ?? '' }}</strong>
+                    <div class="row__meta">
+                      <span>N° {{ e.numSerie ?? '—' }}</span>
+                      <span class="row__sep">·</span>
+                      <span>{{ e.codigoTw ?? '—' }}</span>
+                    </div>
+                  </div>
+                </li>
+              }
+            }
+          </ul>
+        } @else {
+          <div class="vacio">No hay equipos reservados en esta programación.</div>
+        }
+      </app-seccion>
+    }
 
     <!-- ── 4. Asignación de Recursos ─────────────────────────────────── -->
     <app-seccion icono="engineering" titulo="4. Asignación de Recursos"
@@ -212,8 +253,13 @@
           <li [class.ok]="checkEquipos()" [class.err]="!checkEquipos()">
             <span class="material-symbols-outlined">{{ checkEquipos() ? 'check_circle' : 'radio_button_unchecked' }}</span>
             <div>
-              <strong>Equipos reservados</strong>
-              <small>{{ idsEquipos().length }} equipo(s) seleccionado(s)</small>
+              @if (esProgramacionPorMinimos()) {
+                <strong>Cantidad mínima</strong>
+                <small>{{ equiposMinimos() }} equipo(s) como mínimo</small>
+              } @else {
+                <strong>Equipos reservados</strong>
+                <small>{{ idsEquipos().length }} equipo(s) (programación anterior)</small>
+              }
             </div>
           </li>
           <li [class.ok]="checkMotivo()" [class.err]="!checkMotivo()">
@@ -243,7 +289,13 @@
             </tr>
             <tr>
               <th>EQUIPOS</th>
-              <td>{{ idsEquipos().length }} reservado(s)</td>
+              <td>
+                @if (esProgramacionPorMinimos()) {
+                  Mínimo {{ equiposMinimos() }} (técnico elige)
+                } @else {
+                  {{ idsEquipos().length }} reservado(s)
+                }
+              </td>
             </tr>
             <tr>
               <th>DURACIÓN</th>

@@ -576,6 +576,20 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
     return `${partes[2]}-${partes[1]}-${partes[0]}`;
   }
 
+  /** True si la fila tiene reprogramación aprobada pendiente de rearmar. */
+  tieneReprogramacionPendiente(p: ItemProgramacion): boolean {
+    return p.idReprogramacionPendiente != null;
+  }
+
+  /** Tooltip de la etiqueta "Reprogramación solicitada": motivo + equipos pendientes. */
+  tooltipReprogramacion(p: ItemProgramacion): string {
+    const partes: string[] = [];
+    if (p.motivoReprogramacion) partes.push(`Motivo: ${p.motivoReprogramacion}`);
+    const eq = p.equiposPendientesProgramar ?? 0;
+    if (eq > 0) partes.push(`${eq} equipo${eq === 1 ? '' : 's'} por programar`);
+    return partes.length ? partes.join(' · ') : 'Reprogramación aprobada — pendiente de armar nueva visita';
+  }
+
   /** Mapeo del sub-estado → etiqueta corta que preferimos mostrar en la tabla. */
   etiquetaSubEstado(se: string): string {
     switch (se) {

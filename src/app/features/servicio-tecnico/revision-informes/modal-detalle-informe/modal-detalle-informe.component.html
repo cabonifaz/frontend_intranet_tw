@@ -36,6 +36,34 @@
         </div>
       </div>
       <div class="mdi__header-der">
+        @if (versiones(); as v) {
+          <!-- #4522: pill toggle v1 (Técnico) ↔ v2 (Supervisor). Solo se muestra
+               si realmente hay 2 versiones; con solo v1 mostramos un chip gris. -->
+          @if (v.tieneV1 && v.tieneV2) {
+            <div class="mdi__version-pill" role="group" aria-label="Elegir versión a visualizar">
+              <button type="button" class="mdi__version-opcion"
+                      [class.mdi__version-opcion--activa]="viendoV1()"
+                      [disabled]="cargandoVersion()"
+                      [title]="'Ver la foto del informe del técnico (inmutable)'"
+                      (click)="verVersion(1)">
+                Técnico
+              </button>
+              <button type="button" class="mdi__version-opcion"
+                      [class.mdi__version-opcion--activa]="!viendoV1()"
+                      [disabled]="cargandoVersion()"
+                      [title]="v.editadoPorNombre
+                                ? ('Editado por ' + v.editadoPorNombre + (v.editadoEn ? ' el ' + (v.editadoEn | date:'dd/MM/yyyy HH:mm') : ''))
+                                : 'Informe editado por el Supervisor'"
+                      (click)="verVersion(2)">
+                Supervisor
+              </button>
+            </div>
+          } @else {
+            <span class="chip chip--gris chip--mini" title="Lo que llegó del técnico">
+              Versión 1 · original del técnico
+            </span>
+          }
+        }
         @if (cabecera(); as c) {
           <span [class]="chipEstado()">{{ c.estadoLabel ?? '—' }}</span>
         }
@@ -45,32 +73,22 @@
       </div>
     </div>
 
-    <!-- ── Tabs ────────────────────────────────────────────────────────── -->
-    <div class="mdi__tabs">
-      <button class="mdi__tab" [class.mdi__tab--activa]="tab() === 'resumen'"       (click)="cambiarTab('resumen')">Resumen</button>
-      <button class="mdi__tab" [class.mdi__tab--activa]="tab() === 'detalle'"       (click)="cambiarTab('detalle')">Detalle del Servicio</button>
-      <button class="mdi__tab" [class.mdi__tab--activa]="tab() === 'descripcion'"   (click)="cambiarTab('descripcion')">Descripción Complementaria</button>
-      <button class="mdi__tab" [class.mdi__tab--activa]="tab() === 'observaciones'" (click)="cambiarTab('observaciones')">
-        Observaciones
-        @if (observaciones().length + obsSeguimiento().length) { <span class="mdi__tab-badge">{{ observaciones().length + obsSeguimiento().length }}</span> }
-      </button>
-      <button class="mdi__tab" [class.mdi__tab--activa]="tab() === 'recomendaciones'" (click)="cambiarTab('recomendaciones')">
-        Recomendaciones
-        @if (recomendaciones().length) { <span class="mdi__tab-badge">{{ recomendaciones().length }}</span> }
-      </button>
-      <button class="mdi__tab" [class.mdi__tab--activa]="tab() === 'ensayos'" (click)="cambiarTab('ensayos')">
-        Ensayos
-        @if (ensayos().length) { <span class="mdi__tab-badge">{{ ensayos().length }}</span> }
-      </button>
-      <button class="mdi__tab" [class.mdi__tab--activa]="tab() === 'fotos'" (click)="cambiarTab('fotos')">
-        Fotos
-        @if (fotosTodas().length) { <span class="mdi__tab-badge">{{ fotosTodas().length }}</span> }
-      </button>
-      <button class="mdi__tab" [class.mdi__tab--activa]="tab() === 'viaticos'" (click)="cambiarTab('viaticos')">
-        Viáticos y Gastos
-      </button>
-      <button class="mdi__tab" [class.mdi__tab--activa]="tab() === 'historial'" (click)="cambiarTab('historial')">Historial</button>
-    </div>
+    <!-- ── Tabs (patrón compartido con M18 / M17 / OM): ícono + label con "(N)" -->
+    <app-tabs [tabs]="tabsDef()" [activo]="tab()" (cambio)="cambiarTab($any($event))" />
+
+    <!-- ── #4522 Banner cuando se está viendo la foto del técnico (v1) ──── -->
+    @if (viendoV1()) {
+      <div class="mdi__banner-v1">
+        <span class="material-symbols-outlined">history</span>
+        <span>
+          <strong>Estás viendo la versión original del técnico.</strong>
+          Es una foto histórica (inmutable). No podés editarla.
+        </span>
+        <button type="button" class="mdi__banner-v1__btn" (click)="verVersion(2)">
+          Volver a la versión vigente
+        </button>
+      </div>
+    }
 
     <!-- ── Body ────────────────────────────────────────────────────────── -->
     <div class="mdi__body">
@@ -322,10 +340,10 @@
           <section class="card card--texto">
             <header class="card__head">
               <span class="material-symbols-outlined">description</span>
-              <h3>Descripción complementaria del supervisor</h3>
+              <h3>{{ viendoV1() ? 'Descripción complementaria del técnico' : 'Descripción complementaria del supervisor' }}</h3>
             </header>
-            @if (c.descripcionComplementaria) {
-              <p class="card__texto">{{ c.descripcionComplementaria }}</p>
+            @if (descripcionComplementariaVista(); as texto) {
+              <p class="card__texto">{{ texto }}</p>
             } @else {
               <p class="vacio">Aún no se ha registrado una descripción complementaria.</p>
             }
@@ -660,6 +678,14 @@
           }
         </div>
         <div class="mdi__footer-der">
+          <!-- #4522: el Supervisor edita el informe original (crea/sobrescribe v2).
+               Aparece también cuando ya hay un complementario en curso — son flujos
+               paralelos (el complementario NO reemplaza la edición del original). -->
+          @if (puedeEditar()) {
+            <app-button variant="secondary" icono="edit" (clic)="onEditarInforme()">
+              Editar informe
+            </app-button>
+          }
           @if (c.accionPrincipal === 'continuar_complementario' && c.idInformeComplementario) {
             <app-button variant="primary" icono="edit_note" (clic)="onVerComplementario()">
               Continuar informe complementario

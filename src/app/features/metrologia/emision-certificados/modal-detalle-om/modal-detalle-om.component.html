@@ -32,10 +32,8 @@
     </div>
   } @else if (resumen(); as r) {
 
-    <!-- Tabs -->
-    <div class="mdom-tabs-wrap">
-      <app-tabs [tabs]="tabsDef()" [activo]="tab()" (cambio)="cambiarTab($event)" />
-    </div>
+    <!-- Tabs (patrón canónico — ver shared/ui/tabs/tabs.component.scss) -->
+    <app-tabs [tabs]="tabsDef()" [activo]="tab()" (cambio)="cambiarTab($event)" />
 
     <!-- ═══ CONTENIDO ═══ -->
     <div class="mdom-contenido">

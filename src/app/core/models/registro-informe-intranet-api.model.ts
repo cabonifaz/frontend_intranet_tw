@@ -601,6 +601,8 @@ export interface SolicitudCorrelativoApi {
 
 export interface SolicitarCorrelativoPayload {
   idTipoCertificado: number;
+  /** Obligatorio solo si el tipo elegido es "Otro". Hasta 100 caracteres. */
+  tipoOtro?:         string | null;
   observacion?:      string | null;
 }
 

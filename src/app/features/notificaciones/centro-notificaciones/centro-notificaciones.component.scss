@@ -248,6 +248,78 @@
   }
 }
 
+// ── Bloque Aprobación (reprogramación / cierre de orden) ───────────────
+.cn-aprob {
+  background: #FFFBEB;
+  border: 1px solid #FCD34D;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex; flex-direction: column; gap: 12px;
+
+  &--cargando {
+    background: #F8FAFC; border: 1px solid #E2E8F0; color: #64748B;
+    flex-direction: row; align-items: center; gap: 10px;
+    font-size: 13px;
+  }
+
+  &__head {
+    display: flex; align-items: center; gap: 8px;
+    .material-symbols-outlined { color: #92400E; font-size: 22px; }
+    strong { color: #0F172A; font-size: 14px; }
+  }
+
+  &__datos {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    div { display: flex; flex-direction: column; gap: 2px; }
+    small { font-size: 10px; color: #64748B; letter-spacing: 0.5px; font-weight: 600; }
+    strong { font-size: 13px; color: #0F172A; }
+  }
+
+  &__bloque {
+    display: flex; flex-direction: column; gap: 4px;
+    small { font-size: 10px; color: #64748B; letter-spacing: 0.5px; font-weight: 600; }
+    p { margin: 0; font-size: 13px; color: #0F172A; line-height: 1.5; white-space: pre-wrap; }
+  }
+
+  &__form {
+    display: flex; flex-direction: column; gap: 10px;
+    border-top: 1px dashed #FCD34D;
+    padding-top: 12px;
+
+    label {
+      display: flex; flex-direction: column; gap: 6px;
+      span { font-size: 11px; font-weight: 600; color: #475569; letter-spacing: 0.3px; }
+      small.muted { font-weight: 400; color: #94A3B8; margin-left: 6px; }
+      textarea {
+        resize: vertical; min-height: 64px;
+        border: 1px solid #E2E8F0; border-radius: 8px;
+        padding: 10px 12px; font-size: 13px; color: #0F172A;
+        background: #FFFFFF; outline: none; font-family: inherit;
+        &:focus { border-color: #3B82F6; }
+        &:disabled { background: #F1F5F9; color: #94A3B8; cursor: not-allowed; }
+      }
+    }
+  }
+
+  &__acciones {
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+
+  &__resuelta {
+    border-top: 1px dashed #FCD34D; padding-top: 12px;
+    display: flex; flex-direction: column; gap: 10px;
+    div:first-child { display: flex; flex-direction: column; gap: 2px; }
+    div:first-child small { font-size: 10px; color: #64748B; letter-spacing: 0.5px; font-weight: 600; }
+    div:first-child strong { font-size: 13px; color: #0F172A; }
+  }
+
+  &__nota {
+    display: flex; align-items: center; gap: 6px;
+    margin: 0; font-size: 12px; color: #64748B;
+    .material-symbols-outlined { font-size: 18px; color: #94A3B8; }
+  }
+}
+
 // ── Estados globales ────────────────────────────────────────────────────
 .loading, .vacio {
   display: flex; flex-direction: column; align-items: center; justify-content: center;

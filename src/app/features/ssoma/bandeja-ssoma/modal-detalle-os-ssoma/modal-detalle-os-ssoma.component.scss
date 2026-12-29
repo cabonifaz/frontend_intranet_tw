@@ -63,23 +63,9 @@
 }
 
 /* ─── Tabs ───────────────────────────────────────────
-   Mismos valores que Detalle de Propuesta. */
-.mds-tabs-wrap {
-  padding: 0 32px;
-  background: #FFFFFF;
-
-  ::ng-deep app-tabs .tabs {
-    overflow-x: hidden !important;
-    scrollbar-width: none !important;
-    padding: 0 !important;
-    &::-webkit-scrollbar { display: none; }
-  }
-  ::ng-deep app-tabs .tabs__tab {
-    padding: 10px 0 !important;
-    margin-right: 32px !important;
-    border-bottom-width: 2px !important;
-  }
-}
+   Patrón canónico (ver src/app/shared/ui/tabs/tabs.component.scss). Solo ajuste
+   del padding horizontal según el ancho del modal. */
+:host ::ng-deep app-tabs .tabs { padding: 0 32px; }
 
 /* ─── Layout 2 columnas ───────────────────────────────────────
    Fondo gris para que las cards blancas resalten (patrón M18/OS).

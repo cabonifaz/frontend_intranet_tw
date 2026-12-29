@@ -43,8 +43,17 @@ export class PasoCorrelativoComponent implements OnInit {
   /** Modal: solicitar correlativo. */
   readonly mostrarModalSolicitar = signal(false);
   readonly idTipoCertificado     = signal<number | null>(null);
+  readonly tipoOtro              = signal('');
   readonly observacionSolicitud  = signal('');
   readonly solicitando           = signal(false);
+
+  /** True cuando el tipo seleccionado es "Otro" (comparación por nombre, el id puede variar entre ambientes). */
+  readonly esOtro = computed(() => {
+    const id = this.idTipoCertificado();
+    if (id == null) return false;
+    const tipo = this.correlativo()?.tipos.find(t => t.idTipo === id);
+    return (tipo?.nombre ?? '').trim().toLowerCase() === 'otro';
+  });
 
   /** Modal: ingresar número de certificado manualmente. */
   readonly mostrarModalNumero = signal(false);
@@ -71,9 +80,6 @@ export class PasoCorrelativoComponent implements OnInit {
       this.correlativo.set(corr);
       this.cierre.set(cie);
       if (corr.asignado?.correlativo) this.numeroCertificado.set(corr.asignado.correlativo);
-      if (corr.tipos.length && this.idTipoCertificado() == null) {
-        this.idTipoCertificado.set(corr.tipos[0].idTipo);
-      }
     } catch (e: unknown) {
       this.toast.error((e as Error)?.message || 'No se pudo cargar el correlativo / cierre.');
     } finally {
@@ -84,6 +90,8 @@ export class PasoCorrelativoComponent implements OnInit {
   // ─── Solicitar correlativo (OM) ───────────────────────────────────────
 
   abrirSolicitar(): void {
+    this.idTipoCertificado.set(null);
+    this.tipoOtro.set('');
     this.observacionSolicitud.set('');
     this.mostrarModalSolicitar.set(true);
   }
@@ -95,11 +103,14 @@ export class PasoCorrelativoComponent implements OnInit {
   async confirmarSolicitar(): Promise<void> {
     const idTipo = this.idTipoCertificado();
     if (!idTipo) { this.toast.error('Elegí el tipo de certificado.'); return; }
+    const otro = this.tipoOtro().trim();
+    if (this.esOtro() && !otro) { this.toast.error('Escribí qué tipo de certificado es.'); return; }
     this.solicitando.set(true);
     try {
       await this.svc.solicitarCorrelativo(this.idOs(), this.idOsEquipo(), {
         idTipoCertificado: idTipo,
-        observacion: this.observacionSolicitud().trim() || null,
+        tipoOtro:          this.esOtro() ? otro : null,
+        observacion:       this.observacionSolicitud().trim() || null,
       });
       this.toast.exito('Solicitud enviada a Metrología.');
       this.mostrarModalSolicitar.set(false);

@@ -352,6 +352,133 @@ export interface DetalleInformeApi {
   fotos:              FotoInformeApi[];
   precotizacion:      ItemPrecotizacionApi[];
   historialReciente:  EventoRecienteApi[];
+  /** #4522 (28-dic-2026): resumen de versiones del informe original. Si viene null
+   *  estamos leyendo un back pre-#4522 (compat) — el supervisor ve el detalle en v1
+   *  sin opción de editar. */
+  versiones?:         VersionesInformeApi | null;
+}
+
+// ─── HU-58 / #4522 Edición del informe original con versionado ──────────────
+/**
+ * #4522 (observación cliente 18-dic-2026, revierte parte de la regla del 23-nov):
+ * el Supervisor / Jefe de Servicio Técnico (permiso `rt_editar`) vuelve a poder
+ * editar el informe original.
+ *
+ * - v1 = lo que dejó el técnico (inmutable, se congela sola en la 1ª edición).
+ * - v2 = lo que edita el Supervisor (se sobrescribe cada vez).
+ * - Solo en estados `pendiente_revision`, `en_revision` u `observado`.
+ * - El informe complementario sigue partiendo de la última versión.
+ */
+export interface VersionesInformeApi {
+  versionActual:       number;              // 1 o 2
+  tieneV1:             boolean;             // ¿existe la foto del técnico?
+  tieneV2:             boolean;             // ¿el supervisor editó alguna vez?
+  editadoPor:          number | null;
+  editadoPorNombre:    string | null;
+  editadoEn:           string | null;       // ISO
+  /** Habilita el botón "Editar informe" en el modal detalle. */
+  puedeEditarOriginal: boolean;
+}
+
+/** Foto de una versión puntual (GET /informes/{id}/versiones?version=1|2). */
+export interface VersionInformeApi {
+  version:          number;
+  esVersionActual:  boolean;
+  /** Snapshot libre — mismos nombres que el body del PUT (descripcionComplementaria,
+   *  resultado, procedimiento, ensayos, observaciones, recomendaciones, idInforme). */
+  datos:            Record<string, unknown> | null;
+}
+
+/** Respuesta del endpoint /versiones (resumen siempre, foto solo si pasaste `?version=`). */
+export interface VersionesInformeConFotoApi {
+  resumen: VersionesInformeApi;
+  version: VersionInformeApi | null;
+}
+
+// ─── #4522 Payload del PUT editar informe original ─────────────────────────
+/**
+ * Body del `PUT /api/servicio-tecnico/informes/{idInforme}`.
+ *
+ * Reglas:
+ * - Cada sección es opcional. **null** = NO tocar esa sección (se mantiene lo que había).
+ * - Si la sección viene con una **lista**, esa lista es la **completa** (reemplaza la anterior).
+ * - El back guarda la v1 (snapshot del técnico) sola en la primera edición con cambios reales;
+ *   todas las ediciones crean/sobrescriben la v2.
+ */
+export interface GuardarInformeOriginalApi {
+  descripcionComplementaria?: string | null;
+  resultado?:                 ResultadoEnsayosGuardarApi | null;
+  procedimiento?:             PasoGuardarApi[]           | null;
+  ensayos?:                   EnsayoGuardarApi[]         | null;
+  observaciones?:             ObservacionGuardarApi[]    | null;
+  recomendaciones?:           RecomendacionGuardarApi[]  | null;
+}
+
+export interface ResultadoEnsayosGuardarApi {
+  normativa?:               string | null;
+  patronEnsayo?:            string | null;
+  toleranciaExcentricidad?: number | null;
+  /** dentro · fuera. */
+  resultadoGlobal?:         'dentro' | 'fuera' | null;
+  errorMaximo?:             number | null;
+  errorMaximoDetalle?:      string | null;
+  incertidumbre?:           number | null;
+  factorK?:                 number | null;
+  decisionTecnica?:         string | null;
+}
+
+export interface PasoGuardarApi {
+  id?:        number | null;
+  titulo?:    string | null;
+  detalle?:   string | null;
+  realizado?: boolean;
+  nota?:      string | null;
+}
+
+export interface EnsayoGuardarApi {
+  id?:         number | null;
+  /** pesaje · excentricidad. */
+  tipo?:       'pesaje' | 'excentricidad' | string | null;
+  punto?:      string | null;
+  notaPunto?:  string | null;
+  carga?:      number | null;
+  lectura?:    number | null;
+  error?:      number | null;
+  tolerancia?: number | null;
+  /** conforme · no_conforme. Vacío con error + tolerancia: back lo calcula. */
+  resultado?:  'conforme' | 'no_conforme' | null;
+}
+
+export interface ObservacionGuardarApi {
+  id?:              number | null;
+  titulo?:          string | null;
+  descripcion?:     string | null;
+  ubicacion?:       string | null;
+  detalleExtra?:    string | null;
+  /** critico · alto · medio · bajo. */
+  nivelAfectacion?: NivelObservacion | null;
+  /** Foto del servicio vinculada a la observación. */
+  idEvidencia?:     number | null;
+}
+
+export interface RecomendacionGuardarApi {
+  id?:                number | null;
+  titulo?:            string | null;
+  descripcion?:       string | null;
+  prioridad?:         PrioridadRecomendacion | null;
+  plazo?:             string | null;
+  /** Observación ya guardada. */
+  idObservacion?:     number | null;
+  /** Posición (0-based) de una observación NUEVA dentro del mismo payload. */
+  indiceObservacion?: number | null;
+}
+
+/** Respuesta del PUT editar informe original. */
+export interface InformeGuardadoApi {
+  idInforme:          number;
+  cambiosRegistrados: number;
+  estado:             string | null;
+  versionActual:      number;
 }
 
 // ─── HU-58 Informe Complementario ───────────────────────────────────────────

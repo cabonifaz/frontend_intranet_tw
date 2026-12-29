@@ -152,11 +152,21 @@
         <span>Tipo de certificado</span>
         <select [ngModel]="idTipoCertificado()" (ngModelChange)="idTipoCertificado.set($event)"
                 [disabled]="solicitando()">
+          <option [ngValue]="null" disabled>Elegí un tipo…</option>
           @for (t of correlativo()?.tipos ?? []; track t.idTipo) {
             <option [ngValue]="t.idTipo">{{ t.nombre }}</option>
           }
         </select>
       </label>
+      @if (esOtro()) {
+        <label>
+          <span>Especificá qué tipo es *</span>
+          <input type="text" maxlength="100"
+                 [ngModel]="tipoOtro()" (ngModelChange)="tipoOtro.set($event)"
+                 [disabled]="solicitando()"
+                 placeholder="Ej. Certificado de presión">
+        </label>
+      }
       <label>
         <span>Observación (opcional)</span>
         <textarea rows="3" maxlength="300"
@@ -166,7 +176,8 @@
       </label>
       <footer>
         <button type="button" class="btn btn-ghost" (click)="cerrarSolicitar()" [disabled]="solicitando()">Cancelar</button>
-        <button type="button" class="btn btn-primary" (click)="confirmarSolicitar()" [disabled]="solicitando()">
+        <button type="button" class="btn btn-primary" (click)="confirmarSolicitar()"
+                [disabled]="solicitando() || idTipoCertificado() == null || (esOtro() && !tipoOtro().trim())">
           <span class="material-symbols-outlined">send</span>
           Enviar solicitud
         </button>
