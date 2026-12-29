@@ -162,6 +162,13 @@ export interface ItemProgramacion {
   confirmacionCliente:      boolean;
   fechaConfirmacionCliente?: string | null;
   enConflicto:              boolean;
+  /** ID de la reprogramación aprobada por un jefe (viene de la app móvil
+   *  tras una reprogramación/cierre aprobado). null = la OS/OM no tiene
+   *  reprogramación pendiente de rearmar. Cuando no es null, la fila se
+   *  marca con el chip "Reprogramación solicitada" y el campo
+   *  `equiposPendientesProgramar` cuenta los equipos que quedaron sin
+   *  atender. `fecha`, `horaInicio` y `horaFin` vienen de la propuesta
+   *  del técnico — son referencia sugerida, NO una programación activa. */
   idReprogramacionPendiente?: number | null;
   diasEnEspera:             number;
   viaticoMonto:             number;
@@ -180,13 +187,7 @@ export interface ItemProgramacion {
   /** #4509: el back lo pone en `true` si el flag `PROGRAMACION_PARCIAL` está habilitado. */
   programacionParcialHabilitada?: boolean;
   // ─── Reprogramación aprobada desde la app móvil (pedido Cristopher 24-dic) ───
-  /** ID de la reprogramación aprobada por un jefe. null = la OS/OM no tiene
-   *  reprogramación pendiente de rearmar. Cuando no es null, la fila se marca
-   *  con el chip "Reprogramación solicitada" y el campo
-   *  `equiposPendientesProgramar` cuenta los equipos que quedaron sin atender.
-   *  `fecha`, `horaInicio` y `horaFin` vienen de la propuesta del técnico — son
-   *  una referencia sugerida, NO una programación activa. */
-  idReprogramacionPendiente?: number | null;
+  // `idReprogramacionPendiente` ya está declarado más arriba (parte del DTO base).
   /** Motivo que escribió el técnico al pedir la reprogramación desde móvil.
    *  Pendiente de confirmación con Cristopher (28-dic). */
   motivoReprogramacion?:    string | null;
