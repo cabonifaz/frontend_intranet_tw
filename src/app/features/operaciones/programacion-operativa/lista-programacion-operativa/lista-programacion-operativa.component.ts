@@ -133,6 +133,38 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
     () => this.itemsSeleccionables().filter(x => this.seleccionados().has(x.idOs)),
   );
 
+  /**
+   * Ancla del lote: cliente+sede+tipo de la primera OS seleccionada. Mientras hay ancla,
+   * las filas de otro cliente/sede/tipo quedan incompatibles. Null si no hay nada seleccionado.
+   */
+  readonly anclaLote = computed(() => {
+    const sel = this.itemsSeleccionadosData();
+    if (sel.length === 0) return null;
+    const a = sel[0];
+    return {
+      idCliente: a.idCliente ?? null,
+      idSede:    a.idSede    ?? null,
+      tipo:      a.tipo,
+    };
+  });
+
+  /**
+   * Motivo por el que una fila NO puede sumarse al lote actual (según el ancla).
+   * Devuelve null si la fila es compatible o si todavía no hay ancla.
+   */
+  motivoIncompatibilidad(item: ItemProgramacion): string | null {
+    const ancla = this.anclaLote();
+    if (!ancla) return null;
+    if ((item.idCliente ?? null) !== ancla.idCliente) return 'Otro cliente — no se puede sumar al lote.';
+    if ((item.idSede    ?? null) !== ancla.idSede)    return 'Otra sede — no se puede sumar al lote.';
+    if (item.tipo                !== ancla.tipo)      return `Otro tipo (${item.tipo}) — no se puede sumar al lote.`;
+    return null;
+  }
+
+  esIncompatible(item: ItemProgramacion): boolean {
+    return this.motivoIncompatibilidad(item) !== null;
+  }
+
   /** `true` cuando se puede disparar la programación masiva: 2..20 OS mismo cliente+sede. */
   readonly puedeMasivo = computed(() => {
     const sel = this.itemsSeleccionadosData();
@@ -165,7 +197,14 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
 
   toggleSeleccion(idOs: number): void {
     const next = new Set(this.seleccionados());
-    if (next.has(idOs)) next.delete(idOs); else next.add(idOs);
+    if (next.has(idOs)) {
+      next.delete(idOs);
+    } else {
+      // Si ya hay ancla y esta OS no comparte cliente/sede/tipo, se ignora silenciosamente.
+      const item = this.itemsSeleccionables().find(x => x.idOs === idOs);
+      if (item && this.esIncompatible(item)) return;
+      next.add(idOs);
+    }
     this.seleccionados.set(next);
   }
 
@@ -173,7 +212,9 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
     if (this.todosSeleccionados()) {
       this.seleccionados.set(new Set());
     } else {
-      this.seleccionados.set(new Set(this.itemsSeleccionables().map(x => x.idOs)));
+      // Solo las compatibles con el ancla actual (si existe).
+      const compatibles = this.itemsSeleccionables().filter(x => !this.esIncompatible(x));
+      this.seleccionados.set(new Set(compatibles.map(x => x.idOs)));
     }
   }
 
@@ -207,8 +248,14 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
 
   irAProgramarMasivamente(): void {
     if (!this.puedeMasivo()) return;
-    const ids = this.itemsSeleccionadosData().map(x => x.idOs).join(',');
-    this.router.navigate(['/operaciones/programacion/masiva'], { queryParams: { ids } });
+    // #4519 masiva: si al menos una del lote tiene venta, abrir el modal antes
+    // de navegar. Al confirmar, navega con `coordinacionConfirmada=1`.
+    const conVenta = this.itemsSeleccionadosData().filter(x => x.incluyeVenta === true);
+    if (conVenta.length > 0) {
+      this.loteConVentaPendiente.set(conVenta);
+      return;
+    }
+    this.navegarAMasiva(false);
   }
 
   async ngOnInit(): Promise<void> {
@@ -346,25 +393,31 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
   // ─── Acciones por fila ───────────────────────────────────────────────────
 
   // #4519: la OS pendiente de confirmar coordinación con Servicio Técnico antes
-  // de entrar a la ficha de programación. Si el back marca la OS como
-  // `incluyeVenta=true`, el modal se abre acá (antes de perder tiempo llenando
-  // técnicos y fechas). Al confirmar, la navegación a la ficha va con el flag
-  // en query param para que la ficha no vuelva a preguntar.
+  // de entrar a la ficha de programación. Si la fila trae `incluyeVenta=true`,
+  // el modal se abre acá (antes de perder tiempo llenando técnicos y fechas).
+  // Al confirmar, la navegación a la ficha va con el flag en query param para
+  // que la ficha no vuelva a preguntar.
   readonly osPendienteConfirmacion = signal<ItemProgramacion | null>(null);
 
-  async programarOs(item: ItemProgramacion): Promise<void> {
-    // El listado del back todavía no expone `incluyeVenta` por fila; consultamos
-    // el endpoint `preparar` que sí lo trae en `orden.incluyeVenta`. Si falla la
-    // consulta, el fallback es ir directo a la ficha (comportamiento previo).
-    try {
-      const prep = await this.svc.prepararProgramacion(item.idOs);
-      if (prep.orden.incluyeVenta === true) {
-        this.osPendienteConfirmacion.set(item);
-        return;
-      }
-    } catch {
-      // Silencioso: si el back no responde, caemos al flujo normal — la ficha
-      // mantiene su propio guard interno como cinturón adicional.
+  /** #4519 masiva: lote con OS que tienen `incluyeVenta=true`. Si es null, no se muestra el modal. */
+  readonly loteConVentaPendiente = signal<ItemProgramacion[] | null>(null);
+
+  /** Lista para el modal lote: `{ numero, numeroPropuesta }` de cada OS con venta del lote. */
+  readonly osConVentaEnLote = computed(() => {
+    const lote = this.loteConVentaPendiente();
+    if (!lote) return null;
+    return lote.map(it => ({
+      numero: it.numero,
+      numeroPropuesta: it.numeroPropuesta ?? null,
+    }));
+  });
+
+  programarOs(item: ItemProgramacion): void {
+    // #4519: ahora el back expone `incluyeVenta` en la fila (SP_ArmarBaseProgramacion),
+    // así que no hace falta el fetch extra al `preparar`.
+    if (item.incluyeVenta === true) {
+      this.osPendienteConfirmacion.set(item);
+      return;
     }
     this.irAFichaProgramar(item, false);
   }
@@ -384,6 +437,25 @@ export class ListaProgramacionOperativaComponent implements OnInit, OnDestroy {
 
   cerrarConfirmacionSuministros(): void {
     this.osPendienteConfirmacion.set(null);
+  }
+
+  /** #4519 masiva: confirma el lote con venta → navega a la ficha masiva con el flag. */
+  onConfirmacionSuministrosLote(): void {
+    const lote = this.loteConVentaPendiente();
+    this.loteConVentaPendiente.set(null);
+    if (lote) this.navegarAMasiva(true);
+  }
+
+  /** #4519 masiva: cancela — queda en la bandeja con la selección intacta. */
+  cerrarConfirmacionSuministrosLote(): void {
+    this.loteConVentaPendiente.set(null);
+  }
+
+  private navegarAMasiva(coordinacionConfirmada: boolean): void {
+    const ids = this.itemsSeleccionadosData().map(x => x.idOs).join(',');
+    const queryParams: Record<string, string> = { ids };
+    if (coordinacionConfirmada) queryParams['coordinacionConfirmada'] = '1';
+    this.router.navigate(['/operaciones/programacion/masiva'], { queryParams });
   }
 
   /**

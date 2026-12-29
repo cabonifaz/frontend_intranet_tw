@@ -199,6 +199,9 @@ export interface ItemProgramacion {
   equiposTomados?:          number;
   /** De los tomados, los que ya ejecutó. */
   equiposAtendidos?:        number;
+  /** #4519: la OS incluye venta de equipos/instrumentos/pesas. El front lo usa
+   *  para avisar en la programación masiva ANTES de entrar a la ficha. */
+  incluyeVenta?:            boolean;
   // #14-dic (bloque #1 Ops↔SSOMA): pre-asignación antes de que la OS pase a SSOMA
   idPreasignacion?:         number | null;
   fechaTentativa?:          string | null;    // yyyy-MM-dd
@@ -453,6 +456,10 @@ export interface ProgramarMasivoRequest {
   idsTecnicosApoyo?:  number[];
   observaciones?:     string | null;
   items:              ProgramarMasivoItem[];     // 2..20
+  /** #4519 masiva: true cuando el asistente marcó el checkbox del modal lote
+   *  antes de entrar a la ficha. El back lo aplica a todas las OS del lote
+   *  que tengan `incluyeVenta: true`. */
+  coordinacionServicioTecnicoConfirmada?: boolean;
 }
 
 export interface ProgramacionMasivaExitosa {

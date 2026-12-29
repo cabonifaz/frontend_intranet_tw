@@ -24,6 +24,24 @@
   strong { color: #0F172A; font-weight: 600; }
 }
 
+.mcs-lista-os {
+  margin: 0;
+  padding: 10px 14px 10px 32px;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  max-height: 180px;
+  overflow-y: auto;
+
+  li {
+    font-size: 13px;
+    color: #334155;
+    padding: 4px 0;
+    line-height: 1.45;
+    strong { color: #0F172A; font-weight: 600; }
+  }
+}
+
 .mcs-check {
   display: grid;
   grid-template-columns: 22px 1fr;

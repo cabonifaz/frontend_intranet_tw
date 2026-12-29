@@ -567,3 +567,13 @@
   &:hover { background: inherit !important; }
 }
 
+// Fila programable pero incompatible con el ancla del lote (otro cliente / sede / tipo)
+.fila-incompatible {
+  opacity: 0.45;
+  cursor: not-allowed !important;
+  background: #F8FAFC;
+  &:hover { background: #F8FAFC !important; }
+  td { color: #94A3B8; }
+  td strong { color: #64748B; }
+}
+

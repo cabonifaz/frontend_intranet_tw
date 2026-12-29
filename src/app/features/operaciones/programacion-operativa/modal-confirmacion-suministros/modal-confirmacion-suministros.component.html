@@ -7,11 +7,24 @@
   (cerrar)="onCerrar()">
 
   <div class="mcs-body">
-    <p class="mcs-mensaje">
-      Esta OS incluye la <strong>venta de equipos, instrumentos o pesas</strong>.
-      Antes de programar, confirme que Servicio Técnico ha validado la
-      habilitación y disponibilidad de los suministros.
-    </p>
+    @if (esLote()) {
+      <p class="mcs-mensaje">
+        Las siguientes OS del lote incluyen la <strong>venta de equipos, instrumentos o pesas</strong>.
+        Antes de programarlas, confirme que Servicio Técnico ha validado la habilitación
+        y disponibilidad de los suministros para todas ellas.
+      </p>
+      <ul class="mcs-lista-os">
+        @for (os of osConVenta(); track os.numero) {
+          <li><strong>{{ os.numero }}</strong>@if (os.numeroPropuesta) { · {{ os.numeroPropuesta }} }</li>
+        }
+      </ul>
+    } @else {
+      <p class="mcs-mensaje">
+        Esta OS incluye la <strong>venta de equipos, instrumentos o pesas</strong>.
+        Antes de programar, confirme que Servicio Técnico ha validado la
+        habilitación y disponibilidad de los suministros.
+      </p>
+    }
 
     <label class="mcs-check">
       <input type="checkbox"
@@ -19,7 +32,11 @@
              (ngModelChange)="confirmado.set($event)" />
       <span class="mcs-check__box"></span>
       <span class="mcs-check__texto">
-        Sí, Servicio Técnico confirmó la disponibilidad de los suministros.
+        @if (esLote()) {
+          Sí, Servicio Técnico confirmó la disponibilidad de los suministros para todas las OS listadas.
+        } @else {
+          Sí, Servicio Técnico confirmó la disponibilidad de los suministros.
+        }
       </span>
     </label>
   </div>
