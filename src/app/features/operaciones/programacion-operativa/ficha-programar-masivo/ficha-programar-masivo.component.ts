@@ -80,6 +80,10 @@ export class FichaProgramarMasivoComponent implements OnInit {
   // ─── Resultado ──────────────────────────────────────────────────────────
   readonly resultado = signal<ResultadoProgramacionMasiva | null>(null);
 
+  /** #4519 masiva: true cuando el usuario confirmó la coordinación con Servicio Técnico
+   *  en el modal de la bandeja antes de entrar acá (queryParam `coordinacionConfirmada=1`). */
+  readonly coordinacionConfirmada = signal(false);
+
   // ─── Derived ────────────────────────────────────────────────────────────
   /** Cabecera común del lote: cliente + sede (vienen de la 1ª OS). */
   readonly cabecera = computed(() => {
@@ -160,6 +164,7 @@ export class FichaProgramarMasivoComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     const raw = this.route.snapshot.queryParamMap.get('ids') ?? '';
     const ids = raw.split(',').map(s => Number(s.trim())).filter(n => n > 0);
+    this.coordinacionConfirmada.set(this.route.snapshot.queryParamMap.get('coordinacionConfirmada') === '1');
     if (ids.length < 2) {
       this.errorCarga.set('Debes seleccionar al menos 2 OS para programar en lote.');
       this.cargando.set(false);
@@ -290,6 +295,7 @@ export class FichaProgramarMasivoComponent implements OnInit {
         idsTecnicosApoyo:   this.idsTecnicosApoyo().length > 0 ? this.idsTecnicosApoyo() : undefined,
         observaciones:      this.observaciones().trim() || null,
         items,
+        coordinacionServicioTecnicoConfirmada: this.coordinacionConfirmada() || undefined,
       });
       this.resultado.set(r);
       if (r.resumen.fallidas === 0) {

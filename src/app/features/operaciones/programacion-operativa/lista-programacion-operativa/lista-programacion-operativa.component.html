@@ -315,7 +315,9 @@
           <tr (click)="onFilaClick(p)"
               class="fila-clic"
               [class.fila-seleccionada]="modoSeleccionMasiva() && esSeleccionada(p.idOs)"
-              [class.fila-no-seleccionable]="modoSeleccionMasiva() && !p.puedeProgramar">
+              [class.fila-no-seleccionable]="modoSeleccionMasiva() && !p.puedeProgramar"
+              [class.fila-incompatible]="modoSeleccionMasiva() && p.puedeProgramar && esIncompatible(p)"
+              [title]="modoSeleccionMasiva() && p.puedeProgramar ? (motivoIncompatibilidad(p) ?? '') : ''">
             <td>
               <strong>{{ p.numero }}</strong>
               @if (p.numeroPropuesta) {
@@ -493,6 +495,14 @@
       [codigoPropuesta]="itemOs.numeroPropuesta ?? null"
       (confirmar)="onConfirmacionSuministros()"
       (cerrar)="cerrarConfirmacionSuministros()" />
+  }
+
+  <!-- #4519 masiva: mismo modal pero con lista de OS del lote que tienen venta. -->
+  @if (osConVentaEnLote(); as lista) {
+    <app-modal-confirmacion-suministros
+      [osConVenta]="lista"
+      (confirmar)="onConfirmacionSuministrosLote()"
+      (cerrar)="cerrarConfirmacionSuministrosLote()" />
   }
 
 </div>
