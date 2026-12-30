@@ -76,11 +76,11 @@ export class FichaRegistrarEvaluacionComponent implements OnInit {
     return this.equiposCliente().filter(e => {
       if (sede != null && e.idSede != null && e.idSede !== sede) return false;
       if (!q) return true;
-      return e.numero.toLowerCase().includes(q)
-          || e.nombre.toLowerCase().includes(q)
-          || e.serie.toLowerCase().includes(q)
-          || e.marca.toLowerCase().includes(q)
-          || e.modelo.toLowerCase().includes(q);
+      return (e.numero ?? '').toLowerCase().includes(q)
+          || (e.nombre ?? '').toLowerCase().includes(q)
+          || (e.serie  ?? '').toLowerCase().includes(q)
+          || (e.marca  ?? '').toLowerCase().includes(q)
+          || (e.modelo ?? '').toLowerCase().includes(q);
     });
   });
 

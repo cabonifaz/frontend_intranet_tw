@@ -160,7 +160,7 @@
                           <span class="material-symbols-outlined flujo__icon">radio_button_unchecked</span>
                         }
                       </div>
-                      <div class="flujo__label">{{ paso.label }}</div>
+                      <div class="flujo__label">{{ paso.key === 'propuesta' ? pasoSegundoLabel(f) : paso.label }}</div>
                     </div>
                   }
                 </div>
@@ -426,13 +426,18 @@
           <div class="panel tab-vacio-panel">
             <div class="tab-vacio">
               <div class="tab-vacio__icono-wrap">
-                <span class="material-symbols-outlined">request_quote</span>
+                <span class="material-symbols-outlined">{{ esServicioTecnico(f) ? 'engineering' : 'request_quote' }}</span>
               </div>
-              <div class="tab-vacio__titulo">Sin propuestas registradas</div>
-              <p class="tab-vacio__desc">Aún no se han generado propuestas o cotizaciones para este requerimiento.</p>
+              @if (esServicioTecnico(f)) {
+                <div class="tab-vacio__titulo">Sin evaluaciones registradas</div>
+                <p class="tab-vacio__desc">Aún no se ha registrado una evaluación técnica para este requerimiento.</p>
+              } @else {
+                <div class="tab-vacio__titulo">Sin propuestas registradas</div>
+                <p class="tab-vacio__desc">Aún no se han generado propuestas o cotizaciones para este requerimiento.</p>
+              }
               <button class="tab-vacio__btn" type="button" disabled>
                 <span class="material-symbols-outlined">add</span>
-                Nueva Propuesta
+                {{ esServicioTecnico(f) ? 'Nueva Evaluación' : 'Nueva Propuesta' }}
               </button>
             </div>
           </div>
@@ -556,11 +561,19 @@
                           (clic)="editar.emit(f.idRequerimiento)">
                 Editar
               </app-button>
-              <app-button *twSiPermiso="'propuesta_guardar'"
-                          variant="primary" tamano="md" icono="description"
-                          (clic)="crearPropuesta.emit(f.idRequerimiento)">
-                Crear Propuesta
-              </app-button>
+              @if (esServicioTecnico(f)) {
+                <app-button *twSiPermiso="'evaluacion_gestionar'"
+                            variant="primary" tamano="md" icono="engineering"
+                            (clic)="crearEvaluacion.emit(f.idRequerimiento)">
+                  Crear Evaluación
+                </app-button>
+              } @else {
+                <app-button *twSiPermiso="'propuesta_guardar'"
+                            variant="primary" tamano="md" icono="description"
+                            (clic)="crearPropuesta.emit(f.idRequerimiento)">
+                  Crear Propuesta
+                </app-button>
+              }
             }
           </div>
         </div>

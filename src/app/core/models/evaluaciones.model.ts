@@ -8,12 +8,12 @@
 //  - La Evaluación ya NO pasa por el Mód 8 Programación Operativa — al emitir,
 //    el back crea directamente el servicio pendiente para el móvil del técnico.
 //
-// El back aún no existe — el servicio devuelve mocks. Cuando Bryan cierre el pedido
-// (`mensaje-back-21-dic-m18-refinamiento-cliente.md`) puede haber ajustes de naming.
+// Alineado al back desplegado por Bryan en staging (mensaje 29-dic).
+// Endpoints en /api/evaluaciones/* con envelope { idTipoMensaje, mensaje, datos }.
 
 // ─── Diccionarios ────────────────────────────────────────────────────────────
 
-/** Estado principal de la Evaluación. Flujo simplificado tras refinamiento 21-dic. */
+/** Estado principal de la Evaluación. */
 export type EstadoEvaluacion =
   | 'borrador'      // guardó sin emitir
   | 'programada'    // emitida con técnico + fecha → queda en móvil del técnico
@@ -30,6 +30,9 @@ export type EventoHistorialEvaluacion =
   | 'finalizada'
   | 'anulada';
 
+/** Rol del técnico asignado dentro de la evaluación. */
+export type RolTecnicoEvaluacion = 'responsable' | 'apoyo';
+
 // ─── Catálogos (labels para pintar) ──────────────────────────────────────────
 
 export const ESTADO_LABEL: Record<EstadoEvaluacion, string> = {
@@ -40,26 +43,39 @@ export const ESTADO_LABEL: Record<EstadoEvaluacion, string> = {
   anulada:      'Anulada',
 };
 
-// ─── Equipos del cliente (para la selección en la ficha) ─────────────────────
+// ─── Catálogos para la ficha ─────────────────────────────────────────────────
 
-/** Equipo registrado contra el cliente — vive en el maestro del cliente. */
-export interface EquipoClienteOpcion {
-  idEquipo:    number;
-  numero:      string;   // código TW (ej. EQ-TW-2026-0020)
-  nombre:      string;
-  tipo:        string;   // "Balanza de camión", etc.
-  marca:       string;
-  modelo:      string;
-  serie:       string;
-  idSede?:     number | null;   // sede donde está instalado (filtro útil)
-  sede?:       string | null;
+/** Técnico activo de Servicio Técnico. Ver GET /api/evaluaciones/tecnicos-disponibles. */
+export interface TecnicoDisponibleOpcion {
+  idUsuario:    number;
+  nombre:       string;
+  cargo:        string | null;       // Texto visible: "Técnico de campo", "Supervisor Técnico"
+  codigoCargo?: string | null;       // Código normalizado del cargo (e.g. 'tecnico_campo')
 }
 
-/** Técnico activo de Servicio Técnico que puede asignarse a la Evaluación. */
-export interface TecnicoDisponibleOpcion {
-  idUsuario:   number;
-  nombre:      string;
-  cargo:       string;   // "Técnico de campo", "Supervisor Técnico"
+/** Equipo del cliente. Ver GET /api/evaluaciones/clientes/{idCliente}/equipos. */
+export interface EquipoClienteOpcion {
+  idEquipo:         number;
+  numero:           string | null;    // código TW (ej. EQ-TW-2026-0020)
+  nombre:           string | null;    // deriva de clasificación
+  tipo:             string | null;    // deriva de clasificación
+  clasificacion?:   string | null;
+  marca:            string | null;
+  modelo:           string | null;
+  serie:            string | null;
+  codigoCliente?:   string | null;
+  idSede:           number | null;
+  sede:             string | null;
+  estadoOperativo?: string | null;
+  /** Si ya está en otra evaluación activa, el front debe mostrarlo bloqueado. */
+  enOtraEvaluacion: boolean;
+}
+
+/** Motivo tipificado para anular. Ver GET /api/evaluaciones/motivos-anulacion. */
+export interface MotivoAnulacionEvaluacion {
+  idMotivo: number;
+  nombre:   string;
+  codigo?:  string | null;
 }
 
 // ─── HU-103 Bandeja ──────────────────────────────────────────────────────────
@@ -86,166 +102,220 @@ export interface FilaBandejaEvaluacion {
   idEvaluacion:      number;
   numeroEvaluacion:  string;        // EV-####-AAAA
   idRq:              number;
-  numeroRq:          string;        // RQ-####-AAAA
+  numeroRq:          string | null;
   idCliente:         number;
-  cliente:           string;
-  ruc:               string;
+  cliente:           string | null;
+  ruc:               string | null;
   idSede:            number;
-  nombreSede:        string;
-  cantidadEquipos:   number;        // derivada del length de equipos
+  nombreSede:        string | null;
+  cantidadEquipos:   number;
   recojoEquipos:     boolean;       // true = TW va a recoger (Laboratorio TW)
   idTecnico:         number | null;
   tecnico?:          string | null;
-  idTecnicoApoyo?:   number | null; // segundo técnico opcional
+  idTecnicoApoyo?:   number | null;
   tecnicoApoyo?:     string | null;
-  fechaEvaluacion:   string;        // yyyy-MM-dd — fecha programada
+  fechaEvaluacion:   string | null; // yyyy-MM-dd
   estado:            EstadoEvaluacion;
-  fechaEmision:      string;        // yyyy-MM-dd
+  fechaEmision:      string | null; // ISO DateTime del back
 }
 
 export interface BandejaEvaluacionesRespuesta {
-  kpis:   KpisBandejaEvaluaciones;
-  filas:  FilaBandejaEvaluacion[];
-  total:  number;
-  pagina: number;
+  kpis:      KpisBandejaEvaluaciones;
+  filas:     FilaBandejaEvaluacion[];
+  total:     number;
+  pagina:    number;
   porPagina: number;
 }
 
-// ─── HU-102 Registrar (payload) ──────────────────────────────────────────────
+// ─── HU-102 Registrar / editar (payload) ─────────────────────────────────────
 
 /**
- * Datos capturados por el usuario de Servicio Técnico.
+ * Cuerpo del POST /api/evaluaciones (crear) y PUT /api/evaluaciones/{id} (editar).
  * El resto (cliente, RUC, descripción, responsable comercial) se heredan del RQ.
  */
-export interface RegistrarEvaluacionPeticion {
+export interface GuardarEvaluacionPeticion {
   idRq:                   number;
   idSede:                 number;
   recojoEquipos:          boolean;
-  /** IDs de equipos del cliente que se van a evaluar. Mínimo 1. */
+  /** IDs de equipos del cliente que se van a evaluar. Mínimo 1 al emitir. */
   idsEquipos:             number[];
-  fechaEvaluacion:        string;        // yyyy-MM-dd
-  /** Técnico(s) asignado(s). El 1er elemento es el responsable, el resto apoyo. Mín 1. */
+  fechaEvaluacion:        string | null;   // yyyy-MM-dd — obligatoria al emitir
+  /** Técnico(s) asignado(s). 1er = responsable, resto = apoyo. Mínimo 1 al emitir. */
   idsTecnicos:            number[];
   observacionesInternas?: string | null;
-  emitir:                 boolean;       // true = pasa a 'programada', false = queda 'borrador'
+  emitir:                 boolean;         // true = pasa a 'programada', false = queda 'borrador'
+}
+
+/** Alias legacy. Prefiere GuardarEvaluacionPeticion. */
+export type RegistrarEvaluacionPeticion = GuardarEvaluacionPeticion;
+
+/** Respuesta de POST, PUT, reprogramar y anular. */
+export interface EvaluacionGuardada {
+  idEvaluacion:         number;
+  numeroEvaluacion:     string;
+  estado:               EstadoEvaluacion;
+  emitida?:             boolean;        // true si en esta operación pasó de borrador (o nueva) a programada
+  idTecnicoResponsable?: number | null;
+  idTecnicoApoyo?:      number | null;
+  fechaEvaluacion?:     string | null;  // yyyy-MM-dd
 }
 
 // ─── HU-104 Detalle (modal) ──────────────────────────────────────────────────
 
-/** Tab Resumen. */
+/** Resumen general de la evaluación. */
 export interface ResumenEvaluacion {
-  idEvaluacion:      number;
-  numeroEvaluacion:  string;
-  estado:            EstadoEvaluacion;
-  recojoEquipos:     boolean;
-  // Cliente
-  idCliente:         number;
-  cliente:           string;
-  ruc:               string;
-  idSede:            number;
-  sede:              string;
-  direccionSede?:    string | null;
-  idContacto:        number | null;
-  contacto?:         string | null;
-  contactoCorreo?:   string | null;
-  contactoTelefono?: string | null;
-  // Comercial
-  idComercial:       number | null;
-  comercial?:        string | null;
-  // Fechas clave
-  fechaEmision:      string;
-  fechaEvaluacion:   string;
-  fechaInicioEjecucion?: string | null;
-  fechaFinalizada?:  string | null;
+  idEvaluacion:        number;
+  numeroEvaluacion:    string;
+  estado:              EstadoEvaluacion;
+  recojoEquipos:       boolean;
+  observacionesInternas?: string | null;
+  // Cliente / sede
+  idCliente:           number;
+  cliente:             string | null;
+  ruc:                 string | null;
+  idSede:              number;
+  nombreSede:          string | null;
+  direccionSede?:      string | null;
+  ciudadSede?:         string | null;
+  // Metadata
+  cantidadEquipos:     number;
+  creadoEn?:           string | null;
+  creadoPor?:          string | null;
+  fechaEmision?:       string | null;
+  emitidoPor?:         string | null;
+  idServicio?:         number | null;
+  // Anulación (sólo cuando estado === 'anulada')
+  idMotivoAnulacion?:  number | null;
+  motivoAnulacion?:    string | null;
+  comentarioAnulacion?: string | null;
+  anuladoEn?:          string | null;
+  anuladoPor?:         string | null;
 }
 
 /** Tab RQ origen. */
 export interface RqOrigenEvaluacion {
-  idRq:                         number;
-  numeroRq:                     string;
-  fechaRq:                      string;
-  descripcionCliente:           string;
-  fechaSolicitadaCliente?:      string | null;
-  idComercial:                  number | null;
-  comercial?:                   string | null;
+  idRq:                   number;
+  numeroRq:               string | null;
+  fechaRq:                string | null;
+  descripcionCliente:     string | null;
+  fechaSolicitada?:       string | null;
+  idComercial:            number | null;
+  comercial?:             string | null;
 }
 
 /** Equipo asignado a la Evaluación (tab Equipos). */
 export interface EquipoEvaluacion {
-  idEquipo:   number;
-  numero:     string;
-  nombre:     string;
-  tipo:       string;
-  marca:      string;
-  modelo:     string;
-  serie:      string;
+  idEquipo:         number;
+  numero:           string | null;
+  nombre:           string | null;
+  tipo:             string | null;
+  marca:            string | null;
+  modelo:           string | null;
+  serie:            string | null;
+  codigoCliente?:   string | null;
+  idSede?:          number | null;
+  sede?:            string | null;
+  estadoOperativo?: string | null;
 }
 
-/** Tab Programación (hoy se alimenta de la propia ficha). */
+/** Técnico asignado dentro del detalle. */
+export interface TecnicoAsignadoEvaluacion {
+  idUsuario: number;
+  nombre:    string | null;
+  cargo:     string | null;
+  rol:       RolTecnicoEvaluacion;
+}
+
+/** Tab Programación. */
 export interface ProgramacionEvaluacion {
-  fechaEvaluacion:  string;
-  idTecnico:        number;
-  tecnico:          string;
-  idTecnicoApoyo?:  number | null;
-  tecnicoApoyo?:    string | null;
+  fechaEvaluacion:  string | null;
+  recojoEquipos:    boolean;
+  tecnicos:         TecnicoAsignadoEvaluacion[];
 }
 
-/** Tab Informe. Campos exactos PENDIENTES de refinar con M12. */
+/** Tab Informe. Campos exactos pendientes con Cristopher (vive en móvil). */
 export interface InformeEvaluacionPlaceholder {
-  disponible:   boolean;     // false hasta que el técnico lo sube
-  mensaje?:     string;      // "Pendiente de refinamiento con Mód 12"
+  disponible:   boolean;
+  mensaje:      string;
 }
 
-/** Tab Documentos anexos. */
+/** Documento anexo. */
 export interface DocumentoAnexoEvaluacion {
-  idDoc:        number;
-  nombre:       string;
-  tipo:         'foto' | 'manual' | 'pdf' | 'otro';
-  tamanoBytes:  number;
-  subidoPor:    string;
-  subidoEn:     string;
+  clave:  string;
+  nombre: string;
+  tipo?:  string | null;
+  fecha?: string | null;
 }
 
-/** Tab Historial. */
+/** Evento del historial. */
 export interface EventoHistorial {
-  fecha:        string;
-  tipo:         EventoHistorialEvaluacion;
-  descripcion:  string;
-  usuario?:     string | null;
+  idHistorial:    number;
+  tipo:           string;
+  titulo:         string;
+  descripcion?:   string | null;
+  estadoAnterior?: string | null;
+  estadoNuevo?:   string | null;
+  fecha?:         string | null;
+  usuario?:       string | null;
 }
 
-/** Payload completo del detalle (cuando el back lo entregue). */
+/** Acciones permitidas por el back según estado + permisos del usuario. */
+export interface AccionesEvaluacion {
+  puedeEditar:      boolean;
+  puedeEmitir:      boolean;
+  puedeReprogramar: boolean;
+  puedeAnular:      boolean;
+}
+
+/** Payload completo del detalle. */
 export interface DetalleEvaluacion {
-  resumen:        ResumenEvaluacion;
-  rqOrigen:       RqOrigenEvaluacion;
-  equipos:        EquipoEvaluacion[];
-  programacion:   ProgramacionEvaluacion;
-  informe:        InformeEvaluacionPlaceholder;
-  documentos:     DocumentoAnexoEvaluacion[];
-  historial:      EventoHistorial[];
-  observacionesInternas?: string | null;
+  resumen:      ResumenEvaluacion;
+  rqOrigen:     RqOrigenEvaluacion;
+  equipos:      EquipoEvaluacion[];
+  programacion: ProgramacionEvaluacion;
+  informe:      InformeEvaluacionPlaceholder;
+  documentos:   DocumentoAnexoEvaluacion[];
+  historial:    EventoHistorial[];
+  acciones:     AccionesEvaluacion;
+}
+
+// ─── Acciones del detalle ────────────────────────────────────────────────────
+
+/** Cuerpo de POST /api/evaluaciones/{id}/reprogramar. */
+export interface ReprogramarEvaluacionPeticion {
+  fechaEvaluacion: string;         // yyyy-MM-dd
+  idsTecnicos:     number[];       // [responsable, apoyo?]
+  motivo?:         string | null;
+}
+
+/** Cuerpo de POST /api/evaluaciones/{id}/anular. Comentario 20-500 chars. */
+export interface AnularEvaluacionPeticion {
+  idMotivoAnulacion: number;
+  comentario:        string;
 }
 
 // ─── Selector de RQ para "Nueva Evaluación" (HU-103 → HU-102) ───────────────
 
 /** Sede del cliente disponible para elegir como lugar de la evaluación. */
 export interface SedeClienteOpcion {
-  idSede:    number;
-  nombre:    string;
-  direccion: string;
-  ciudad?:   string | null;
+  idSede:     number;
+  nombre:     string;
+  direccion:  string | null;
+  ciudad?:    string | null;
 }
 
 export interface RqElegibleParaEvaluacion {
-  idRq:              number;
-  numeroRq:          string;
-  fechaRq:           string;
-  idCliente:         number;
-  cliente:           string;
-  ruc:               string;
-  descripcionCliente: string;
-  fechaSolicitada:   string | null;      // viene del RQ, puede ser null = "lo antes posible"
-  idComercial:       number | null;
-  comercial?:        string | null;
-  sedes:             SedeClienteOpcion[];  // sedes del cliente para elegir
+  idRq:               number;
+  numeroRq:           string | null;
+  fechaRq:            string | null;
+  idCliente:          number;
+  cliente:            string | null;
+  ruc:                string | null;
+  descripcionCliente: string | null;
+  fechaSolicitada:    string | null;
+  idComercial:        number | null;
+  comercial?:         string | null;
+  /** Sede que ya trae la RQ, para preseleccionar en la ficha. */
+  idSedeRq?:          number | null;
+  sedes:              SedeClienteOpcion[];
 }
