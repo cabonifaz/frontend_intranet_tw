@@ -324,5 +324,42 @@
       }
 
     </div>
+
+    <!-- ═══ FOOTER: acciones según permisos del back ═══ -->
+    <div modalFooter class="mde-footer">
+      <app-button variant="secondary" (clic)="onCerrar()">Cerrar</app-button>
+
+      @if (d.acciones.puedeEditar) {
+        <app-button variant="ghost" icono="edit" (clic)="irAEditar()">Editar</app-button>
+      }
+      @if (d.acciones.puedeReprogramar) {
+        <app-button variant="primary" icono="event_repeat" (clic)="abrirReprogramar()">Reprogramar</app-button>
+      }
+      @if (d.acciones.puedeAnular) {
+        <app-button variant="danger-ghost" icono="cancel" (clic)="abrirAnular()">Anular</app-button>
+      }
+    </div>
   }
 </app-modal>
+
+@if (detalle(); as d) {
+  @if (mostrarReprogramar()) {
+    <app-modal-reprogramar-evaluacion
+      [idEvaluacion]="d.resumen.idEvaluacion"
+      [numeroEvaluacion]="d.resumen.numeroEvaluacion"
+      [fechaActual]="d.programacion.fechaEvaluacion"
+      [idTecnicoActual]="d.programacion.idTecnico"
+      [idTecnicoApoyoActual]="d.programacion.idTecnicoApoyo"
+      (reprogramado)="onReprogramado()"
+      (cerrar)="mostrarReprogramar.set(false)"
+    />
+  }
+  @if (mostrarAnular()) {
+    <app-modal-anular-evaluacion
+      [idEvaluacion]="d.resumen.idEvaluacion"
+      [numeroEvaluacion]="d.resumen.numeroEvaluacion"
+      (anulado)="onAnulado()"
+      (cerrar)="mostrarAnular.set(false)"
+    />
+  }
+}

@@ -1,74 +1,50 @@
 <app-modal
   titulo="Elegir Requerimiento"
-  subtitulo="Selecciona el RQ sobre el que se armará la nueva propuesta comercial"
-  icono="request_quote"
-  iconoColor="azul"
   ancho="lg"
-  (cerrar)="cerrar.emit()">
+  icono="description"
+  iconoColor="azul"
+  subtitulo="Solo se listan los RQ derivados a Comercial o Metrología que aún no tienen Propuesta activa"
+  (cerrar)="onCerrar()">
 
-  <div class="mer-body">
-    <div class="buscador">
-      <span class="material-symbols-outlined">search</span>
-      <input
-        type="text"
-        placeholder="Buscar por N° RQ, cliente o RUC..."
-        [ngModel]="busqueda()"
-        (ngModelChange)="busqueda.set($event)"
-      />
+  <div class="buscador">
+    <span class="material-symbols-outlined">search</span>
+    <input
+      type="text"
+      placeholder="Buscar por N° RQ, cliente o RUC..."
+      [ngModel]="busqueda()"
+      (ngModelChange)="busqueda.set($event)"
+      (keyup.enter)="buscar()" />
+  </div>
+
+  @if (cargando()) {
+    <div class="estado">
+      <span class="material-symbols-outlined spin">progress_activity</span>
+      <p>Cargando requerimientos...</p>
     </div>
-
-    @if (cargando()) {
-      <div class="estado">
-        <span class="material-symbols-outlined estado__spinner">progress_activity</span>
-        Cargando requerimientos...
-      </div>
-    } @else if (error()) {
-      <div class="estado estado--error">
-        <span class="material-symbols-outlined">error</span>
-        {{ error() }}
-      </div>
-    } @else if (filtrados().length === 0) {
-      <div class="estado">
-        <span class="material-symbols-outlined">inbox</span>
-        No se encontraron requerimientos disponibles.
-      </div>
-    } @else {
-      <ul class="rq-lista">
-        @for (rq of filtrados(); track rq.idRequerimiento) {
-          <li
-            class="rq-item"
-            [class.rq-item--activo]="elegido() === rq.idRequerimiento"
-            (click)="elegido.set(rq.idRequerimiento)"
-          >
-            <div class="rq-item__col-iz">
-              <span class="rq-item__numero">{{ rq.numero }}</span>
-              <span class="rq-item__estado">{{ rq.estadoLabel ?? rq.estado }}</span>
-            </div>
-            <div class="rq-item__col-centro">
-              <span class="rq-item__cliente">{{ rq.razonSocial }}</span>
-              <span class="rq-item__ruc">RUC {{ rq.ruc ?? '—' }}</span>
-            </div>
-            <div class="rq-item__col-der">
-              <span class="rq-item__tipo">{{ rq.tipoLabel ?? '—' }}</span>
-              <span class="rq-item__fecha">{{ formatearFecha(rq.fechaCreacion) }}</span>
-            </div>
-            @if (elegido() === rq.idRequerimiento) {
-              <span class="material-symbols-outlined rq-item__check">check_circle</span>
-            }
-          </li>
-        }
-      </ul>
-    }
-  </div>
-
-  <div modalFooter class="mer-footer">
-    <app-button variant="secondary" tamano="md" (clic)="cerrar.emit()">
-      Cancelar
-    </app-button>
-    <app-button variant="primary" tamano="md" icono="arrow_forward"
-                [disabled]="elegido() == null"
-                (clic)="confirmar()">
-      Crear Propuesta
-    </app-button>
-  </div>
+  } @else if (rqs().length === 0) {
+    <div class="estado">
+      <span class="material-symbols-outlined">inbox</span>
+      <p>No hay requerimientos disponibles con los filtros aplicados.</p>
+    </div>
+  } @else {
+    <ul class="lista">
+      @for (rq of rqs(); track rq.idRq) {
+        <li class="item" (click)="elegir(rq)">
+          <div class="item__head">
+            <strong class="tabla__codigo">{{ rq.numeroRq }}</strong>
+            <span class="item__fecha">{{ rq.fechaRq | date:'dd/MM/yyyy' }}</span>
+          </div>
+          <div class="item__cliente">
+            <strong>{{ rq.cliente }}</strong>
+            <small>RUC {{ rq.ruc }}</small>
+          </div>
+          <p class="item__descripcion">{{ rq.descripcionCliente }}</p>
+          @if (rq.comercial) {
+            <small class="item__comercial">Responsable: {{ rq.comercial }}</small>
+          }
+          <span class="material-symbols-outlined item__chevron">chevron_right</span>
+        </li>
+      }
+    </ul>
+  }
 </app-modal>

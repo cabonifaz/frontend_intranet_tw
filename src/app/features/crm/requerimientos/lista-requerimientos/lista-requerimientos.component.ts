@@ -149,6 +149,11 @@ export class ListaRequerimientosComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** RQ de área Servicio Técnico → registrar evaluación (no propuesta). */
+  irACrearEvaluacion(idRequerimiento: number): void {
+    this.router.navigate(['/servicio-tecnico/evaluaciones/nueva', idRequerimiento]);
+  }
+
   /** RQs cerrados o anulados no se editan ni generan propuestas nuevas. */
   esAccionable(estado: string): boolean {
     return estado !== ESTADO_RQ.CERRADO && estado !== ESTADO_RQ.ANULADO;

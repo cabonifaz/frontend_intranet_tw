@@ -1,0 +1,77 @@
+<app-modal titulo="Reprogramar Evaluación"
+           [subtitulo]="numeroEvaluacion()"
+           ancho="md"
+           icono="event_repeat"
+           iconoColor="azul"
+           (cerrar)="onCerrar()">
+
+  @if (cargando()) {
+    <div class="rpe-loading">
+      <div class="rpe-spinner"></div>
+      <span>Cargando técnicos…</span>
+    </div>
+  } @else {
+    <div class="rpe-form">
+      <p class="rpe-info">
+        <span class="material-symbols-outlined">info</span>
+        Cambia la fecha y/o los técnicos sin modificar los equipos de la Evaluación.
+      </p>
+
+      <div class="rpe-grid">
+        <div class="rpe-campo">
+          <label for="rpe-fecha">Fecha de evaluación *</label>
+          <input id="rpe-fecha"
+                 type="date"
+                 [min]="fechaMinima"
+                 [ngModel]="fechaEvaluacion()"
+                 (ngModelChange)="fechaEvaluacion.set($event)" />
+        </div>
+
+        <div class="rpe-campo">
+          <label for="rpe-tec">Técnico responsable *</label>
+          <select id="rpe-tec"
+                  [ngModel]="idTecnico()"
+                  (ngModelChange)="cambiarPrincipal($event)">
+            <option [ngValue]="null" disabled>Selecciona un técnico…</option>
+            @for (t of tecnicos(); track t.idUsuario) {
+              <option [ngValue]="t.idUsuario">{{ t.nombre }}{{ t.cargo ? ' · ' + t.cargo : '' }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="rpe-campo">
+          <label for="rpe-apoyo">Técnico de apoyo (opcional)</label>
+          <select id="rpe-apoyo"
+                  [ngModel]="idTecnicoApoyo()"
+                  (ngModelChange)="idTecnicoApoyo.set($event)">
+            <option [ngValue]="null">— sin apoyo</option>
+            @for (t of tecnicosApoyo(); track t.idUsuario) {
+              <option [ngValue]="t.idUsuario">{{ t.nombre }}{{ t.cargo ? ' · ' + t.cargo : '' }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="rpe-campo rpe-campo--col-2">
+          <label for="rpe-motivo">Motivo (opcional)</label>
+          <textarea id="rpe-motivo"
+                    rows="3"
+                    maxlength="500"
+                    placeholder="Describe por qué se reprograma la visita…"
+                    [ngModel]="motivo()"
+                    (ngModelChange)="motivo.set($event)"></textarea>
+        </div>
+      </div>
+    </div>
+  }
+
+  <div modalFooter class="rpe-footer">
+    <app-button variant="secondary" (clic)="onCerrar()" [disabled]="guardando()">Cancelar</app-button>
+    <app-button variant="primary"
+                icono="event_repeat"
+                [disabled]="!puedeGuardar()"
+                [cargando]="guardando()"
+                (clic)="confirmar()">
+      Reprogramar
+    </app-button>
+  </div>
+</app-modal>

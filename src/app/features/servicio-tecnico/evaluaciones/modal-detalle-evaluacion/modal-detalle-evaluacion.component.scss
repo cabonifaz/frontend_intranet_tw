@@ -1,5 +1,8 @@
 // Mismo patrón visual que el modal de Detalle de OS/OM.
 
+.mde-footer { display: flex; justify-content: flex-end; gap: 0.5rem; width: 100%; }
+
+
 // Compactamos el header para que los tabs queden justo debajo.
 :host ::ng-deep .modal__header--rico {
   padding-top: 16px !important;

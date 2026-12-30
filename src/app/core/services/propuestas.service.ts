@@ -56,6 +56,29 @@ interface PropuestasPaginadoDtoApi {
   porPagina: number;
 }
 
+/** GET /api/crm/propuestas/rqs-elegibles?q= */
+export interface SedeRqPropuesta {
+  idSede:    number;
+  nombre:    string;
+  direccion: string | null;
+  ciudad?:   string | null;
+}
+export interface RqElegibleParaPropuesta {
+  idRq:               number;
+  numeroRq:           string | null;
+  fechaRq:            string | null;
+  idCliente:          number;
+  cliente:            string | null;
+  ruc:                string | null;
+  descripcionCliente: string | null;
+  fechaSolicitada:    string | null;
+  idComercial:        number | null;
+  comercial?:         string | null;
+  idSedeRq?:          number | null;
+  areaLabel?:         string | null;
+  sedes:              SedeRqPropuesta[];
+}
+
 /** GET /api/crm/propuestas/nueva?idRequerimiento=X */
 export interface DatosNuevaPropuestaApi {
   idRequerimiento:     number;
@@ -301,6 +324,17 @@ export class PropuestasService {
       this.http.get<RespuestaApi<DatosNuevaPropuestaApi>>(`${this.base}/nueva`, { params })
     );
     if (!r.datos) throw new Error(r.mensaje || 'No se pudo cargar el requerimiento.');
+    return r.datos;
+  }
+
+  // ─── GET /api/crm/propuestas/rqs-elegibles?q= — RQs Comercial/Metrología ──
+  async obtenerRqsElegibles(q?: string | null): Promise<RqElegibleParaPropuesta[]> {
+    let params = new HttpParams();
+    if (q) params = params.set('q', q);
+    const r = await firstValueFrom(
+      this.http.get<RespuestaApi<RqElegibleParaPropuesta[]>>(`${this.base}/rqs-elegibles`, { params })
+    );
+    if (!r.datos) throw new Error(r.mensaje || 'No se pudieron cargar los requerimientos.');
     return r.datos;
   }
 

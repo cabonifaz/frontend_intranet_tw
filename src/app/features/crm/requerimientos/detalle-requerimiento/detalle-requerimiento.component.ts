@@ -24,6 +24,7 @@ export class DetalleRequerimientoComponent implements OnInit, OnDestroy {
   @Output() editar          = new EventEmitter<number>();
   @Output() anular          = new EventEmitter<number>();
   @Output() crearPropuesta  = new EventEmitter<number>();
+  @Output() crearEvaluacion = new EventEmitter<number>();
 
   private readonly crmSvc   = inject(CrmService);
   private readonly realtime = inject(NotificacionesRealtimeService);
@@ -58,6 +59,24 @@ export class DetalleRequerimientoComponent implements OnInit, OnDestroy {
   /** RQs cerrados o anulados son solo lectura — no se editan ni generan propuestas. */
   esAccionable(estado: string): boolean {
     return estado !== ESTADO_RQ.CERRADO && estado !== ESTADO_RQ.ANULADO;
+  }
+
+  /**
+   * Un RQ de área "Servicio Técnico" no genera propuesta directa:
+   * deriva en una Evaluación que el técnico ejecuta en campo. El
+   * área se reconoce por `areaLabel` normalizado (back no expone código).
+   */
+  esServicioTecnico(ficha: RequerimientoFicha | null): boolean {
+    const n = (ficha?.areaLabel ?? '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    return n.includes('servicio') && n.includes('tecnico');
+  }
+
+  /** Label del segundo paso del flujo: PROPUESTA (comercial/metrología) o EVALUACIÓN (ST). */
+  pasoSegundoLabel(ficha: RequerimientoFicha | null): string {
+    return this.esServicioTecnico(ficha) ? 'EVALUACIÓN' : 'PROPUESTA';
   }
 
   // El back aún no expone el sub-estado de la propuesta en el detalle del RQ,

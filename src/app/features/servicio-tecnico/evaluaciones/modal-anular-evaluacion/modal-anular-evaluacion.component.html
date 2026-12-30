@@ -1,0 +1,61 @@
+<app-modal titulo="Anular Evaluación"
+           [subtitulo]="numeroEvaluacion()"
+           ancho="md"
+           icono="cancel"
+           iconoColor="rojo"
+           (cerrar)="onCerrar()">
+
+  @if (cargando()) {
+    <div class="ane-loading">
+      <div class="ane-spinner"></div>
+      <span>Cargando motivos…</span>
+    </div>
+  } @else {
+    <div class="ane-form">
+      <p class="ane-info">
+        <span class="material-symbols-outlined">warning</span>
+        Esta acción cerrará la Evaluación. No podrá emitirse ni reprogramarse después.
+      </p>
+
+      <div class="ane-campo">
+        <label for="ane-motivo">Motivo de anulación *</label>
+        <select id="ane-motivo"
+                [ngModel]="idMotivo()"
+                (ngModelChange)="idMotivo.set($event)">
+          <option [ngValue]="null" disabled>Selecciona un motivo…</option>
+          @for (m of motivos(); track m.idMotivo) {
+            <option [ngValue]="m.idMotivo">{{ m.nombre }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="ane-campo">
+        <label for="ane-com">Comentario * ({{ MIN_COMENTARIO }}-{{ MAX_COMENTARIO }} caracteres)</label>
+        <textarea id="ane-com"
+                  rows="4"
+                  [maxlength]="MAX_COMENTARIO"
+                  placeholder="Explica por qué se anula la Evaluación…"
+                  [ngModel]="comentario()"
+                  (ngModelChange)="comentario.set($event)"></textarea>
+        @if (caracteresFaltantes() > 0) {
+          <small class="ane-ayuda ane-ayuda--advertencia">
+            Faltan {{ caracteresFaltantes() }} caracteres para llegar al mínimo.
+          </small>
+        } @else {
+          <small class="ane-ayuda">{{ comentario().length }} / {{ MAX_COMENTARIO }} caracteres</small>
+        }
+      </div>
+    </div>
+  }
+
+  <div modalFooter class="ane-footer">
+    <app-button variant="secondary" (clic)="onCerrar()" [disabled]="guardando()">Cancelar</app-button>
+    <app-button variant="danger"
+                icono="cancel"
+                [disabled]="!puedeConfirmar()"
+                [cargando]="guardando()"
+                (clic)="confirmar()">
+      Anular Evaluación
+    </app-button>
+  </div>
+</app-modal>
