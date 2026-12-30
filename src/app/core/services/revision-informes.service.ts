@@ -6,6 +6,7 @@ import {
   BandejaInformesApi, CategoriaHistorial, ComplementarioGuardadoApi, CrearComplementarioRespuestaApi,
   DetalleComplementarioApi, DetalleInformeApi, FiltrosBandejaInformesQs, GuardarComplementarioPayload,
   GuardarInformeOriginalApi, HistorialInformeApi, InformeGuardadoApi, InformeRevisadoApi,
+  PrevisualizarEnsayosApi, PrevisualizacionEnsayosApi,
   ObservacionSeguimientoApi, PreparacionRevisionApi, RegistrarRevisionPayload, RespuestaRevisionApi,
   VersionesInformeConFotoApi,
 } from '../models/revision-informes-api.model';
@@ -93,6 +94,28 @@ export class RevisionInformesService {
       return r.datos;
     } catch (e) {
       throw this.comoError(e, 'No se pudo guardar el informe.');
+    }
+  }
+
+  /**
+   * #4522 — Previsualiza los ensayos al cambiar Carga (L) o Lectura (I). El back
+   * recalcula Error (I − L), EMP y Conformidad fila por fila + resultadoGlobal y
+   * errorMaximo del informe, sin persistir. El front llama con debounce (~400 ms).
+   */
+  async previsualizarEnsayos(
+    idInforme: number,
+    datos: PrevisualizarEnsayosApi,
+  ): Promise<PrevisualizacionEnsayosApi> {
+    if (!Number.isInteger(idInforme) || idInforme <= 0) throw new Error('El informe indicado no es válido.');
+    try {
+      const r = await firstValueFrom(
+        this.http.post<RespuestaRevisionApi<PrevisualizacionEnsayosApi>>(
+          `${this.base}/${idInforme}/ensayos/previsualizar`, datos),
+      );
+      if (r.idTipoMensaje !== 2 || !r.datos) throw new Error(r.mensaje || 'No se pudo previsualizar los ensayos.');
+      return r.datos;
+    } catch (e) {
+      throw this.comoError(e, 'No se pudo previsualizar los ensayos.');
     }
   }
 

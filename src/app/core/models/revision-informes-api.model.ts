@@ -414,6 +414,48 @@ export interface GuardarInformeOriginalApi {
   recomendaciones?:           RecomendacionGuardarApi[]  | null;
 }
 
+/**
+ * #4522 — Petición del preview de ensayos al editar informe.
+ * El front envía las lecturas actuales (Carga L, Lectura I) y el back recalcula
+ * E, EMP y Conformidad fila por fila + resumen del informe, sin persistir.
+ */
+export interface PrevisualizarEnsayosApi {
+  ensayos: EnsayoPreviewEntradaApi[];
+}
+
+export interface EnsayoPreviewEntradaApi {
+  idEnsayo?: number | null;
+  tipo?:     'pesaje' | 'excentricidad' | string | null;
+  punto?:    string | null;
+  carga?:    number | null;
+  lectura?:  number | null;
+}
+
+export interface PrevisualizacionEnsayosApi {
+  ensayos: EnsayoPreviewResultadoApi[];
+  resumen: ResumenEnsayosPreviewApi;
+}
+
+export interface EnsayoPreviewResultadoApi {
+  idEnsayo:   number | null;
+  tipo:       string | null;
+  punto:      string | null;
+  carga:      number | null;
+  lectura:    number | null;
+  error:      number | null;
+  tolerancia: number | null;
+  resultado:  'conforme' | 'no_conforme' | null;
+  critico:    boolean;
+}
+
+export interface ResumenEnsayosPreviewApi {
+  resultadoGlobal: 'dentro' | 'fuera' | null;
+  errorMaximo:     number | null;
+  criticos:        number;
+  claseEquipo:     string | null;
+  eEquipo:         number | null;
+}
+
 export interface ResultadoEnsayosGuardarApi {
   normativa?:               string | null;
   patronEnsayo?:            string | null;

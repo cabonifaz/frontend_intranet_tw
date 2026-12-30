@@ -83,6 +83,12 @@ export class FichaEditarInformeOriginalComponent implements OnInit {
   readonly observaciones   = signal<ObservacionGuardarApi[]>([]);
   readonly recomendaciones = signal<RecomendacionGuardarApi[]>([]);
 
+  // ─── Preview de ensayos (#4522) ────────────────────────────────────────
+  /** Indicador visual mientras el back recalcula tras un cambio de L o I. */
+  readonly previsualizando = signal(false);
+  private previewTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly PREVIEW_DEBOUNCE_MS = 400;
+
   // ─── Catálogos para dropdowns ──────────────────────────────────────────
   readonly NIVELES: { v: NivelObservacion; label: string }[] = [
     { v: 'critico', label: 'Crítico' },
@@ -239,6 +245,59 @@ export class FichaEditarInformeOriginalComponent implements OnInit {
   }
   quitarEnsayo(i: number): void {
     this.ensayos.update(xs => xs.filter((_, idx) => idx !== i));
+    this.agendarPreviewEnsayos();
+  }
+
+  /**
+   * Actualiza una lectura del ensayo (carga L o lectura I) y agenda el preview
+   * debounced al back. Error, EMP y Conformidad son calculados por el server
+   * y llegan en la respuesta — no se editan en el front.
+   */
+  actualizarLectura(i: number, campo: 'carga' | 'lectura', valor: number | null | undefined): void {
+    this.ensayos.update(xs => xs.map((x, idx) => idx === i ? { ...x, [campo]: valor ?? null } : x));
+    this.agendarPreviewEnsayos();
+  }
+
+  /** Dispara el preview tras el debounce; cancela el pendiente si llega un nuevo cambio. */
+  private agendarPreviewEnsayos(): void {
+    if (this.previewTimer) clearTimeout(this.previewTimer);
+    this.previewTimer = setTimeout(() => this.previsualizarEnsayos(), this.PREVIEW_DEBOUNCE_MS);
+  }
+
+  private async previsualizarEnsayos(): Promise<void> {
+    const id = this.idInforme();
+    if (id == null) return;
+    const entrada = this.ensayos().map(e => ({
+      idEnsayo: e.id ?? null,
+      tipo:     e.tipo ?? null,
+      punto:    e.punto ?? null,
+      carga:    e.carga ?? null,
+      lectura:  e.lectura ?? null,
+    }));
+    if (entrada.length === 0) return;
+
+    this.previsualizando.set(true);
+    try {
+      const r = await this.svc.previsualizarEnsayos(id, { ensayos: entrada });
+      // Mapear la respuesta sobre el signal, preservando el orden actual.
+      this.ensayos.update(xs => xs.map((x, idx) => {
+        const calc = r.ensayos[idx];
+        if (!calc) return x;
+        return { ...x, error: calc.error, tolerancia: calc.tolerancia, resultado: calc.resultado };
+      }));
+      // Actualizar el resumen (campos readonly del tab General).
+      this.resultado.update(res => ({
+        ...res,
+        resultadoGlobal: r.resumen.resultadoGlobal,
+        errorMaximo:     r.resumen.errorMaximo,
+      }));
+    } catch (e: unknown) {
+      // Preview silencioso: si el back devuelve error, quedamos con lo último
+      // calculado y lo avisamos por toast una sola vez; no bloqueamos la edición.
+      this.toast.error(e instanceof Error ? e.message : 'No se pudo recalcular los ensayos.');
+    } finally {
+      this.previsualizando.set(false);
+    }
   }
 
   // ─── Observaciones: agregar / quitar ───────────────────────────────────

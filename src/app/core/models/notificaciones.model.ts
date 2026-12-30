@@ -315,3 +315,14 @@ export interface EventoRefrescoEquipoFinalizado {
   idOsEquipo:  number;
   resultado?:  'conforme' | 'no_conforme' | null;
 }
+
+// Mód 18 Evaluaciones de Servicio Técnico ────────────────────────────────────
+
+/** Evento emitido al crear/reprogramar/anular una Evaluación de ST. */
+export interface EventoRefrescoEvaluacion {
+  idEvaluacion:    number;
+  numeroEvaluacion: string;
+  estado:          string;
+  idTecnico:       number | null;
+  fechaEvaluacion: string | null;
+}

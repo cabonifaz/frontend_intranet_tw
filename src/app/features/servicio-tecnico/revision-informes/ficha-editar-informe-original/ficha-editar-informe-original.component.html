@@ -122,66 +122,21 @@
           </div>
         </app-seccion>
 
-        <!-- Resultado de ensayos -->
-        <app-seccion icono="rule" titulo="Resultado de ensayos"
-                     subtitulo="Datos globales del ensayo del equipo.">
+        <!-- Síntesis calculada (readonly — el servidor la recalcula a partir de las lecturas) -->
+        <app-seccion icono="calculate" titulo="Síntesis calculada"
+                     subtitulo="Calculado por el servidor a partir de las lecturas del técnico. No editable.">
           <div class="form-grid">
             <div class="campo">
-              <label class="campo__label">Normativa</label>
-              <input class="campo__input" type="text" maxlength="120"
-                     [ngModel]="resultado().normativa ?? ''"
-                     (ngModelChange)="resultado.update(r => ({ ...r, normativa: $event || null }))" />
-            </div>
-            <div class="campo">
-              <label class="campo__label">Patrón de ensayo</label>
-              <input class="campo__input" type="text" maxlength="120"
-                     [ngModel]="resultado().patronEnsayo ?? ''"
-                     (ngModelChange)="resultado.update(r => ({ ...r, patronEnsayo: $event || null }))" />
-            </div>
-            <div class="campo">
-              <label class="campo__label">Tolerancia excentricidad</label>
-              <input class="campo__input" type="number" step="0.0001"
-                     [ngModel]="resultado().toleranciaExcentricidad"
-                     (ngModelChange)="resultado.update(r => ({ ...r, toleranciaExcentricidad: $event ?? null }))" />
-            </div>
-            <div class="campo">
               <label class="campo__label">Resultado global</label>
-              <select class="campo__input" [ngModel]="resultado().resultadoGlobal"
-                      (ngModelChange)="resultado.update(r => ({ ...r, resultadoGlobal: $event }))">
-                <option [ngValue]="null">—</option>
-                <option value="dentro">Dentro de tolerancia</option>
-                <option value="fuera">Fuera de tolerancia</option>
-              </select>
+              <input class="campo__input campo__input--readonly" type="text" readonly
+                     [value]="resultado().resultadoGlobal === 'dentro' ? 'Dentro de tolerancia'
+                             : resultado().resultadoGlobal === 'fuera'  ? 'Fuera de tolerancia'
+                             : '—'" />
             </div>
             <div class="campo">
               <label class="campo__label">Error máximo</label>
-              <input class="campo__input" type="number" step="0.0001"
-                     [ngModel]="resultado().errorMaximo"
-                     (ngModelChange)="resultado.update(r => ({ ...r, errorMaximo: $event ?? null }))" />
-            </div>
-            <div class="campo">
-              <label class="campo__label">Detalle del error máximo</label>
-              <input class="campo__input" type="text" maxlength="200"
-                     [ngModel]="resultado().errorMaximoDetalle ?? ''"
-                     (ngModelChange)="resultado.update(r => ({ ...r, errorMaximoDetalle: $event || null }))" />
-            </div>
-            <div class="campo">
-              <label class="campo__label">Incertidumbre</label>
-              <input class="campo__input" type="number" step="0.0001"
-                     [ngModel]="resultado().incertidumbre"
-                     (ngModelChange)="resultado.update(r => ({ ...r, incertidumbre: $event ?? null }))" />
-            </div>
-            <div class="campo">
-              <label class="campo__label">Factor k</label>
-              <input class="campo__input" type="number" step="0.01"
-                     [ngModel]="resultado().factorK"
-                     (ngModelChange)="resultado.update(r => ({ ...r, factorK: $event ?? null }))" />
-            </div>
-            <div class="campo campo--full">
-              <label class="campo__label">Decisión técnica</label>
-              <textarea class="campo__input campo__textarea" rows="2" maxlength="500"
-                        [ngModel]="resultado().decisionTecnica ?? ''"
-                        (ngModelChange)="resultado.update(r => ({ ...r, decisionTecnica: $event || null }))"></textarea>
+              <input class="campo__input campo__input--readonly" type="text" readonly
+                     [value]="resultado().errorMaximo ?? '—'" />
             </div>
           </div>
         </app-seccion>
@@ -252,10 +207,16 @@
       <!-- ── Paso 5: Ensayos ───────────────────────────────────────────── -->
       @if (tab() === 'ensayos') {
         <app-seccion icono="science" titulo="Ensayos"
-                     [subtitulo]="ensayos().length + ' ensayo(s). El back calcula el resultado si queda vacío con error y tolerancia'">
+                     [subtitulo]="ensayos().length + ' ensayo(s). Error, EMP y Conformidad los recalcula el servidor al cambiar Carga o Lectura.'">
           <app-button headerActions variant="secondary" icono="add" (clic)="agregarEnsayo()">
             Agregar ensayo
           </app-button>
+          @if (previsualizando()) {
+            <div class="fei__previsualizando">
+              <span class="material-symbols-outlined fei__spin">progress_activity</span>
+              Recalculando resultados...
+            </div>
+          }
 
           @if (ensayos().length === 0) {
             <div class="vacio">Sin ensayos.</div>
@@ -286,37 +247,33 @@
                              (ngModelChange)="ensayos.update(xs => xs.map((x,idx) => idx === i ? { ...x, punto: $event || null } : x))" />
                     </div>
                     <div class="campo">
-                      <label class="campo__label">Carga</label>
+                      <label class="campo__label">Carga (L)</label>
                       <input class="campo__input" type="number" step="0.0001"
                              [ngModel]="e.carga"
-                             (ngModelChange)="ensayos.update(xs => xs.map((x,idx) => idx === i ? { ...x, carga: $event ?? null } : x))" />
+                             (ngModelChange)="actualizarLectura(i, 'carga', $event)" />
                     </div>
                     <div class="campo">
-                      <label class="campo__label">Lectura</label>
+                      <label class="campo__label">Lectura (I)</label>
                       <input class="campo__input" type="number" step="0.0001"
                              [ngModel]="e.lectura"
-                             (ngModelChange)="ensayos.update(xs => xs.map((x,idx) => idx === i ? { ...x, lectura: $event ?? null } : x))" />
+                             (ngModelChange)="actualizarLectura(i, 'lectura', $event)" />
                     </div>
                     <div class="campo">
-                      <label class="campo__label">Error</label>
-                      <input class="campo__input" type="number" step="0.0001"
-                             [ngModel]="e.error"
-                             (ngModelChange)="ensayos.update(xs => xs.map((x,idx) => idx === i ? { ...x, error: $event ?? null } : x))" />
+                      <label class="campo__label">Error (I − L)</label>
+                      <input class="campo__input campo__input--readonly" type="text" readonly
+                             [value]="e.error ?? '—'" />
                     </div>
                     <div class="campo">
-                      <label class="campo__label">Tolerancia</label>
-                      <input class="campo__input" type="number" step="0.0001"
-                             [ngModel]="e.tolerancia"
-                             (ngModelChange)="ensayos.update(xs => xs.map((x,idx) => idx === i ? { ...x, tolerancia: $event ?? null } : x))" />
+                      <label class="campo__label">EMP (tolerancia)</label>
+                      <input class="campo__input campo__input--readonly" type="text" readonly
+                             [value]="e.tolerancia ?? '—'" />
                     </div>
                     <div class="campo">
-                      <label class="campo__label">Resultado</label>
-                      <select class="campo__input" [ngModel]="e.resultado"
-                              (ngModelChange)="ensayos.update(xs => xs.map((x,idx) => idx === i ? { ...x, resultado: $event } : x))">
-                        <option [ngValue]="null">(auto)</option>
-                        <option value="conforme">Conforme</option>
-                        <option value="no_conforme">No conforme</option>
-                      </select>
+                      <label class="campo__label">Conformidad</label>
+                      <input class="campo__input campo__input--readonly" type="text" readonly
+                             [value]="e.resultado === 'conforme' ? 'Conforme'
+                                     : e.resultado === 'no_conforme' ? 'No conforme'
+                                     : '—'" />
                     </div>
                     <div class="campo campo--full">
                       <label class="campo__label">Nota del punto</label>
