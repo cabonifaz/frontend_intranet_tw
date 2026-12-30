@@ -1,59 +1,52 @@
-import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
+import { Component, OnInit, inject, output, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { CrmService } from '../../../../core/services/crm.service';
-import { RequerimientoListaItem } from '../../../../core/models/crm.model';
+import { PropuestasService, RqElegibleParaPropuesta } from '../../../../core/services/propuestas.service';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
-import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 
+/**
+ * Modal selector de RQ para iniciar una nueva propuesta (HU-07).
+ *
+ * Lista los RQ derivados a Comercial o Metrología (excluye Servicio Técnico,
+ * cuyo flujo paralelo es M18 Evaluación). El back filtra por área; el front solo
+ * pinta. Al elegir uno, emite el idRequerimiento para que la bandeja navegue al
+ * wizard "Nueva Propuesta" con los datos precargados.
+ *
+ * Diseño alineado con `app-modal-elegir-rq-evaluacion` para unificar la UX
+ * de los dos puntos de entrada RQ → siguiente paso.
+ */
 @Component({
   selector: 'app-modal-elegir-rq',
-  imports: [FormsModule, ModalComponent, ButtonComponent],
+  imports: [CommonModule, FormsModule, ModalComponent],
   templateUrl: './modal-elegir-rq.component.html',
   styleUrl: './modal-elegir-rq.component.scss',
 })
 export class ModalElegirRqComponent implements OnInit {
-  private readonly crmSvc = inject(CrmService);
+  private readonly svc = inject(PropuestasService);
 
   readonly cerrar       = output<void>();
   readonly seleccionado = output<number>();   // emite idRequerimiento
 
   readonly cargando = signal(true);
-  readonly error    = signal('');
-  readonly items    = signal<RequerimientoListaItem[]>([]);
   readonly busqueda = signal('');
-  readonly elegido  = signal<number | null>(null);
-
-  readonly filtrados = computed(() => {
-    const q = this.busqueda().toLowerCase().trim();
-    if (!q) return this.items();
-    return this.items().filter(i =>
-      i.numero.toLowerCase().includes(q) ||
-      i.razonSocial.toLowerCase().includes(q) ||
-      (i.ruc ?? '').includes(q)
-    );
-  });
+  readonly rqs      = signal<RqElegibleParaPropuesta[]>([]);
 
   async ngOnInit(): Promise<void> {
+    await this.buscar();
+  }
+
+  async buscar(): Promise<void> {
+    this.cargando.set(true);
     try {
-      // Traer los RQ abiertos (nuevos + en proceso). El listado max se filtrará en cliente.
-      const r = await this.crmSvc.obtenerRequerimientos(undefined, undefined, 1, 100);
-      // Solo los que admiten crear propuesta — excluimos CERRADO y ANULADO.
-      const admiten = r.items.filter(i => !['cerrado', 'anulado'].includes(i.estado?.toLowerCase?.() ?? ''));
-      this.items.set(admiten);
-    } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : 'Error al cargar requerimientos.');
+      this.rqs.set(await this.svc.obtenerRqsElegibles(this.busqueda().trim() || null));
     } finally {
       this.cargando.set(false);
     }
   }
 
-  confirmar(): void {
-    const id = this.elegido();
-    if (id != null) this.seleccionado.emit(id);
+  elegir(rq: RqElegibleParaPropuesta): void {
+    this.seleccionado.emit(rq.idRq);
   }
 
-  formatearFecha(f: string): string {
-    try { return new Date(f).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' }); }
-    catch { return f; }
-  }
+  onCerrar(): void { this.cerrar.emit(); }
 }
