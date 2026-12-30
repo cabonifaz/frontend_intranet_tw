@@ -1,8 +1,10 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { EvaluacionesService } from '../../../../core/services/evaluaciones.service';
+import { NotificacionesRealtimeService } from '../../../../core/services/notificaciones-realtime.service';
 import {
   BandejaEvaluacionesRespuesta,
   ESTADO_LABEL,
@@ -50,10 +52,12 @@ type VarianteEstadoFila = 'default' | 'azul' | 'morado' | 'ambar' | 'verde' | 'r
   templateUrl: './lista-evaluaciones.component.html',
   styleUrl: './lista-evaluaciones.component.scss',
 })
-export class ListaEvaluacionesComponent implements OnInit {
-  private readonly svc    = inject(EvaluacionesService);
-  private readonly toast  = inject(ToastService);
-  private readonly router = inject(Router);
+export class ListaEvaluacionesComponent implements OnInit, OnDestroy {
+  private readonly svc      = inject(EvaluacionesService);
+  private readonly toast    = inject(ToastService);
+  private readonly router   = inject(Router);
+  private readonly realtime = inject(NotificacionesRealtimeService);
+  private refrescoSub: Subscription | null = null;
 
   readonly breadcrumb = breadcrumbServicioTecnico('Evaluaciones');
 
@@ -103,6 +107,19 @@ export class ListaEvaluacionesComponent implements OnInit {
       .then(t => this.tecnicos.set(t))
       .catch(() => { /* silencioso */ });
     await this.cargar();
+    // Refresco en tiempo real cuando se crea, reprograma o anula una evaluación
+    // desde otra sesión (otra pestaña, otro usuario, o el técnico desde móvil).
+    this.refrescoSub = this.realtime.senalesRefresco$.subscribe(s => {
+      if (s.tipo === 'evaluacion.creada'
+       || s.tipo === 'evaluacion.reprogramada'
+       || s.tipo === 'evaluacion.anulada') {
+        void this.cargar();
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.refrescoSub?.unsubscribe();
   }
 
   async cargar(resetPagina = false): Promise<void> {

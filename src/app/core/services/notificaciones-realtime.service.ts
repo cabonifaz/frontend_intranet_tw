@@ -11,11 +11,12 @@ import {
   EnvolventeEventoNotif, EventoNotifActualizada, EventoNotifCreada,
   EventoRefrescoCertificado, EventoRefrescoComplementario,
   EventoRefrescoDocumentoExpediente, EventoRefrescoEquipoFinalizado,
-  EventoRefrescoInformeRecibido, EventoRefrescoInformeRevisado,
-  EventoRefrescoOc, EventoRefrescoOmAvance, EventoRefrescoOs,
-  EventoRefrescoPrecotizacion, EventoRefrescoProgramacionActualizada,
-  EventoRefrescoProgramacionCreada, EventoRefrescoProgramacionReprogramada,
-  EventoRefrescoRq, EventoRefrescoVb, EventoRefrescoViatico,
+  EventoRefrescoEvaluacion, EventoRefrescoInformeRecibido,
+  EventoRefrescoInformeRevisado, EventoRefrescoOc, EventoRefrescoOmAvance,
+  EventoRefrescoOs, EventoRefrescoPrecotizacion,
+  EventoRefrescoProgramacionActualizada, EventoRefrescoProgramacionCreada,
+  EventoRefrescoProgramacionReprogramada, EventoRefrescoRq,
+  EventoRefrescoVb, EventoRefrescoViatico,
 } from '../models/notificaciones.model';
 
 /**
@@ -196,6 +197,14 @@ export class NotificacionesRealtimeService {
       this.refrescoSubject.next({ tipo: 'equipo.finalizado', datos: e.datos }));
     hub.on('om.avance', (e: EnvolventeEventoNotif<EventoRefrescoOmAvance>) =>
       this.refrescoSubject.next({ tipo: 'om.avance', datos: e.datos }));
+
+    // Mód 18 Evaluaciones de Servicio Técnico ───────────────────────────
+    hub.on('evaluacion.creada', (e: EnvolventeEventoNotif<EventoRefrescoEvaluacion>) =>
+      this.refrescoSubject.next({ tipo: 'evaluacion.creada', datos: e.datos }));
+    hub.on('evaluacion.reprogramada', (e: EnvolventeEventoNotif<EventoRefrescoEvaluacion>) =>
+      this.refrescoSubject.next({ tipo: 'evaluacion.reprogramada', datos: e.datos }));
+    hub.on('evaluacion.anulada', (e: EnvolventeEventoNotif<EventoRefrescoEvaluacion>) =>
+      this.refrescoSubject.next({ tipo: 'evaluacion.anulada', datos: e.datos }));
   }
 }
 
@@ -225,4 +234,7 @@ export type SenalRefresco =
          | 'certificado.reemplazado'
          | 'certificado.enviado';                        datos: EventoRefrescoCertificado }
   | { tipo: 'equipo.finalizado';                         datos: EventoRefrescoEquipoFinalizado }
-  | { tipo: 'om.avance';                                 datos: EventoRefrescoOmAvance };
+  | { tipo: 'om.avance';                                 datos: EventoRefrescoOmAvance }
+  | { tipo: 'evaluacion.creada'
+         | 'evaluacion.reprogramada'
+         | 'evaluacion.anulada';                         datos: EventoRefrescoEvaluacion };
